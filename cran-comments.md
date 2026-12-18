@@ -30,8 +30,8 @@ from 'DRDID' (GPL-3) and 'DIDmultiplegtDYN' (MIT). Their authors are in
 
 ## R CMD check results
 
-`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in 324 seconds (the
-tests take 154).
+`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in about 5 minutes (the
+tests take about 2.5).
 
 * **NOTE, CRAN incoming feasibility:** new submission, and 'polars' is in
   Suggests but not on CRAN (see below).

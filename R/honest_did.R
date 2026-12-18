@@ -61,7 +61,8 @@
 #'
 #' @examples
 #' \donttest{
-#' p <- didgpu_simulate_panel(n_units = 100L, n_periods = 12L,
+#' p <- didgpu_simulate_panel(n_units = 100L, n_periods = 6L,
+#'                             min_treat_period = 4L, max_treat_period = 5L,
 #'                             tau_profile = c(0.5, 1.0),
 #'                             seed = 17L)
 #' fit <- didgpu_cs(p, "Y", "unit", "period", "D",
@@ -69,7 +70,7 @@
 #'                   backend = "r", verbose = FALSE)
 #' sens <- didgpu_honest_did(fit, event_post = 1L,
 #'                            method = "RM",
-#'                            Mbar = c(0, 0.5, 1.0))
+#'                            Mbar = 0.5)
 #' print(sens)
 #' }
 #' @export

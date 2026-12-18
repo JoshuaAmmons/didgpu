@@ -34,7 +34,7 @@ p <- didgpu_simulate_panel(n_units = 80L, n_periods = 12L,
                            tau_profile = c(0.5, 1.0), seed = 7L)
 p$D <- as.integer(p$D >= 0.5)
 fit <- didgpu(p, "Y", "unit", "period", "D", effects = 3L, placebo = 3L,
-              bootstrap_reps = 200L, verbose = FALSE)
+              bootstrap_reps = 20L, verbose = FALSE)
 didgpu_joint_placebo(fit, horizons = 1:2)   # only the two nearest leads
 }
 }
