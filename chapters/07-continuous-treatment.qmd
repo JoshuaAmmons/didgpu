@@ -56,7 +56,7 @@ the two estimator flavours is in progress.
 ## See also
 
 * @dechaisemartin2024continuous — the method paper.
-* [`contdid`](https://github.com/chaisemartinPackages/contdid) —
+* [`contdid`](https://github.com/bcallaway11/contdid) —
   the reference R implementation.
 
 ## References

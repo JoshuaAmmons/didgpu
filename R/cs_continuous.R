@@ -10,10 +10,10 @@
 # period. E[dY | D = d] is fit by a B-spline regression of dY on a spline
 # basis of the (positive) dose; ATT(d) subtracts the comparison group's mean
 # change; ACRT(d) is the analytic spline derivative times the slope
-# coefficients. This mirrors contdid::cont_did_acrt exactly.
+# coefficients. This follows contdid::cont_did (0.1.3 and later).
 #
 # Native reimplementation: the spline BASIS uses splines2 (the same library
-# contdid uses, so the basis matches bit-for-bit), but the DiD logic,
+# contdid uses), but the DiD logic,
 # dose-response, ATT/ACRT extraction and inference are didgpu's own. SEs are
 # from a unit-level multiplier (Rademacher) bootstrap.
 #
@@ -126,31 +126,25 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
                                         probs = seq(0.1, 0.99, length.out = 5L)))
   comp_mean <- mean(comp$dy)
 
-  # Core dose-response estimator (returns att.d, acrt.d, overall, the spline
-  # fit). Reused by the bootstrap with reweighted units.
-  fit_doseresp <- function(tdose, tdy, cmean, w_t = NULL) {
-    B  <- splines2::bSpline(tdose, degree = degree, knots = knots, intercept = FALSE)
-    Bg <- splines2::bSpline(dvals, degree = degree, knots = knots, intercept = FALSE)
-    Bd <- splines2::dbs(dvals,   degree = degree, knots = knots, intercept = FALSE)
-    X <- cbind(1, B)
-    if (is.null(w_t)) {
-      bet <- qr.solve(X, tdy)
-    } else {
-      sw <- sqrt(w_t)
-      bet <- qr.solve(X * sw, tdy * sw)
-    }
-    slope <- bet[-1L]
-    att <- as.numeric(cbind(1, Bg) %*% bet) - cmean
-    acrt <- as.numeric(Bd %*% slope)
-    Bt_all <- splines2::bSpline(tdose, degree = degree, knots = knots, intercept = FALSE)
-    Bd_all <- splines2::dbs(tdose, degree = degree, knots = knots, intercept = FALSE)
-    att_overall  <- mean(as.numeric(cbind(1, Bt_all) %*% bet)) - cmean
-    acrt_overall <- mean(as.numeric(Bd_all %*% slope))
-    list(att = att, acrt = acrt, att_overall = att_overall,
-         acrt_overall = acrt_overall)
-  }
+  # One basis everywhere: the boundary knots are the range of the positive
+  # doses. Left to its default, splines2 takes them from whatever it is
+  # evaluated at, so `dvals` would get a different basis from the one fitted.
+  # contdid did that before 0.1.3 (its issue 16), and so did this function.
+  bknots <- range(treated$dose)
+  basis  <- function(x) cbind(1, splines2::bSpline(
+    x, degree = degree, knots = knots, Boundary.knots = bknots, intercept = FALSE))
+  dbasis <- function(x) cbind(0, splines2::dbs(
+    x, degree = degree, knots = knots, Boundary.knots = bknots, intercept = FALSE))
 
-  pt <- fit_doseresp(treated$dose, treated$dy, comp_mean)
+  X    <- basis(treated$dose)
+  beta <- qr.solve(X, treated$dy)
+  P_att  <- basis(dvals)
+  P_acrt <- dbasis(dvals)
+  pt <- list(
+    att  = as.numeric(P_att %*% beta) - comp_mean,
+    acrt = as.numeric(P_acrt %*% beta),
+    att_overall  = mean(as.numeric(X %*% beta)) - comp_mean,
+    acrt_overall = mean(as.numeric(dbasis(treated$dose) %*% beta)))
 
   res <- list(dose = dvals, att.d = pt$att, acrt.d = pt$acrt,
               overall_att = pt$att_overall, overall_acrt = pt$acrt_overall,
@@ -159,20 +153,25 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
   bootstrap_reps <- as.integer(bootstrap_reps)
   if (bootstrap_reps > 0L) {
     nt <- nrow(treated); nc <- nrow(comp)
+    # Each unit's contribution to the estimates (units in rows): the spline
+    # coefficients for the treated, the mean change for the comparison group.
+    # A draw is the sum of the contributions times random signs, so its
+    # variance is the sum of their squares.
+    if_beta <- t(solve(crossprod(X), t(X * as.numeric(treated$dy - X %*% beta))))
+    if_att  <- if_beta %*% t(P_att)
+    if_acrt <- if_beta %*% t(P_acrt)
+    if_comp <- (comp$dy - comp_mean) / nc
     set.seed(seed)
     batt <- matrix(NA_real_, bootstrap_reps, length(dvals))
     bacr <- matrix(NA_real_, bootstrap_reps, length(dvals))
     for (b in seq_len(bootstrap_reps)) {
-      # Rademacher multipliers reweight treated units; resample the
-      # comparison mean via its own multipliers.
-      wt <- sample(c(0.5, 1.5), nt, replace = TRUE)   # mean 1, positive weights
-      cm <- stats::weighted.mean(comp$dy, sample(c(0.5, 1.5), nc, replace = TRUE))
-      fb <- tryCatch(fit_doseresp(treated$dose, treated$dy, cm, w_t = wt),
-                     error = function(e) NULL)
-      if (!is.null(fb)) { batt[b, ] <- fb$att; bacr[b, ] <- fb$acrt }
+      xi_t <- sample(c(-1, 1), nt, replace = TRUE)
+      xi_c <- sample(c(-1, 1), nc, replace = TRUE)
+      batt[b, ] <- as.numeric(xi_t %*% if_att) - sum(xi_c * if_comp)
+      bacr[b, ] <- as.numeric(xi_t %*% if_acrt)
     }
-    res$att.d_se  <- apply(batt, 2L, stats::sd, na.rm = TRUE)
-    res$acrt.d_se <- apply(bacr, 2L, stats::sd, na.rm = TRUE)
+    res$att.d_se  <- apply(batt, 2L, stats::sd)
+    res$acrt.d_se <- apply(bacr, 2L, stats::sd)
     z <- stats::qnorm(1 - (1 - ci_level / 100) / 2)
     res$att.d_lower  <- pt$att  - z * res$att.d_se
     res$att.d_upper  <- pt$att  + z * res$att.d_se

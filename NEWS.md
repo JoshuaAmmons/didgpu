@@ -1,5 +1,18 @@
 # didgpu 0.2.0
 
+## `didgpu_cs_continuous()` gave wrong curves and standard errors
+
+- **`ATT(d)` and `ACRT(d)` were wrong** unless `dvals` spanned exactly the
+  range of the positive doses, which the default does not. The curve was
+  evaluated with a different spline basis from the one it was fitted with.
+  The overall ATT and ACRT were not affected. This was copied from 'contdid',
+  which fixed it in 0.1.3; results now follow that version.
+- **Standard errors of `ATT(d)` and `ACRT(d)` were about half** what they
+  should be, because the bootstrap weights varied too little. They now agree
+  with the analytical standard errors.
+
+Please rerun anything that used this function.
+
 ## Licence and authors
 
 - **didgpu is now licensed under GPL-3**, not MIT. Its Callaway-Sant'Anna

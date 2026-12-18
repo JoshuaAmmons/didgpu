@@ -70,10 +70,47 @@ test_that("print runs and returns invisibly", {
   expect_identical(withVisible(print(r))$visible, FALSE)
 })
 
-# Primary correctness check: ATT(d)/ACRT(d) match contdid::cont_did exactly.
+# The effect is an exact cubic in the dose, so a cubic spline must return it and
+# its derivative at any dose, not only when dvals spans the range of doses.
+test_that("the dose-response is exact inside the range of doses", {
+  skip_if_not_installed("splines2")
+  dose <- c(rep(0, 50), seq(0.05, 1, length.out = 150))
+  f  <- function(x) 1 + 2 * x - 3 * x^2 + 1.5 * x^3
+  f1 <- function(x) 2 - 6 * x + 4.5 * x^2
+  d <- data.frame(id = rep(1:200, 2), t = rep(1:2, each = 200), D = rep(dose, 2),
+                  G = rep(ifelse(dose > 0, 2, 0), 2),
+                  Y = c(rep(0, 200), 0.3 + ifelse(dose > 0, f(dose), 0)))
+  for (dv in list(c(0.3, 0.5, 0.7), 0.4)) for (k in c(0, 2)) {
+    r <- didgpu_cs_continuous(d, "Y", "D", "G", "t", "id", dvals = dv,
+                              degree = 3, num_knots = k, bootstrap_reps = 0,
+                              verbose = FALSE)
+    expect_equal(r$att.d, f(dv), tolerance = 1e-8)
+    expect_equal(r$acrt.d, f1(dv), tolerance = 1e-8)
+  }
+})
+
+test_that("bootstrap SEs agree with the analytical ones", {
+  skip_if_not_installed("splines2")
+  d <- make_cont_panel(); dv <- c(0.3, 0.5, 0.8)
+  r <- didgpu_cs_continuous(d, "Y", "D", "G", "time_period", "id", dvals = dv,
+                            degree = 2, num_knots = 0, bootstrap_reps = 4000,
+                            verbose = FALSE)
+  dy <- d$Y[d$time_period == 2] - d$Y[d$time_period == 1]
+  x <- d$D[d$time_period == 1]; tr <- x > 0
+  X <- outer(x[tr], 0:2, `^`); br <- solve(crossprod(X))
+  e <- dy[tr] - as.numeric(X %*% (br %*% crossprod(X, dy[tr])))
+  V <- br %*% crossprod(X * e) %*% br
+  P <- outer(dv, 0:2, `^`); Q <- cbind(0, 1, 2 * dv)
+  se <- sqrt(diag(P %*% V %*% t(P)) + mean((dy[!tr] - mean(dy[!tr]))^2) / sum(!tr))
+  expect_equal(r$att.d_se, se, tolerance = 0.05)
+  expect_equal(r$acrt.d_se, sqrt(diag(Q %*% V %*% t(Q))), tolerance = 0.05)
+})
+
+# ATT(d)/ACRT(d) match contdid::cont_did. Before 0.1.3 contdid evaluated the
+# curve with a different basis from the one it fitted.
 test_that("ATT(d) and ACRT(d) match contdid::cont_did", {
   skip_if_not_installed("splines2")
-  skip_if_not_installed("contdid")
+  skip_if_not_installed("contdid", "0.1.3")
   set.seed(1); d <- contdid::simulate_contdid_data(n = 600, num_time_periods = 2)
   dv <- seq(0.2, 0.9, length.out = 5)
   ref <- suppressWarnings(contdid::cont_did(
