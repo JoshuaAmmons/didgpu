@@ -15,6 +15,9 @@
 # covariance use the surviving iterations, reported via results$n_boot and
 # results$n_boot_dropped.
 
+# Minutes of bootstrap or repeated fits: too slow for CRAN's time limit.
+skip_on_cran()
+
 # Panel built so degenerate resamples are near-certain at 400 reps:
 # only TWO switcher units among 30, both adopting at t = 10. A unit
 # resample (30 draws with replacement) excludes any given unit with

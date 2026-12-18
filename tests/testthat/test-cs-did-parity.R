@@ -21,6 +21,9 @@
 # defaults to a varying one, so ATT(g, t) for t < g legitimately differs.
 # Parity is asserted on post-treatment cells and non-negative event times.
 
+# Minutes of bootstrap or repeated fits: too slow for CRAN's time limit.
+skip_on_cran()
+
 skip_if_no_did <- function() testthat::skip_if_not_installed("did")
 
 .parity_panel <- function(seed = 17L, n_units = 200L, with_X = FALSE) {

@@ -40,3 +40,6 @@
 ^custom\.scss$
 ^custom-dark\.scss$
 ^vercel\.json$
+^LICENSE\.md$
+^inst/overnight_reports$
+^tests/testthat/Rplots\.pdf$

@@ -1,6 +1,6 @@
 #' didgpu: GPU-Accelerated, Checkpointed Difference-in-Differences
 #'
-#' A clean-room reimplementation of the de Chaisemartin and D'Haultfoeuille
+#' A reimplementation of the de Chaisemartin and D'Haultfoeuille
 #' dynamic difference-in-differences estimator, designed for long-running
 #' econometric work. Three architectural commitments distinguish it from
 #' the reference 'DIDmultiplegtDYN':
@@ -14,11 +14,10 @@
 #'    throughput, optional CUDA (cuBLAS + cuSOLVER) for the bootstrap
 #'    inner loop. Same numerics across backends.
 #'
-#' @section Status: This package is in early development. Currently
-#'   supported: binary, non-absorbing treatment; the core estimator
-#'   in pure R; checkpointing layer; CPU backend. Not yet supported:
-#'   multivalued/continuous treatment, controls, weights, the
-#'   `by_path` framework, the GPU backend (scaffolded only).
+#' @section Origin of the code: The estimators were written against the
+#'   source of the reference packages, and some code is adapted from
+#'   'DIDmultiplegtDYN' and 'DRDID'; see
+#'   `system.file("COPYRIGHTS", package = "didgpu")`.
 #'
 #' @docType package
 #' @name didgpu-package

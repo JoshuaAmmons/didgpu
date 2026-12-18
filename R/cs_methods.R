@@ -127,6 +127,11 @@
 }
 
 
+# .cs_inner_or, .cs_inner_ipw and .cs_inner_dr are adapted from DRDID's
+# reg_did_panel(), std_ipw_did_panel() and drdid_panel(). DRDID is
+# Copyright (C) Pedro H. C. Sant'Anna, licensed under GPL-3; modified here
+# in 2026. See inst/COPYRIGHTS.
+
 # OR / "reg": mirrors DRDID::reg_did_panel.
 #' @keywords internal
 #' @noRd

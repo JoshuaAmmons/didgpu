@@ -1,0 +1,54 @@
+didgpu is licensed under the GNU General Public License, version 3 (GPL-3).
+
+Copyright (C) 2026 Joshua Ammons.
+
+didgpu also contains code adapted from the packages below. Each adapted
+file says so in its header.
+
+
+DRDID  (https://cran.r-project.org/package=DRDID)
+--------------------------------------------------
+Copyright (C) Pedro H. C. Sant'Anna. Authors: Pedro H. C. Sant'Anna and
+Jun Zhao. Licensed under GPL-3.
+
+Adapted, with modifications made in 2026:
+  R/cs_rc.R       repeated-cross-section estimators, from reg_did_rc(),
+                  std_ipw_did_rc() and drdid_rc()
+  R/cs_methods.R  panel estimators (.cs_inner_or, .cs_inner_ipw,
+                  .cs_inner_dr), from reg_did_panel(), std_ipw_did_panel()
+                  and drdid_panel()
+
+
+DIDmultiplegtDYN  (https://cran.r-project.org/package=DIDmultiplegtDYN)
+------------------------------------------------------------------------
+Adapted, with modifications made in 2026:
+  R/aggregate.R        print method and its number formatting
+  R/by_option.R        by_path, combined plot and plot colours
+  R/design.R           design and date_first_switch tables
+  R/didgpu.R           argument checks and their messages
+  R/reset_avg_cumul.R  reset and avg_time_periods options
+  src/avg_cumul.cpp    avg_time_periods routines
+
+Licensed under the MIT License:
+
+Copyright (c) 2024 Diego Ciccia, Felix Knau, Mélitine Malezieux,
+Doulo Sow, Clément de Chaisemartin
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

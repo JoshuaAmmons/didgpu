@@ -1,6 +1,6 @@
 # DIDmultiplegtDYN 2.2.0 — Internal Structure
 
-This document is the working spec for didgpu's clean-room reimplementation.
+This document is the working spec for didgpu's reimplementation.
 It is the result of a deep read of the reference package source (dumped to
 `reference_source/` by `reference_source/_dump.R`). All line numbers refer to
 those dumped files; they are byte-identical to the installed package source

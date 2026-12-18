@@ -1,6 +1,9 @@
 # Tests for didgpu_equivalence() — pre-trends TOST equivalence (#99).
 # Uses backend = "r" so it runs without a GPU or the reference package.
 
+# Minutes of bootstrap or repeated fits: too slow for CRAN's time limit.
+skip_on_cran()
+
 make_fit <- function(seed = 7L, placebo = 2L, reps = 60L, effects = 2L) {
   p <- didgpu_simulate_panel(n_units = 80L, n_periods = 12L,
                              tau_profile = c(0.5, 1.0), seed = seed)

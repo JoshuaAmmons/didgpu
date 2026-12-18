@@ -15,6 +15,9 @@
 # reps > 0, and didgpu's own simulated panels never tripped it because
 # their treatment column is `D`.
 
+# Minutes of bootstrap or repeated fits: too slow for CRAN's time limit.
+skip_on_cran()
+
 .cs_panel <- function(treat_name = "D", outcome_name = "Y") {
   p <- as.data.frame(didgpu_simulate_panel(n_units = 60L, n_periods = 10L,
                                            seed = 11L))

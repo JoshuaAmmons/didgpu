@@ -1,5 +1,23 @@
 # didgpu 0.1.2
 
+## Licence and authors
+
+- **didgpu is now licensed under GPL-3**, not MIT. Its Callaway-Sant'Anna
+  estimators are adapted from `DRDID`, which is GPL-3, so MIT was not a
+  licence we could offer. Code adapted from `DIDmultiplegtDYN` (MIT) is
+  credited too: see `inst/COPYRIGHTS`.
+- George Agbesi joins as an author.
+- didgpu is no longer described as a "clean-room" reimplementation. It was
+  written against the reference packages' source.
+
+## `by_path` lost some controls
+
+- Groups that never switch, and whose treatment data ends before the last
+  period, were left out of every path's controls, which moved estimates on
+  unbalanced panels (by up to 0.027 on a test panel). The error came from
+  `DIDmultiplegtDYN`, which fixed it in 2.4.1; didgpu matches 2.4.1. Panels
+  where every group is observed to the end are unaffected.
+
 ## Build
 
 - **`DIDGPU_NO_CUDA=1` forces a CPU-only build** even on a machine with

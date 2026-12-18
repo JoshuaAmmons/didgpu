@@ -4,7 +4,7 @@
 # allow_unbalanced_panel = TRUE (compute.att_gt, the `!panel` branch): a
 # cell is then every row observed at the two periods, not one row per
 # unit, and the three estimators are DRDID's repeated-cross-section ones.
-# Each function below mirrors its DRDID counterpart statement for
+# Each function below is adapted from its DRDID counterpart, statement for
 # statement, including the influence function, so ATT(g,t) and its
 # per-row influence contribution match to machine precision.
 #
@@ -12,6 +12,9 @@
 #   .cs_rc_ipw  <- DRDID::std_ipw_did_rc
 #   .cs_rc_dr   <- DRDID::drdid_rc      (the locally efficient DR estimator,
 #                                        which is the one did calls)
+#
+# DRDID is Copyright (C) Pedro H. C. Sant'Anna, licensed under GPL-3;
+# modified here in 2026. See inst/COPYRIGHTS.
 #
 # Arguments, per cell: y (outcome, one per ROW), post (1 at the current
 # period, 0 at the base period), D (1 if the row's unit is in cohort g),

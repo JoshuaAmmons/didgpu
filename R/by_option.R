@@ -67,7 +67,7 @@
       message(sprintf("Running did_multiplegt_dyn for %s = %s", by, lev))
     } else {
       sub <- df[df$path_XX == lev |
-                  (df$yet_to_switch_XX == 1 & df$baseline_XX == substr(lev, 1, 1)), ,
+                  (df$yet_to_switch_XX == 1 & df$baseline_XX == as.numeric(sub(",.*", "", lev))), ,
                 drop = FALSE]
       sub$path_XX <- sub$yet_to_switch_XX <- sub$baseline_XX <- NULL
       message(sprintf("Running did_multiplegt_dyn for treatment path (%s)", lev))
@@ -167,7 +167,12 @@
 
   keep <- !is.na(pan$group) & !is.na(pan$time)
   if ("no_wt_XX" %in% names(prepped)) keep <- keep & !prepped$no_wt_XX
-  pidx <- pan[keep, c("group", "time", "time_XX", "treatment_XX", "F_g_XX")]
+  # The baseline is the group's first observed treatment. Reading it off
+  # the path, as DIDmultiplegtDYN did before 2.4.1, loses groups that never
+  # switch and whose treatment data ends early: they have no path.
+  pan$baseline_XX <- if ("d_sq_XX_orig" %in% names(prepped)) prepped$d_sq_XX_orig
+                     else prepped$d_sq_XX
+  pidx <- pan[keep, c("group", "time", "time_XX", "treatment_XX", "F_g_XX", "baseline_XX")]
   for (i in 0:l_XX) {
     v <- ifelse(pidx$time_XX == pidx$F_g_XX - 1 + i, pidx$treatment_XX, NA)
     agg <- stats::aggregate(v, by = list(group = pidx$group), FUN = mean, na.rm = TRUE)
@@ -180,7 +185,6 @@
     pidx$path_XX <- ifelse(!is.na(dj), paste0(pidx$path_XX, ",", dj), pidx$path_XX)
   }
   pidx$yet_to_switch_XX <- as.numeric(pidx$time_XX < pidx$F_g_XX)
-  pidx$baseline_XX <- substr(pidx$path_XX, 1, 1)
   pidx <- pidx[, c("group", "time", "path_XX", "yet_to_switch_XX", "baseline_XX")]
   names(pidx)[1:2] <- c(a$group, a$time)
   m <- merge(as.data.frame(a$df), pidx, by = c(a$group, a$time))

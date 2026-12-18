@@ -251,3 +251,30 @@ test_that("fits survive data.table running out of preallocated column slots", {
     expect_false(any(grepl("^E:", g2$out)), label = b)
   }
 })
+
+test_that("by_path keeps controls whose treatment data ends early", {
+  # A never-switching group with no treatment value in the last period
+  # had no path, hence no baseline, and dropped out of every path's
+  # controls -- in didgpu and in DIDmultiplegtDYN before 2.4.1.
+  set.seed(8); G <- 120; T <- 8
+  base <- rep(c(0, 1), length.out = G)
+  F <- sample(c(3:6, 99), G, replace = TRUE)
+  df <- data.frame(g = rep(seq_len(G), each = T), t = rep(seq_len(T), G))
+  df$d <- base[df$g] + (df$t >= F[df$g])
+  df$y <- stats::rnorm(nrow(df)) + 0.5 * base[df$g] * df$t
+  df <- df[!(df$g %% 3 == 0 & F[df$g] == 99 & df$t >= 7), ]
+  g <- .gpu(df, effects = 2, by_path = -1)$r
+  for (b in seq_along(g$by_levels)) {
+    # One path per baseline here, so each level is a fit on that baseline.
+    b0 <- as.numeric(sub(",.*", "", g$by_levels[b]))
+    own <- .gpu(df[base[df$g] == b0, ], effects = 2, same_switchers = TRUE)$r
+    expect_equal(unname(g[[paste0("by_level_", b)]]$results$Effects),
+                 unname(own$results$Effects), tolerance = 1e-10,
+                 label = paste("path", g$by_levels[b]))
+  }
+  skip_if(utils::packageVersion("DIDmultiplegtDYN") < "2.4.1",
+          "fixed in DIDmultiplegtDYN 2.4.1")
+  a <- .ref(df, effects = 2, by_path = -1)
+  expect_identical(g$by_levels, a$r$by_levels)
+  expect_identical(.print_gpu(g), .print_ref(a$r))
+})

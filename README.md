@@ -1,7 +1,7 @@
 # didgpu
 
 <!-- badges: start -->
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: GPL-3](https://img.shields.io/badge/license-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![r-universe](https://joshuaammons.r-universe.dev/badges/didgpu)](https://joshuaammons.r-universe.dev/didgpu)
 [![Lifecycle: maturing](https://img.shields.io/badge/lifecycle-maturing-blue.svg)](https://lifecycle.r-lib.org/articles/stages.html#maturing)
 <!-- badges: end -->
@@ -105,9 +105,11 @@ GPU and CPU results stay in lock-step.
 
 ## Install
 
-**Windows + NVIDIA GPU (recommended).** A prebuilt binary that bundles the
-CUDA runtime — no CUDA Toolkit, no compiler, no admin rights. You only need
-an NVIDIA driver (which you already have if you have the GPU):
+**Windows + NVIDIA GPU.** There is a prebuilt binary that bundles the CUDA
+runtime: no CUDA Toolkit, no compiler and no admin rights, only an NVIDIA
+driver. It is **version 0.1.0 and out of date**. Many estimates and standard
+errors have been corrected since (see `NEWS.md`), so use it only to try the
+GPU code, and install from source for real results:
 
 ```r
 install.packages(
@@ -314,4 +316,7 @@ page.
 
 ## License
 
-MIT.
+GPL-3. Some code is adapted from
+[DRDID](https://cran.r-project.org/package=DRDID) (GPL-3) and
+[DIDmultiplegtDYN](https://cran.r-project.org/package=DIDmultiplegtDYN) (MIT);
+the installed file `COPYRIGHTS` lists what and whose.

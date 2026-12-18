@@ -1,3 +1,5 @@
+if (!exists("meta") || is.null(meta)) meta <- packageDescription("didgpu")
+
 citHeader(
   "To cite didgpu in publications, cite the package and the original ",
   "method paper(s) you use:")
@@ -5,9 +7,9 @@ citHeader(
 bibentry(
   bibtype = "Manual",
   title   = "{didgpu}: GPU-Accelerated, Checkpointed Difference-in-Differences Estimators",
-  author  = person("Joshua", "Ammons"),
+  author  = c(person("Joshua", "Ammons"), person("George", "Agbesi")),
   year    = "2026",
-  note    = "R package version 0.1.0",
+  note    = paste("R package version", meta$Version),
   url     = "https://github.com/JoshuaAmmons/didgpu"
 )
 

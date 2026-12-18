@@ -1,26 +1,42 @@
 Package: didgpu
 Title: GPU-Accelerated, Checkpointed Difference-in-Differences Estimator
 Version: 0.1.2
-Authors@R:
-    person(given = "Joshua",
-           family = "Ammons",
-           role = c("aut", "cre", "cph"),
-           email = "jdammons89@gmail.com")
+Authors@R: c(
+    person("Joshua", "Ammons", role = c("aut", "cre", "cph"),
+           email = "jdammons89@gmail.com"),
+    person("George", "Agbesi", role = "aut", email = "gagbesi28@wabash.edu"),
+    person("Diego", "Ciccia", role = c("ctb", "cph"),
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Felix", "Knau", role = c("ctb", "cph"),
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Mélitine", "Malezieux", role = c("ctb", "cph"),
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Doulo", "Sow", role = c("ctb", "cph"),
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Clément", "de Chaisemartin", role = c("ctb", "cph"),
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Anzony", "Quispe", role = "ctb",
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Pedro H. C.", "Sant'Anna", role = c("ctb", "cph"),
+           comment = "Author of 'DRDID' code adapted here"),
+    person("Jun", "Zhao", role = "ctb",
+           comment = "Author of 'DRDID' code adapted here"))
 Description:
-    A clean-room reimplementation of the heterogeneity-robust dynamic
-    difference-in-differences estimator of de Chaisemartin and
-    D'Haultfoeuille (2024) <doi:10.1162/rest_a_01414>, designed
-    for long-running econometric work: per-cell checkpointing to disk,
-    resumable runs after crash or out-of-memory, parallel cluster
-    bootstrap, configurable backends (pure R, optional 'Rcpp' and 'CUDA'),
-    and bit-for-bit numerical equivalence with the reference
-    'DIDmultiplegtDYN' package across binary, multivalued, and
-    continuous treatments.
-License: MIT + file LICENSE
+    Heterogeneity-robust difference-in-differences for long-running
+    econometric work. Reimplements the dynamic estimator of de Chaisemartin
+    and D'Haultfoeuille (2024) <doi:10.1162/rest_a_01414> for binary,
+    multivalued and continuous treatments, and the group-time estimator of
+    Callaway and Sant'Anna (2021) <doi:10.1016/j.jeconom.2020.12.001>.
+    Adds checkpointing to disk, runs that resume after a crash, a parallel
+    cluster bootstrap, and a choice of backends (pure R, 'Rcpp', and
+    optionally 'CUDA'). Results are tested against the reference packages
+    'DIDmultiplegtDYN' and 'did'. Some code is adapted from
+    'DIDmultiplegtDYN' and 'DRDID'.
+License: GPL-3
+Copyright: See the file inst/COPYRIGHTS
 URL: https://github.com/JoshuaAmmons/didgpu
 BugReports: https://github.com/JoshuaAmmons/didgpu/issues
 Encoding: UTF-8
-LazyData: true
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2
 Depends:
@@ -55,5 +71,6 @@ Suggests:
 LinkingTo:
     Rcpp,
     RcppEigen
+Additional_repositories: https://rpolars.r-universe.dev
 SystemRequirements: GNU make; optional NVIDIA CUDA Toolkit (>= 12.0) with cuBLAS and cuSOLVER for the GPU backend
 Config/testthat/edition: 3

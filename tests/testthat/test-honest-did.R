@@ -1,5 +1,8 @@
 # HonestDiD sensitivity-analysis wrapper.
 
+# Minutes of bootstrap or repeated fits: too slow for CRAN's time limit.
+skip_on_cran()
+
 skip_if_no_honest <- function() {
   testthat::skip_if_not_installed("HonestDiD")
 }
