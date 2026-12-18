@@ -26,7 +26,10 @@ from 'DRDID' (GPL-3) and 'DIDmultiplegtDYN' (MIT). Their authors are in
 
 ## Test environment
 
-* Local Windows 11, R 4.6.0, Rtools45, without CUDA and without 'polars'.
+* Local Windows 11, R 4.6.0, Rtools45, without CUDA, with and without 'polars'.
+* R-universe: Windows, macOS and Linux, on x86_64 and arm64, with R-devel (not
+  macOS), R-release and R-oldrel (not Linux). All OK; `R CMD check` takes 4 to
+  5 minutes.
 
 ## R CMD check results
 
