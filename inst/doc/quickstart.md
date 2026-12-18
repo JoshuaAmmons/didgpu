@@ -164,8 +164,8 @@ didgpu_backend_info()
 #     backend available                                             notes
 # 1 reference      TRUE                            DIDmultiplegtDYN 2.2.0
 # 2         r      TRUE binary, no controls; effects + placebos supported
-# 3       cpu     FALSE                             stub; needs Rcpp port
-# 4      cuda     FALSE                   stub; needs CUDA toolkit + nvcc
+# 3       cpu      TRUE      C++ effects; placebos + other options use r
+# 4      cuda     FALSE                        needs CUDA toolkit + nvcc
 ```
 
 For the binary case the `"r"` backend is ~14× to ~60× faster than the

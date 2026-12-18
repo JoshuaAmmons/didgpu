@@ -12,7 +12,6 @@
 #
 # Public API (mirrors the reference TestMechs package):
 #   didgpu_test_sharp_null(df, d, m, y, method, B, ...)
-#   didgpu_lb_frac_affected(df, d, m, y, B, ...)
 #
 # Three test methods:
 #   "CS"   -- Cox-Shi (2023). QP + chi-sq cv. The simplest path.
@@ -68,18 +67,20 @@
 #'   `cv` (critical value), `pval` (numeric), `method` (character).
 #'
 #' @references
-#' Kwon, S. and Roth, J. (2026). "(Empirical) Bayes approaches to
-#' parallel trends." *Review of Economic Studies*, forthcoming.
+#' Kwon, S. and Roth, J. (2026). "Testing Mechanisms." *Review of
+#' Economic Studies*, forthcoming.
 #'
 #' @examples
-#' \dontrun{
-#' # NOT YET IMPLEMENTED. The example below shows the planned API.
-#' df <- data.frame(D = sample(0:1, 1000, TRUE),
-#'                  M = sample(1:3, 1000, TRUE),
-#'                  Y = rnorm(1000))
-#' res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
-#'                                 B = 500L, seed = 1L)
-#' res$pval
+#' \donttest{
+#' if (requireNamespace("quadprog", quietly = TRUE)) {
+#'   set.seed(1)
+#'   df <- data.frame(D = sample(0:1, 500, TRUE),
+#'                    M = sample(1:2, 500, TRUE),
+#'                    Y = rnorm(500))
+#'   res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
+#'                                 B = 50L, seed = 1L)
+#'   res$pval
+#' }
 #' }
 #' @export
 didgpu_test_sharp_null <- function(
@@ -151,81 +152,9 @@ didgpu_test_sharp_null <- function(
 }
 
 
-#' Sharp lower bound on the fraction of always-takers affected
-#'
-#' Given a binary treatment `D`, a discrete mediator `M`, and an
-#' outcome `Y`, computes a sharp lower bound on the fraction of
-#' always-takers (units with `M(1) = M(0)`) whose outcome is moved by
-#' the treatment. The bound is identified from the total-variation
-#' distance between treated and control conditional distributions of
-#' `Y` given `M`.
-#'
-#' @inheritParams didgpu_test_sharp_null
-#' @param B Number of bootstrap resamples for the CI. Default `500L`.
-#' @param at_group Optional character: name of an always-taker subgroup
-#'   column. NULL pools over all groups.
-#' @return A list with `lb` (lower bound), `ci_low`, `ci_high`,
-#'   `method = "TV"`.
-#'
-#' @examples
-#' \dontrun{
-#' # NOT YET IMPLEMENTED. Planned API:
-#' df <- data.frame(D = sample(0:1, 1000, TRUE),
-#'                  M = sample(1:3, 1000, TRUE),
-#'                  Y = rnorm(1000))
-#' lb <- didgpu_lb_frac_affected(df, "D", "M", "Y", B = 500L)
-#' lb$lb; lb$ci_low; lb$ci_high
-#' }
-#' @export
-didgpu_lb_frac_affected <- function(
-    df, d, m, y,
-    B           = 500L,
-    at_group    = NULL,
-    num_Ybins   = 5L,
-    cluster     = NULL,
-    reg_formula = NULL,
-    alpha       = 0.05,
-    seed        = 1L,
-    backend     = "auto") {
-
-  stopifnot(is.data.frame(df) || data.table::is.data.table(df))
-  for (nm in c("d", "m", "y")) {
-    v <- get(nm)
-    if (!is.character(v) || length(v) != 1L || !nzchar(v)) {
-      stop("`", nm, "` must be a single non-empty character column name.")
-    }
-    if (!v %in% names(df)) stop("column not in df: ", v)
-  }
-  .testmechs_not_implemented("lb_frac_affected", NULL)
-}
-
-
-# Sentinel used until the real implementation lands.
-.testmechs_not_implemented <- function(fn, method) {
-  msg <- sprintf(
-    paste0("didgpu_%s is scaffolded but not yet implemented.\n",
-            "Planned implementation roadmap:\n",
-            "  1. GPU bootstrap kernel: cuRAND multinomial draws +\n",
-            "     atomic-add reduction to build the (B x dim_beta) matrix\n",
-            "     of partial-density estimates in one launch.\n",
-            "  2. cuBLAS syrk to form Sigma.obs (covariance of beta).\n",
-            "  3. CPU LP/QP step%s using HonestDiD / osqp / lpinfer\n",
-            "     (the matrices are tiny -- GPU here would be wasted).\n",
-            "  4. Cross-validation against the reference TestMechs\n",
-            "     package on the baranov_data example.\n",
-            "Reference: TestMechs (Kwon & Roth 2026, ReStud)\n",
-            "  https://github.com/jonathandroth/TestMechs"),
-    fn,
-    if (!is.null(method)) sprintf(" (method = '%s')", method) else ""
-  )
-  stop(msg, call. = FALSE)
-}
-
-
 # ----------------------------------------------------------------------------
 # Helper: bin a continuous outcome y into d_y quantile bins. Used by
-# both test_sharp_null and lb_frac_affected before the partial-density
-# computation.
+# test_sharp_null before the partial-density computation.
 # ----------------------------------------------------------------------------
 #' @keywords internal
 #' @noRd

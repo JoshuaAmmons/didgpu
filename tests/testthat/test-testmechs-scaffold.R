@@ -40,18 +40,6 @@ test_that("didgpu_test_sharp_null rejects non-binary D", {
   )
 })
 
-test_that("didgpu_lb_frac_affected exists and stubs out cleanly", {
-  set.seed(1L)
-  df <- data.frame(
-    D = sample(c(0L, 1L), 100L, replace = TRUE),
-    M = sample(seq_len(3L), 100L, replace = TRUE),
-    Y = rnorm(100L))
-  expect_error(
-    didgpu_lb_frac_affected(df, "D", "M", "Y", B = 20L, seed = 1L),
-    "not yet implemented"
-  )
-})
-
 test_that(".testmechs_bin_y bins continuous Y into the requested quantile bins", {
   set.seed(1L)
   y <- rnorm(500L)

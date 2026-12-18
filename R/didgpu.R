@@ -17,7 +17,7 @@
 
 #' Run a checkpointed, GPU-capable dynamic DiD estimation
 #'
-#' Reimplementation entry point. See `vignette("reference_internals")`
+#' Reimplementation entry point. See <https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/reference_internals.md>
 #' for the design spec and `didgpu_backend_info()` for what's available
 #' on this machine.
 #'
@@ -510,10 +510,10 @@ didgpu <- function(
   # The reference's progress line: a dot per rep, the count every 5th,
   # a line break every 70th and at the end.
   .progress <- function(j) {
-    cat(".")
-    if (j %% 5 == 0) cat(sprintf("%.0f", j))
-    if (j %% 70 == 0) cat("\n")
-    if (j == bootstrap_reps) cat("\n")
+    message(".", appendLF = FALSE)
+    if (j %% 5 == 0) message(sprintf("%.0f", j), appendLF = FALSE)
+    if (j %% 70 == 0) message("")
+    if (j == bootstrap_reps) message("")
   }
 
   if (n_workers > 1L && length(boot_todo) > 1L) {

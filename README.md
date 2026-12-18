@@ -298,7 +298,7 @@ This is enforced by a comprehensive test suite (300+ tests across 24 test files)
 
 ## Internals
 
-The package design (call graph, kernel formulas, where bugs would hide) is documented in [`inst/doc/reference_internals.md`](inst/doc/reference_internals.md). That document was derived from a careful read of every line of the reference package source; it doubles as the spec for any future backend port.
+The package design (call graph, kernel formulas, where bugs would hide) is documented in [`inst/doc/reference_internals.md`](https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/reference_internals.md). That document was derived from a careful read of every line of the reference package source; it doubles as the spec for any future backend port.
 
 ## Citation
 

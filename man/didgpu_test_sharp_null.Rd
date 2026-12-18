@@ -62,17 +62,19 @@ mediation: \code{Y(1, m) = Y(0, m)} for every level \code{m}. Implemented via
 three moment-inequality testing procedures.
 }
 \examples{
-\dontrun{
-# NOT YET IMPLEMENTED. The example below shows the planned API.
-df <- data.frame(D = sample(0:1, 1000, TRUE),
-                 M = sample(1:3, 1000, TRUE),
-                 Y = rnorm(1000))
-res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
-                                B = 500L, seed = 1L)
-res$pval
+\donttest{
+if (requireNamespace("quadprog", quietly = TRUE)) {
+  set.seed(1)
+  df <- data.frame(D = sample(0:1, 500, TRUE),
+                   M = sample(1:2, 500, TRUE),
+                   Y = rnorm(500))
+  res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
+                                B = 50L, seed = 1L)
+  res$pval
+}
 }
 }
 \references{
-Kwon, S. and Roth, J. (2026). "(Empirical) Bayes approaches to
-parallel trends." \emph{Review of Economic Studies}, forthcoming.
+Kwon, S. and Roth, J. (2026). "Testing Mechanisms." \emph{Review of
+Economic Studies}, forthcoming.
 }

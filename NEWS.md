@@ -1,4 +1,4 @@
-# didgpu 0.1.2
+# didgpu 0.2.0
 
 ## Licence and authors
 
@@ -17,6 +17,18 @@
   unbalanced panels (by up to 0.027 on a test panel). The error came from
   `DIDmultiplegtDYN`, which fixed it in 2.4.1; didgpu matches 2.4.1. Panels
   where every group is observed to the end are unaffected.
+
+## Other changes for CRAN
+
+- `didgpu_lb_frac_affected()` is no longer exported. It was never
+  implemented and always stopped with an error.
+- The help pages of `didgpu_fect()` and `didgpu_test_sharp_null()` said
+  these were not implemented. They are, and now have examples that run. The
+  latter also cites the right paper, "Testing Mechanisms".
+- Bootstrap progress dots are messages, so `suppressMessages()` silences
+  them.
+- Printing a `didgpu_fect()` result no longer shows an "Average number of
+  time periods ... NA" line, which only applies to `didgpu()`.
 
 ## Build
 
@@ -826,14 +838,15 @@ against `did` >= 2.5.0.
   Found while re-estimating thin subsamples at 2,000 reps; e.g. a
   78-DAO/4-switcher spec had 103/2,000 degenerate resamples.
 
+# didgpu 0.1.2
+
 ## CRAN resubmission fixes
 
 - **`test-parallel.R` now skips on CRAN.** The previous submission's
   pretest exceeded CRAN's 2-core cap (`_R_CHECK_LIMIT_CORES_`) despite
   the test honouring the env var, producing the only test failure.
   Both `test_that` blocks in `test-parallel.R` now call
-  `skip_on_cran()`. The parallel path is fully exercised in our GitHub
-  Actions CI matrix on every push.
+  `skip_on_cran()`.
 - **README links rewritten to absolute GitHub URLs.** Two references
   (`WINDOWS_BUILD_STATUS.md`, `BENCHMARKS.md`) are intentionally excluded
   from the source tarball via `.Rbuildignore`; the README now points to

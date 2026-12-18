@@ -80,9 +80,6 @@ Sharp test of full mediation.
   - `method = "FSST"` — Fang-Santos-Shaikh-Torgovitsky (2023).
     Cone-based test with secondary bootstrap.
   - Binary AND multi-level mediator (K >= 2) under no-defiers.
-- `didgpu_lb_frac_affected(df, d, m, y, B, ...)` — sharp lower bound
-  on the fraction of always-takers whose outcome is moved by treatment.
-  (Scaffolded; implementation pending.)
 
 ## Family 5 (sensitivity layer): HonestDiD — `didgpu_honest_did()`
 
@@ -98,7 +95,7 @@ Rambachan & Roth (2023) sensitivity analysis.
 
 ## CUDA acceleration
 
-All five families have CUDA kernel scaffolds in `src/cuda_*.cu`. They
+The CUDA kernels are in `src/cuda_*.cu`. They
 compile when `nvcc` is on `PATH` and skip silently otherwise. The
 R-side reference implementations are always available and produce
 identical output up to floating-point reduction order.

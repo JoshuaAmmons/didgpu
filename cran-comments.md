@@ -2,20 +2,25 @@
 
 ## New submission
 
-didgpu 0.1.2 follows the pretest of 0.1.1, which returned 1 ERROR and 1 NOTE.
+This is a new submission. It replaces 0.1.2, which went through the
+pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
 
-* **ERROR, more than 2 cores in `test-parallel.R`:** the parallel tests now
-  call `skip_on_cran()`.
-* **NOTE, invalid file URIs in README.md:** fixed.
-* **NOTE, overall checktime 21 min:** five slow test files now call
-  `skip_on_cran()`. See the timing below.
-* **NOTE, possibly misspelled words:** proper names (`Chaisemartin`,
-  `D'Haultfoeuille`, `Callaway`, `Sant'Anna`) and `multivalued`,
-  `checkpointing`, `backends`. These are correct.
+* **Overall checktime 21 min > 10 min (Windows).** My reply of 2026-05-29 put
+  this down to CUDA compilation. That was wrong: CUDA is not compiled on
+  CRAN's machines, and the time was spent in the tests. Five slow test files
+  now call `skip_on_cran()`. Timing is below.
+* **"Clean-room reimplementation".** The DESCRIPTION, and my reply, called the
+  package this. It was written against the source of the reference packages
+  and contains code adapted from two of them, so the wording is gone and the
+  credits are in place (next section).
+* **Possibly misspelled words.** `Chaisemartin`, `D'Haultfoeuille`, `Callaway`
+  and `Sant'Anna` are the authors of the methods. `multivalued`,
+  `checkpointing` and `backends` are spelled as intended.
+* George Agbesi has joined as an author.
 
 ## Licence and code from other packages
 
-The package is GPL-3 (0.1.1 was submitted as MIT). It contains code adapted
+The package is now GPL-3 (0.1.2 was submitted as MIT). It contains code adapted
 from 'DRDID' (GPL-3) and 'DIDmultiplegtDYN' (MIT). Their authors are in
 `Authors@R`, and `inst/COPYRIGHTS` lists the files and the MIT notice.
 

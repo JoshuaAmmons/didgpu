@@ -550,7 +550,8 @@ didgpu_backend_info <- function() {
       stop("Backend 'cuda' is not available. Install the NVIDIA CUDA Toolkit ",
            "with the full include headers (`include/crt/` must contain ",
            "host_config.h etc.), set CUDA_HOME or CUDA_PATH, and reinstall ",
-           "didgpu so nvcc compiles src/cuda_*.cu. See inst/doc/cuda_setup.md.")
+           "didgpu so nvcc compiles src/cuda_*.cu. See ",
+           "https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/cuda_setup.md")
     })
   }
   # CUDA is built. Run the binary-no-controls path through .cuda_one_event_time

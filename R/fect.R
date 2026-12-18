@@ -64,11 +64,6 @@
 #' All three share the per-cell checkpoint + resume + parallel
 #' bootstrap infrastructure of [didgpu()].
 #'
-#' **Status: SCAFFOLDED.** The R-side public API is stable; the actual
-#' estimation logic is not yet implemented. Each method currently
-#' raises a `NotImplementedError`. The CUDA + Rcpp+Eigen backends for
-#' these will land in subsequent releases.
-#'
 #' @inheritParams didgpu
 #' @param method One of `"fe"`, `"ife"`, `"mc"`. Default `"fe"`.
 #' @param min_T0 Integer. Minimum number of UNTREATED periods a unit
@@ -106,17 +101,12 @@
 #'   *JASA* 116 (536): 1716-1730.
 #'
 #' @examples
-#' \dontrun{
-#' # NOT YET IMPLEMENTED -- the example shows the planned interface only.
-#' p <- didgpu_simulate_panel(n_units = 100L, n_periods = 20L, seed = 17L)
+#' p <- didgpu_simulate_panel(n_units = 40L, n_periods = 12L, seed = 17L)
+#' p$D <- as.integer(p$D >= 0.5)
 #' fit <- didgpu_fect(p, outcome = "Y", group = "unit",
-#'                     time = "period", treatment = "D",
-#'                     method = "ife", r = 2L,
-#'                     bootstrap_reps = 100L,
-#'                     checkpoint_dir = "checkpoints/fect_run1")
+#'                    time = "period", treatment = "D",
+#'                    method = "fe", bootstrap_reps = 5L, verbose = FALSE)
 #' print(fit)
-#' plot(fit)
-#' }
 #'
 #' @export
 didgpu_fect <- function(

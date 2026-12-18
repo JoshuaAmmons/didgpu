@@ -620,9 +620,12 @@ print.didgpu_result <- function(x, ...) {
     cat(strrep(" ", 4)); cat("Average cumulative (total) effect per treatment unit"); cat("\n")
     rule()
     .dcdh_mat_print(ref$results$ATE[, 1:ncol_show])
-    cat(sprintf("Average number of time periods over which a treatment effect is accumulated: %.4f",
-                ref$results$delta_D_avg_total))
-    cat("\n")
+    # A didgpu() quantity; didgpu_fect() results share this method.
+    if (!inherits(x, "didgpu_fect_result")) {
+      cat(sprintf("Average number of time periods over which a treatment effect is accumulated: %.4f",
+                  ref$results$delta_D_avg_total))
+      cat("\n")
+    }
   }
   cat("\n")
 

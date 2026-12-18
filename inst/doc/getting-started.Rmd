@@ -198,7 +198,7 @@ but is roughly 14-60x faster depending on panel size. Use
 `backend = "reference"` if you want to fall back to the canonical
 implementation explicitly.
 
-The `"cuda"` backend is scaffolded but requires an NVIDIA CUDA Toolkit
+The `"cuda"` backend requires an NVIDIA CUDA Toolkit
 install with full headers; see `inst/doc/cuda_setup.md` for the
 Windows install path. Once `nvcc` is on `PATH` and the package is
 reinstalled from source, `didgpu_backend_info()` will report it as

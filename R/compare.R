@@ -23,13 +23,15 @@
 #'   two full fits). If the reference is not installed, returns
 #'   immediately with `pass = NA` and a warning.
 #' @examples
-#' \dontrun{
-#' # Requires the DIDmultiplegtDYN package to be installed.
-#' p <- didgpu_simulate_panel(n_units = 40L, n_periods = 10L, seed = 17L)
-#' report <- didgpu_compare(p, "Y", "unit", "period", "D",
-#'                           effects = 2L, placebo = 1L)
-#' report$pass
-#' head(report$report)
+#' \donttest{
+#' # Needs 'DIDmultiplegtDYN' and 'polars', which is not on CRAN.
+#' if (requireNamespace("DIDmultiplegtDYN", quietly = TRUE) &&
+#'     requireNamespace("polars", quietly = TRUE)) {
+#'   p <- didgpu_simulate_panel(n_units = 40L, n_periods = 10L, seed = 17L)
+#'   report <- didgpu_compare(p, "Y", "unit", "period", "D",
+#'                            effects = 2L, placebo = 1L)
+#'   report$pass
+#' }
 #' }
 #' @export
 didgpu_compare <- function(

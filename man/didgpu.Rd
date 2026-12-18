@@ -244,7 +244,7 @@ Its \code{$results} holds three matrices, each laid out exactly as
 }
 }
 \description{
-Reimplementation entry point. See \code{vignette("reference_internals")}
+Reimplementation entry point. See \url{https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/reference_internals.md}
 for the design spec and \code{didgpu_backend_info()} for what's available
 on this machine.
 }
