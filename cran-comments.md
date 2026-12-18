@@ -30,7 +30,14 @@ from 'DRDID' (GPL-3) and 'DIDmultiplegtDYN' (MIT). Their authors are in
 
 ## R CMD check results
 
-@@RESULTS@@
+`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in 324 seconds (the
+tests take 154).
+
+* **NOTE, CRAN incoming feasibility:** new submission, and 'polars' is in
+  Suggests but not on CRAN (see below).
+* **WARNING, PDF version of manual, and NOTE, `didgpu-manual.tex`:** both come
+  from my machine, which has no `makeindex`. The check "PDF version of manual
+  without index" is OK.
 
 ## 'polars' in Suggests
 
@@ -56,9 +63,8 @@ SystemRequirements: GNU make; optional NVIDIA CUDA Toolkit (>= 12.0)
                     with cuBLAS and cuSOLVER for the GPU backend
 ```
 
-Tests that require GPU code are guarded by both `skip_on_cran()` (a
-standard testthat skip) and an internal `didgpu_has_cuda_support()`
-runtime check, so they never run on CRAN's machines.
+Tests that need a GPU are skipped when the package was built without CUDA,
+so they do not run on CRAN's machines.
 
 ## Downstream dependencies
 
