@@ -91,6 +91,7 @@
 
 test_that("gappy panels match, with and without only_never_switchers", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   for (seed in c(3L, 11L)) {
     d <- .gp_panel(seed)
@@ -106,6 +107,7 @@ test_that("gappy panels match, with and without only_never_switchers", {
 
 test_that("a switch right after a gap is demoted to a truncated control", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # Guard: the simulator must actually produce ambiguous switch dates,
   # or this test proves nothing.
@@ -125,6 +127,7 @@ test_that("a switch right after a gap is demoted to a truncated control", {
 
 test_that("duplicated (group, time) rows are collapsed into one cell", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   d <- .gp_panel(5L, gap_frac = 0.15, dup_n = 25L)
   expect_gt(anyDuplicated(d[, c("unit", "t")]), 0L)
@@ -139,6 +142,7 @@ test_that("duplicated (group, time) rows are collapsed into one cell", {
 
 test_that("multivalued, normalized, on a gappy panel with duplicates", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   d <- .gp_panel(9L, multi = TRUE, dup_n = 15L)
   .gp_expect_same(.gp_ours(d, effects = 4L, placebo = 2L, cluster = "cl",

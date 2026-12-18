@@ -76,6 +76,7 @@ test_that("bootstrap_reps defaults to 0", {
 
 test_that("effect, placebo and ATE SEs match DIDmultiplegtDYN", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   cases <- list(
     list(lbl = "binary",        d = .ase_panel(),                     a = list()),
@@ -107,6 +108,7 @@ test_that("effect, placebo and ATE SEs match DIDmultiplegtDYN", {
 
 test_that("clustered SEs match DIDmultiplegtDYN", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   d <- .ase_panel()
   ours <- .ase_fit(d, "r", effects = 4L, placebo = 2L, bootstrap_reps = 0L,
@@ -126,6 +128,7 @@ test_that("clustered SEs match DIDmultiplegtDYN", {
 
 test_that("joint nullity tests match DIDmultiplegtDYN", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # These come from the same influence functions, via the covariance
   # identity cov(i,j) = (var(U_i + U_j) - var(U_i) - var(U_j)) / 2.
@@ -140,6 +143,7 @@ test_that("joint nullity tests match DIDmultiplegtDYN", {
 
 test_that("SEs do not depend on which backend computed them", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   d <- .ase_panel()
   theirs <- .ase_ref(d, effects = 5, placebo = 3)
@@ -159,6 +163,7 @@ test_that("SEs do not depend on which backend computed them", {
 
 test_that("asking for a bootstrap does not change the reported SE", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # The bootstrap still runs (the joint tests fall back to its covariance
   # when the influence matrix is unavailable), but the SE column stays
@@ -211,6 +216,7 @@ test_that("a checkpoint from another version is refused, not resumed", {
 
 test_that("analytic SEs with controls and trends_lin match the reference", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # With `controls` the reference subtracts a correction for the
   # estimated control coefficients from each group's influence term
@@ -266,6 +272,7 @@ test_that("vcov(), the joint tests and didgpu_joint_placebo() agree", {
 
 test_that("joint tests under normalized = TRUE match DIDmultiplegtDYN", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # The reference divides each influence vector by delta_k BEFORE
   # polarising (did_multiplegt_main.R:1170-1175). Polarising the raw

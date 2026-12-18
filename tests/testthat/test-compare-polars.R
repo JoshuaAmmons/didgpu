@@ -10,6 +10,7 @@
 
 test_that("didgpu_compare runs without the caller attaching polars", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   skip_if("package:polars" %in% search(),
           "polars already attached in this session")
@@ -22,6 +23,7 @@ test_that("didgpu_compare runs without the caller attaching polars", {
 
 test_that("didgpu_compare agrees with the reference", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   p <- as.data.frame(didgpu_simulate_panel(n_units = 60L, n_periods = 10L,
                                            seed = 11L))

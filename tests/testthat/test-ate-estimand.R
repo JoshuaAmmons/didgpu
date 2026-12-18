@@ -113,6 +113,7 @@ test_that("the ATE is backend-invariant on non-absorbing designs", {
 
 test_that("the ATE matches DIDmultiplegtDYN's Av_tot_eff", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   # DIDmultiplegtDYN calls bare `pl$...`, so polars must be attached.
   if (!"package:polars" %in% search()) {
@@ -146,6 +147,7 @@ test_that("the non-absorbing designs would have caught the old formula", {
 
 test_that("the ATE matches the reference with a non-zero baseline dose", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   if (!"package:polars" %in% search()) suppressMessages(attachNamespace("polars"))
   # Baseline treatment is 1, not 0, and units switch both up and down.
@@ -181,6 +183,7 @@ test_that("the ATE matches the reference with a non-zero baseline dose", {
 
 test_that("the ATE matches the reference under `continuous`", {
   skip_if_not_installed("DIDmultiplegtDYN")
+  skip_on_cran()  # the reference uses gigabytes per call
   skip_if_not_installed("polars")
   if (!"package:polars" %in% search()) suppressMessages(attachNamespace("polars"))
   # Under `continuous` the treatment is binarised internally and the

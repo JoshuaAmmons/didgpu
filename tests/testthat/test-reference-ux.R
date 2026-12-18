@@ -3,6 +3,7 @@
 # object, and the same numbers for every option the two share.
 
 skip_if_not_installed("DIDmultiplegtDYN")
+skip_on_cran()  # the reference uses gigabytes per call
 skip_if_not_installed("polars")
 suppressMessages(library(polars))
 

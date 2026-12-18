@@ -42,7 +42,8 @@ tests take 154).
 ## 'polars' in Suggests
 
 'polars' is not on CRAN. It is needed only to run the reference package
-'DIDmultiplegtDYN' in comparison tests, which are skipped without it.
+'DIDmultiplegtDYN' in comparison tests. Those tests also call
+`skip_on_cran()`, because that package uses gigabytes of memory per call.
 `Additional_repositories` gives its location, as 'DIDmultiplegtDYN' does.
 
 ## CUDA is an *optional* system requirement
