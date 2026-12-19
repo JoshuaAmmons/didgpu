@@ -1,3 +1,30 @@
+# didgpu 0.2.2
+
+## `didgpu_fect(method = "ife")` was not the interactive-fixed-effects fit
+
+- The factors were estimated with the treated cells set to zero, instead of
+  filled in with the current prediction. That pulled the factors towards zero
+  in the cells being predicted, and the effects were off: by up to 0.03 for a
+  true effect of 1 in small simulated panels. The results now agree with
+  'fect', and the fit takes fewer iterations. `"fe"` and `"mc"` were right.
+
+Please rerun anything that used `method = "ife"`.
+
+## Found by comparing every estimator with its original on random data
+
+- **`didgpu_honest_did()`** treated the estimates as uncorrelated. It now uses
+  their covariance matrix. For a `didgpu_cs()` fit it also now requires
+  `base_period = "universal"` and leaves out the period before treatment, as
+  HonestDiD's authors do for 'did'. Intervals change.
+- **`didgpu_freyaldenhoven()`** took leads and lags by row, so on a panel with
+  gaps it reached across them; they are now by period, as in 'eventstudyr'. A
+  row with a missing outcome still counts for the policy's leads and lags.
+- **`didgpu_cs()`** estimated some cells that `did::att_gt()` refuses to: where
+  a covariate predicts treatment almost perfectly, or the covariates of the
+  control units are collinear. Those cells are now `NA`, with did's warning.
+  It also warns about very small groups, and stops if the never-treated group
+  is too small to be the comparison, as did does.
+
 # didgpu 0.2.1
 
 ## A column called `G` changed the results

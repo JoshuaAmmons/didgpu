@@ -6,14 +6,11 @@
 #
 #   Fit on control cells only (M[i, t] = 0); predict Y(0) for treated.
 #
-# Iteration (alternating):
-#   1. fe step: alpha_i = rowmean(Y_c - xi - L * F)
-#               xi_t    = colmean(Y_c - alpha - L * F)
-#   2. SVD step: R = Y_c - alpha - xi
-#                R = U D V^T   (truncated SVD, keep top r)
-#                L_new = U_r * sqrt(D_r)         (n_units x r)
-#                F_new = sqrt(D_r) * V_r^T       (r x n_periods)
-#   3. Convergence: max |delta(alpha) U delta(xi) U delta(L*F)| < tol
+# Iteration (EM, as in fect), from the two-way fit on the control cells:
+#   1. fill the treated and missing cells with the current prediction
+#   2. alpha, xi = two-way means of the completed matrix
+#   3. L, F      = rank-r SVD of what is left
+#   until no prediction moves by more than tol.
 #
 # Predict: Y_hat[i, t] = alpha[i] + xi[t] + sum_k L[i, k] * F[k, t]
 # ATT: mean over treated cells of (Y - Y_hat)
@@ -24,10 +21,7 @@
 # ============================================================================
 
 
-# Rank-r truncated SVD of a matrix M, treating NaN as 0 (for the
-# residual matrix on control cells, we mask out treated cells with NaN
-# beforehand and then convert to 0 for the SVD — same as fect's R
-# implementation).
+# Rank-r truncated SVD of a matrix M (any NaN counts as 0).
 #' @keywords internal
 #' @noRd
 .fect_svd_r <- function(M, r) {
@@ -127,25 +121,33 @@
                           use_cuda_svd = FALSE) {
   n_units   <- nrow(Y)
   n_periods <- ncol(Y)
-  Y_c <- Y
-  Y_c[M == 1L] <- NA_real_
-
-  alpha <- numeric(n_units)
-  xi    <- numeric(n_periods)
-  L     <- matrix(0, n_units,   r)
-  F     <- matrix(0, r,         n_periods)
-  prev_Y_hat <- matrix(0, n_units, n_periods)
+  # The treated and missing cells are unknown Y(0)s. Each pass fills them with
+  # the current prediction and refits the fixed effects and the factors to the
+  # completed matrix, which converges to the least-squares fit on the observed
+  # control cells, as in fect. They must not be set to
+  # zero in the SVD: that pulls the factors towards zero in exactly the cells
+  # being predicted, and the fit settles somewhere else.
+  fill <- M == 1L | is.na(Y)
+  fe0 <- .fect_fe_fit(replace(Y, M == 1L, NA_real_), M, tol = tol, max_iter = max_iter)
+  alpha <- fe0$alpha
+  xi    <- fe0$xi
+  Y_hat <- alpha + matrix(xi, n_units, n_periods, byrow = TRUE)
+  if (r <= 0L) {   # no factors: the two-way fit is the answer
+    return(list(alpha = alpha, xi = xi, L = matrix(0, n_units, 0L),
+                F = matrix(0, 0L, n_periods), iter = fe0$iter, delta = fe0$delta))
+  }
+  Y_hat[is.na(Y_hat)] <- mean(Y[!fill])
+  L <- matrix(0, n_units, r)
+  F <- matrix(0, r, n_periods)
+  Y_full <- Y
+  Y_full[fill] <- Y_hat[fill]
+  prev_Y_hat <- Y_hat
+  delta <- NA_real_
 
   for (iter in seq_len(max_iter)) {
-    # fe step on the residual (Y_c minus current factor structure).
-    fac <- L %*% F
-    R_for_fe <- Y_c - fac
-    fe_fit <- .fect_fe_fit(R_for_fe, M, tol = tol, max_iter = max_iter)
-    alpha <- fe_fit$alpha
-    xi    <- fe_fit$xi
-
-    # svd step on the residual after fe.
-    R <- Y_c - alpha - matrix(xi, n_units, n_periods, byrow = TRUE)
+    alpha <- rowMeans(Y_full)
+    xi    <- colMeans(Y_full) - mean(Y_full)
+    R <- Y_full - alpha - matrix(xi, n_units, n_periods, byrow = TRUE)
     svd_res <- if (use_cuda_svd) {
       cuda_res <- .fect_svd_truncated_cuda(R, r)
       if (is.null(cuda_res)) {
@@ -161,8 +163,9 @@
     Y_hat <- alpha + matrix(xi, n_units, n_periods, byrow = TRUE) + L %*% F
     delta <- max(abs(Y_hat - prev_Y_hat))
     prev_Y_hat <- Y_hat
+    Y_full[fill] <- Y_hat[fill]
 
-    if (delta < tol) break
+    if (is.finite(delta) && delta < tol) break
   }
 
   list(alpha = alpha, xi = xi, L = L, F = F,

@@ -14,8 +14,8 @@ didgpu_honest_did(
 )
 }
 \arguments{
-\item{fit}{A \code{didgpu_result} (with placebos > 0) or \code{didgpu_cs_result}
-(which always includes pre-treatment placebos automatically).}
+\item{fit}{A \code{didgpu_result} with at least two placebos, or a
+\code{didgpu_cs_result} fitted with \code{base_period = "universal"}.}
 
 \item{event_post}{Integer. Which post-treatment event-time to bound.
 Default \code{1L}.}
@@ -48,6 +48,11 @@ user-specified restriction on the magnitude of pre-trend violations,
 and report the "breakdown" parameter -- the smallest violation
 that would flip the substantive conclusion.
 }
+\details{
+The covariance between all the estimates is used. With a
+\code{\link[=didgpu_cs]{didgpu_cs()}} fit the result is the one HonestDiD's authors give
+for a 'did' event study.
+}
 \examples{
 \donttest{
 p <- didgpu_simulate_panel(n_units = 100L, n_periods = 6L,
@@ -55,7 +60,7 @@ p <- didgpu_simulate_panel(n_units = 100L, n_periods = 6L,
                             tau_profile = c(0.5, 1.0),
                             seed = 17L)
 fit <- didgpu_cs(p, "Y", "unit", "period", "D",
-                  est_method = "OR", bootstrap_reps = 30L,
+                  est_method = "OR", base_period = "universal",
                   backend = "r", verbose = FALSE)
 sens <- didgpu_honest_did(fit, event_post = 1L,
                            method = "RM",

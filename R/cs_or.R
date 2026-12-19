@@ -128,6 +128,24 @@
       stop("control_group = 'never' requires at least one never-treated unit.")
     }
   }
+  # did's size rule: warn about groups with fewer than 5 units plus one per
+  # covariate, and stop if the never-treated are the comparison and one of them.
+  if (!isTRUE(args$in_bootstrap)) {
+    need  <- length(cov_cols) + 5L
+    # As did counts them: rows per period, so a unit with gaps counts as less.
+    sizes <- table(ifelse(is.finite(d$F_g_XX), d$F_g_XX, 0)) / nT
+    small <- names(sizes)[sizes < need]
+    if (length(small)) {
+      if ("0" %in% small && args$control_group == "never") {
+        stop("The never-treated group is too small to serve as a reliable ",
+             "control. Try setting `control_group = 'notyet'` to include ",
+             "not-yet-treated units as controls.", call. = FALSE)
+      }
+      warning("Some groups in your dataset have very few observations, which ",
+              "may cause estimation problems.\n  Check groups: ",
+              paste(small, collapse = ","), ".", call. = FALSE)
+    }
+  }
   # Cohort sizes in UNITS: did weights every ATT(g,t) by its cohort's
   # share of units (pg in compute.aggte), not by the cell's row count.
   cohort_size <- table(F_g_per_unit[is.finite(F_g_per_unit)])
@@ -287,6 +305,7 @@
     }
   } else {
     # R fallback: per-cell solve.
+    guard <- list()
     for (c_idx in seq_len(n_cells)) {
       ce <- cell_data[[c_idx]]
       if (isTRUE(ce$zero)) {
@@ -296,6 +315,25 @@
         IF_list[[c_idx]] <- list(
           g = cell_meta[[c_idx]]$g, t = cell_meta[[c_idx]]$t,
           units = ce$units, IF = rep(0, length(ce$units)))
+        next
+      }
+      # Cells did refuses to estimate. Neighbouring cells usually share their
+      # units, so the last answer is reused when the inputs are the same.
+      D_c <- if (isTRUE(ce$rc)) ce$D else as.numeric(ce$D_mask)
+      if (!identical(guard$D, D_c) || !identical(guard$X, ce$X)) {
+        guard <- list(D = D_c, X = ce$X,
+                      why = .cs_cell_problem(args$est_method, ce$X, D_c))
+      }
+      if (!is.null(guard$why)) {
+        solver_atts[c_idx] <- NA_real_
+        IF_list[[c_idx]] <- list(
+          g = cell_meta[[c_idx]]$g, t = cell_meta[[c_idx]]$t,
+          units = cell_meta[[c_idx]]$units,
+          IF = rep(NA_real_, length(cell_meta[[c_idx]]$units)))
+        if (!isTRUE(args$in_bootstrap)) {
+          warning(sprintf(guard$why, format(cell_meta[[c_idx]]$g),
+                          format(cell_meta[[c_idx]]$t)), call. = FALSE)
+        }
         next
       }
       if (isTRUE(ce$rc)) {
@@ -384,7 +422,8 @@
     }
     df_b <- data.table::rbindlist(rep_dfs)
     att_b <- tryCatch(
-      .cs_compute_att_gt(as.data.frame(df_b), args, verbose = FALSE),
+      .cs_compute_att_gt(as.data.frame(df_b), c(args, in_bootstrap = TRUE),
+                         verbose = FALSE),
       error = function(e) NULL)
     if (is.null(att_b)) next
     key_b <- paste(att_b$g, att_b$t, sep = "_")
@@ -589,13 +628,21 @@
 # that DRDID reports -- so cell and aggregate SEs sit on one footing.
 #' @keywords internal
 #' @noRd
-.cs_agg_se <- function(cell_idx, att_cells, pg_cells, g_cells,
-                        IF_list, units, F_g_per_unit) {
+.cs_agg_se <- function(...) {
+  psi <- .cs_agg_if(...)
+  if (is.null(psi)) NA_real_ else sqrt(mean(psi^2) / length(psi))
+}
+
+# The aggregate's influence function, one value per unit; NULL if there is none.
+#' @keywords internal
+#' @noRd
+.cs_agg_if <- function(cell_idx, att_cells, pg_cells, g_cells,
+                       IF_list, units, F_g_per_unit) {
   K <- length(cell_idx)
-  if (K == 0L) return(NA_real_)
-  if (is.null(IF_list) || is.null(units)) return(NA_real_)
+  if (K == 0L) return(NULL)
+  if (is.null(IF_list) || is.null(units)) return(NULL)
   n <- length(units)
-  if (n == 0L) return(NA_real_)
+  if (n == 0L) return(NULL)
   key <- as.character(units)
   pos <- stats::setNames(seq_len(n), key)
 
@@ -603,16 +650,16 @@
   infl <- matrix(0, nrow = n, ncol = K)
   for (k in seq_len(K)) {
     cl <- IF_list[[cell_idx[k]]]
-    if (is.null(cl) || is.null(cl$IF) || !length(cl$IF)) return(NA_real_)
+    if (is.null(cl) || is.null(cl$IF) || !length(cl$IF)) return(NULL)
     idx <- pos[as.character(cl$units)]
-    if (anyNA(idx)) return(NA_real_)
+    if (anyNA(idx)) return(NULL)
     nc <- length(cl$IF)
     infl[idx, k] <- (n / nc) * cl$IF
   }
 
   pg <- as.numeric(pg_cells)
   spg <- sum(pg)
-  if (!is.finite(spg) || spg <= 0) return(NA_real_)
+  if (!is.finite(spg) || spg <= 0) return(NULL)
   a <- pg / spg
 
   psi <- as.numeric(infl %*% a)
@@ -633,23 +680,24 @@
     psi <- psi + as.numeric(wif %*% as.matrix(att_cells))
   }
 
-  sqrt(mean(psi^2) / n)
+  psi
 }
 
 
 # SE for one aggregation level, given the cells it covers.
 #' @keywords internal
 #' @noRd
-.cs_level_se <- function(cells, att_gt, IF_list, units, F_g_per_unit, n_units) {
+.cs_level_se <- function(cells, att_gt, IF_list, units, F_g_per_unit, n_units,
+                         fun = .cs_agg_se) {
   idx <- which(cells)
   if (!length(idx)) return(NA_real_)
-  .cs_agg_se(cell_idx = idx,
-             att_cells = att_gt$att[idx],
-             pg_cells  = (if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort
-                          else att_gt$n_treated)[idx] / n_units,
-             g_cells   = att_gt$g[idx],
-             IF_list   = IF_list, units = units,
-             F_g_per_unit = F_g_per_unit)
+  fun(cell_idx = idx,
+      att_cells = att_gt$att[idx],
+      pg_cells  = (if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort
+                   else att_gt$n_treated)[idx] / n_units,
+      g_cells   = att_gt$g[idx],
+      IF_list   = IF_list, units = units,
+      F_g_per_unit = F_g_per_unit)
 }
 
 

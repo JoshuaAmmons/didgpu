@@ -189,7 +189,7 @@ test_that("overnight: HonestDiD on random CS fits at N", {
     fit <- tryCatch(
       didgpu_cs(p, "Y", "unit", "period", "D",
                  est_method = "OR",
-                 bootstrap_reps = 10L, seed = 1L,
+                 base_period = "universal",
                  backend = "r", verbose = FALSE),
       error = function(e) NULL)
     if (is.null(fit)) { fails <- fails + 1L; next }

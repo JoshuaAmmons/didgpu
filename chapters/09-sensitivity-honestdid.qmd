@@ -11,14 +11,16 @@ robust-confidence-set output the underlying methodology papers do.
 ## HonestDiD (relative magnitudes, smoothness)
 
 ```{r honest, eval=FALSE}
-hd <- didgpu_honest_did(fit, M_bar = c(0, 0.5, 1, 2))
+fit <- didgpu_cs(df, "y", "id", "year", "treated", base_period = "universal")
+hd  <- didgpu_honest_did(fit, Mbar = c(0, 0.5, 1, 2))
 hd
-plot(hd)
 ```
 
 Wraps [@rambachan2023more]'s HonestDiD package. The "smoothness"
-($M$) and "relative magnitudes" ($\bar{M}$) restrictions both work
-unchanged; the FLCI variant is also available.
+($M$, `method = "M"`) and "relative magnitudes" ($\bar{M}$, the default)
+restrictions are available. A `didgpu_cs()` fit must use a universal base
+period, as HonestDiD's authors require for `did`; a `didgpu()` fit needs at
+least two placebos.
 
 ## Rambachan-Roth equivalence (passes-at-delta)
 

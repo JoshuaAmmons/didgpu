@@ -127,6 +127,41 @@
 }
 
 
+# did's checks on a cell before estimating it (compute.att_gt): with a
+# propensity score, no unit may be predicted treated with probability 0.999 or
+# more; with an outcome regression, the covariates of the control units must
+# not be collinear. Returns NULL, or did's warning with %s for group and time.
+#' @keywords internal
+#' @noRd
+.cs_cell_problem <- function(method, X, D) {
+  n <- length(D)
+  if (sum(D) == 0 || sum(D) == n) return(NULL)   # reported as NA already
+  x <- .cs_int_cov(X, n)
+  if (method %in% c("IPW", "DR")) {
+    top <- if (ncol(x) == 1L) mean(D) else {
+      f <- tryCatch(suppressWarnings(stats::glm.fit(
+        x, D, family = stats::binomial(),
+        control = list(epsilon = 1e-8, maxit = 100))), error = function(e) NULL)
+      if (is.null(f)) 0 else max(f$fitted.values)
+    }
+    if (is.finite(top) && top >= 0.999) {
+      return("overlap condition violated for group %s in time period %s")
+    }
+  }
+  if (method %in% c("OR", "DR")) {
+    rc <- tryCatch(rcond(crossprod(x[D == 0, , drop = FALSE])),
+                   error = function(e) 0)
+    if (!is.finite(rc) || rc < .Machine$double.eps) {
+      return(paste0("Covariate matrix for control units is singular or ",
+                    "numerically ill-conditioned for group %s in time period ",
+                    "%s; consider centering/rescaling covariates or removing ",
+                    "collinear terms"))
+    }
+  }
+  NULL
+}
+
+
 # .cs_inner_or, .cs_inner_ipw and .cs_inner_dr are adapted from DRDID's
 # reg_did_panel(), std_ipw_did_panel() and drdid_panel(). DRDID is
 # Copyright (C) Pedro H. C. Sant'Anna, licensed under GPL-3; modified here

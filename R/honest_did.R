@@ -36,8 +36,11 @@
 #' and report the "breakdown" parameter -- the smallest violation
 #' that would flip the substantive conclusion.
 #'
-#' @param fit A `didgpu_result` (with placebos > 0) or `didgpu_cs_result`
-#'   (which always includes pre-treatment placebos automatically).
+#' The covariance between all the estimates is used. With a [didgpu_cs()] fit
+#' the result is the one HonestDiD's authors give for a 'did' event study.
+#'
+#' @param fit A `didgpu_result` with at least two placebos, or a
+#'   `didgpu_cs_result` fitted with `base_period = "universal"`.
 #' @param event_post Integer. Which post-treatment event-time to bound.
 #'   Default `1L`.
 #' @param method One of `"M"` (smoothness; bound consecutive-period
@@ -66,7 +69,7 @@
 #'                             tau_profile = c(0.5, 1.0),
 #'                             seed = 17L)
 #' fit <- didgpu_cs(p, "Y", "unit", "period", "D",
-#'                   est_method = "OR", bootstrap_reps = 30L,
+#'                   est_method = "OR", base_period = "universal",
 #'                   backend = "r", verbose = FALSE)
 #' sens <- didgpu_honest_did(fit, event_post = 1L,
 #'                            method = "RM",
@@ -172,35 +175,35 @@ didgpu_honest_did <- function(
 #' @noRd
 .honest_extract_event_study <- function(fit) {
   if (inherits(fit, "didgpu_cs_result")) {
-    ev <- fit$aggregation
-    if (!"event_time" %in% names(ev)) {
-      ev <- .cs_aggregate(fit$att_gt, "event", fit$args)
+    # What HonestDiD's authors do with a did event study (honest_did.AGGTEobj).
+    if (!identical(fit$args$base_period, "universal")) {
+      stop("Use a universal base period for didgpu_honest_did(): refit with ",
+           "didgpu_cs(..., base_period = \"universal\"). With a varying one the ",
+           "pre-treatment estimates are period-to-period changes, not ",
+           "deviations from the period before treatment.", call. = FALSE)
     }
-    pre  <- ev[ev$event_time < 0L, , drop = FALSE]
-    post <- ev[ev$event_time >= 0L, , drop = FALSE]
-    pre  <- pre[order(pre$event_time), , drop = FALSE]   # most negative first
-    post <- post[order(post$event_time), , drop = FALSE]
-    beta <- c(pre$estimate, post$estimate)
-    # Covariance via the att_gt SEs (assume diagonal — conservative).
-    # The proper construction reconstructs the full event-study covariance
-    # from the per-cell IFs; this is an approximation good for moderate
-    # cohort sizes.
-    se_evt <- function(e) {
-      cells <- fit$att_gt[fit$att_gt$event_time == e, ]
-      ses <- cells$se
-      if (all(is.na(ses))) return(NA_real_)
-      sqrt(mean(ses^2, na.rm = TRUE))
+    ev <- .cs_aggregate(fit$att_gt, "event", c(fit$args[names(fit$args) != "verbose"],
+                                               list(verbose = FALSE)))
+    # The period before treatment is zero by construction, so it goes.
+    ev <- ev[ev$event_time != -1L, , drop = FALSE]
+    e  <- ev$event_time
+    if (any(diff(c(e[e < -1L], -1L)) != 1) || any(diff(c(-1L, e[e >= 0L])) != 1)) {
+      stop("didgpu_honest_did() needs an event study with consecutive ",
+           "event times.", call. = FALSE)
     }
-    ses <- vapply(c(pre$event_time, post$event_time), se_evt, numeric(1))
-    if (all(is.na(ses))) {
-      stop("HonestDiD requires SE estimates; ",
-           "refit with bootstrap_reps > 0.")
+    a <- fit$att_gt
+    psi <- lapply(e, function(k) {
+      .cs_level_se(a$event_time == k & !is.na(a$att), a, attr(a, "IF_per_cell"),
+                   attr(a, "units"), attr(a, "F_g_per_unit"),
+                   length(attr(a, "units")), fun = .cs_agg_if)
+    })
+    if (!length(psi) || any(vapply(psi, length, 1L) < 2L)) {
+      stop("This fit does not carry the influence functions that ",
+           "didgpu_honest_did() needs; refit it with didgpu_cs().", call. = FALSE)
     }
-    ses[is.na(ses)] <- 0
-    Sigma <- diag(ses^2)
-    return(list(beta = beta, Sigma = Sigma,
-                num_pre = nrow(pre),
-                num_post = nrow(post)))
+    psi <- do.call(cbind, psi)
+    return(list(beta = ev$estimate, Sigma = crossprod(psi) / nrow(psi)^2,
+                num_pre = sum(e < -1L), num_post = sum(e >= 0L)))
   }
   if (inherits(fit, "didgpu_result")) {
     # didgpu() result with placebos.
@@ -208,13 +211,17 @@ didgpu_honest_did <- function(
     pl <- if (fit$results$N_Placebos > 0L)
             rev(as.numeric(fit$results$Placebos[, "Estimate"])) else numeric(0)
     if (length(pl) < 2L) return(NULL)
-    ef_se <- as.numeric(fit$results$Effects[, "SE"])
-    pl_se <- if (fit$results$N_Placebos > 0L)
-              rev(as.numeric(fit$results$Placebos[, "SE"])) else numeric(0)
     beta <- c(pl, ef)
-    ses  <- c(pl_se, ef_se)
-    ses[is.na(ses)] <- 0
-    Sigma <- diag(ses^2)
+    # The covariance of the estimates, which come as effects, then placebos
+    # from the nearest to the furthest.
+    n_e <- length(ef)
+    ord <- c(n_e + rev(seq_along(pl)), seq_len(n_e))
+    V <- as.matrix(fit$coef$vcov)
+    if (nrow(V) != length(beta) || !all(is.finite(V))) {
+      stop("This fit has no covariance matrix of its estimates. Refit with ",
+           "bootstrap_reps > 0.", call. = FALSE)
+    }
+    Sigma <- unname(V[ord, ord, drop = FALSE])
     return(list(beta = beta, Sigma = Sigma,
                 num_pre = length(pl),
                 num_post = length(ef)))

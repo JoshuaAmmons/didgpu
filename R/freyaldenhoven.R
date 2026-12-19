@@ -44,12 +44,19 @@
   # Leads and lags are taken on plain vectors, not inside dt[, ...], where a
   # column of the data hides a local variable of the same name: a column
   # called `k` used to change the lead and lag lengths below.
-  ids <- dt[[idvar]]
+  #
+  # They are leads and lags in TIME, as in eventstudyr: where the period k
+  # before is not in the data the value is missing. Shifting by rows instead
+  # reached across the gap to whatever period came before it.
+  id_n <- match(dt[[idvar]], unique(dt[[idvar]]))
+  tt   <- dt[[timevar]]
+  span <- diff(range(tt)) + 1
+  key  <- id_n * 3 * span + (tt - min(tt))
   by_id <- function(x, n, type) {
-    from <- data.table::shift(ids, n, type = type)
-    y <- data.table::shift(x, n, type = type)
-    y[is.na(from) | from != ids] <- NA
-    y
+    from <- if (type == "lag") key - n else key + n
+    out <- x[match(from, key)]
+    if (n >= span) out[] <- NA
+    out
   }
   z  <- dt[[pvar]]
   dz <- z - by_id(z, 1L, "lag")
@@ -178,8 +185,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   # string: "invalid first argument" for a numeric column, "first argument
   # has length > 1" for a character one. Ordinary analysis frames carry
   # columns with exactly these names.
-  .didgpu_keep <- !is.na(dt[[outcome]]) & !is.na(dt[[policy]]) &
-                  !is.na(dt[[time]])
+  # A row without an outcome still says what the policy was, so it stays until
+  # the leads and lags are built.
+  if (!is.numeric(dt[[time]]) || any(dt[[time]] %% 1 != 0, na.rm = TRUE))
+    stop("`time` must be a column of whole numbers.")
+  .didgpu_keep <- !is.na(dt[[id]]) & !is.na(dt[[time]])
   dt <- dt[.didgpu_keep]
   des <- .fhs_build_design(dt, id, time, policy,
                            pre, post, overidpre, overidpost, normalize)

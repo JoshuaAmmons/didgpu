@@ -29,8 +29,7 @@ test_that("didgpu_honest_did runs end-to-end on a CS fit (RM method)", {
   skip_if_no_honest()
   p <- build_es_panel(seed = 17L)
   fit <- didgpu_cs(p, "Y", "unit", "period", "D",
-                    est_method = "OR",
-                    bootstrap_reps = 30L, seed = 1L,
+                    est_method = "OR", base_period = "universal",
                     backend = "r", verbose = FALSE)
   sens <- didgpu_honest_did(fit, event_post = 1L,
                               method = "RM",
@@ -44,8 +43,7 @@ test_that("didgpu_honest_did runs with M (smoothness) method", {
   skip_if_no_honest()
   p <- build_es_panel(seed = 23L)
   fit <- didgpu_cs(p, "Y", "unit", "period", "D",
-                    est_method = "OR",
-                    bootstrap_reps = 30L, seed = 1L,
+                    est_method = "OR", base_period = "universal",
                     backend = "r", verbose = FALSE)
   sens <- didgpu_honest_did(fit, event_post = 1L,
                               method = "M",
@@ -59,8 +57,7 @@ test_that("didgpu_honest_did reports a breakdown when CI eventually crosses zero
   skip_if_no_honest()
   p <- build_es_panel(seed = 17L, true_att = 0.5)
   fit <- didgpu_cs(p, "Y", "unit", "period", "D",
-                    est_method = "OR",
-                    bootstrap_reps = 30L, seed = 1L,
+                    est_method = "OR", base_period = "universal",
                     backend = "r", verbose = FALSE)
   sens <- didgpu_honest_did(fit, event_post = 1L,
                               method = "RM",
@@ -71,18 +68,44 @@ test_that("didgpu_honest_did reports a breakdown when CI eventually crosses zero
   expect_true(is.na(bd) || is.numeric(bd))
 })
 
-test_that("didgpu_honest_did errors if no SEs available", {
+test_that("didgpu_honest_did asks for a universal base period", {
   skip_if_no_honest()
-  p <- build_es_panel(seed = 17L)
-  fit_nose <- didgpu_cs(p, "Y", "unit", "period", "D",
-                         est_method = "OR",
-                         bootstrap_reps = 0L,
-                         backend = "r", verbose = FALSE)
-  expect_error(
-    didgpu_honest_did(fit_nose, event_post = 1L,
-                       method = "RM", Mbar = c(0, 1)),
-    "requires SE estimates"
-  )
+  fit <- didgpu_cs(build_es_panel(seed = 17L), "Y", "unit", "period", "D",
+                   backend = "r", verbose = FALSE)
+  expect_error(didgpu_honest_did(fit, Mbar = 0), "universal base period")
+})
+
+# honest_did.AGGTEobj(), from the HonestDiD README, with did's event study.
+test_that("a CS fit gives what HonestDiD gives for did", {
+  skip_if_no_honest(); skip_if_not_installed("did")
+  p <- build_es_panel(seed = 5L)
+  p$G <- ave(ifelse(p$D == 1, p$period, Inf), p$unit, FUN = min)
+  p$G[!is.finite(p$G)] <- 0
+  es <- suppressWarnings(did::aggte(did::att_gt(
+    "Y", "period", "unit", "G", data = p, base_period = "universal",
+    bstrap = FALSE, cband = FALSE), type = "dynamic", bstrap = FALSE, cband = FALSE))
+  psi <- es$inf.function$dynamic.inf.func.e
+  V <- crossprod(psi) / nrow(psi)^2
+  ref <- which(es$egt == -1); V <- V[-ref, -ref]; beta <- es$att.egt[-ref]
+  fit <- suppressWarnings(didgpu_cs(p, "Y", "unit", "period", "D", est_method = "DR",
+    base_period = "universal", backend = "r", verbose = FALSE))
+  got <- didgpu:::.honest_extract_event_study(fit)
+  expect_equal(got$beta, beta, tolerance = 1e-8)
+  expect_equal(unname(got$Sigma), unname(as.matrix(V)), tolerance = 1e-8)
+  expect_equal(c(got$num_pre, got$num_post), c(sum(es$egt < -1), sum(es$egt > -1)))
+})
+
+test_that("a didgpu fit passes its own covariance, oldest placebo first", {
+  skip_if_no_honest()
+  fit <- suppressMessages(didgpu(build_es_panel(seed = 5L), "Y", "unit", "period",
+    "D", effects = 3L, placebo = 2L, graph_off = TRUE, backend = "r"))
+  got <- didgpu:::.honest_extract_event_study(fit)
+  i <- c(5, 4, 1, 2, 3)
+  expect_equal(got$beta, unname(fit$coef$b[i]))
+  expect_equal(got$Sigma, unname(fit$coef$vcov[i, i]))
+  expect_equal(sqrt(diag(got$Sigma)),
+               unname(c(fit$results$Placebos[2:1, "SE"], fit$results$Effects[, "SE"])),
+               tolerance = 1e-8)
 })
 
 test_that("didgpu_honest_did errors when HonestDiD package is missing", {
