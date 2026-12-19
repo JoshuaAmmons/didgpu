@@ -288,3 +288,19 @@ test_that("joint tests under normalized = TRUE match DIDmultiplegtDYN", {
   expect_equal(ours$results$p_jointplacebo,
                as.numeric(theirs$results$p_jointplacebo), tolerance = 1e-10)
 })
+
+test_that("a placebo that cannot be estimated leaves the effects' tests alone", {
+  # One group of switchers has no first outcome, so no second placebo exists.
+  set.seed(8); n <- 60; np <- 7
+  d <- expand.grid(t = seq_len(np), id = seq_len(n))
+  d$D <- as.integer(d$id <= 30 & d$t >= ifelse(d$id <= 15, 3, 4))
+  d$Y <- rnorm(n)[d$id] + 0.5 * d$D + rnorm(nrow(d))
+  d$Y[d$t == 1 & d$id > 15 & d$id <= 30] <- NA
+  f <- function(pl) suppressWarnings(suppressMessages(didgpu(
+    d, "Y", "id", "t", "D", effects = 3L, placebo = pl, effects_equal = TRUE,
+    graph_off = TRUE, backend = "r")))
+  a <- f(0L); b <- f(2L)
+  expect_true(is.finite(a$results$p_jointeffects))
+  expect_equal(b$results$p_jointeffects, a$results$p_jointeffects)
+  expect_equal(b$results$p_equality_effects, a$results$p_equality_effects)
+})

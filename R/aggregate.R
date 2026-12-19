@@ -232,12 +232,15 @@
   U_p <- .se_scale_u(cell0$u_mat_placebos, cell0$u_scale_placebos)
   have_an <- !is.null(U_e) && ncol(U_e) == n_e &&
              (n_p == 0L || (!is.null(U_p) && ncol(U_p) == n_p)) &&
-             all(is.finite(c(e_se_an, p_se_an)))
+             any(is.finite(c(e_se_an, p_se_an)))
   V <- NULL
   if (have_an) {
     U_all <- if (n_p > 0L) cbind(U_e, U_p) else U_e
     V <- .se_vcov_from_u(U_all, c(e_se_an, p_se_an), G_se, cog)
-    if (!all(is.finite(V))) V <- NULL
+    # An estimate without a standard error -- a placebo no group can give,
+    # say -- leaves NAs in its own row and column, not in everyone's.
+    V[!is.finite(V)] <- NA_real_
+    if (all(is.na(V))) V <- NULL
   }
   if (is.null(V)) {
     V <- if (nrow(e_mat) >= 2L) {
@@ -289,6 +292,7 @@
       return(NA_real_)
     }
     if (!have_an) return(.joint_pvalue(est, boot))
+    if (!all(is.finite(Vb))) return(NA_real_)
     ev <- eigen(Vb, only.values = TRUE)$values
     ev <- Re(ev[abs(Im(ev)) < 1e-10])
     ev <- ev[ev > 1e-10]
@@ -344,7 +348,7 @@
       te <- Dm %*% e0[rng]
       tv <- Dm %*% V[rng, rng, drop = FALSE] %*% t(Dm)
       tv <- (tv + t(tv)) / 2
-      ev <- eigen(tv, only.values = TRUE)$values
+      ev <- if (all(is.finite(tv))) eigen(tv, only.values = TRUE)$values else 0
       ev <- Re(ev[abs(Im(ev)) < 1e-10]); ev <- ev[ev > 1e-10]
       if (!all(is.finite(tv))) {
         p_equal <- NA_real_

@@ -29,6 +29,8 @@ Please rerun anything that used `method = "ife"`.
   slightly off on any panel.
 - **`didgpu()` with `continuous`** differed from 'DIDmultiplegtDYN' on panels
   with missing rows, and on any panel together with `trends_lin`.
+- **The joint tests of `didgpu()`** were `NA` (or stopped, with
+  `effects_equal`) when a single placebo or effect had no standard error.
 - **`predict_het`** gave a group no weight if its first outcome was missing,
   and did not allow for `trends_lin`.
 - **`didgpu_honest_did()`** treated the estimates as uncorrelated. It now uses
