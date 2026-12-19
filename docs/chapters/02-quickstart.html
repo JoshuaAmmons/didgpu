@@ -84,9 +84,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-70afcebbfc3a9573a6154d59fb1aa5b5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -625,12 +625,12 @@ window.Quarto = {
 <li><strong>Effects</strong> — a per-event-time matrix with the point estimate, SE, CI, and the four sample-size columns the reference reports (unweighted N, unweighted switchers, weighted N, weighted switchers).</li>
 <li><strong>Placebos</strong> — the pre-treatment falsification estimates at horizons <span class="math inline">\(-1, -2, \dots\)</span>.</li>
 <li><strong>ATE</strong> — the cumulative incidence-weighted ATE across event-times.</li>
-<li><strong>Joint tests</strong> — chi-square joint tests over the effects vector and over the placebos vector, using the bootstrap empirical covariance.</li>
+<li><strong>Joint tests</strong> — chi-square joint tests over the effects vector and over the placebos vector, using the analytic covariance.</li>
 </ul>
 </section>
 <section id="add-a-bootstrap" class="level2" data-number="4.3">
 <h2 data-number="4.3" class="anchored" data-anchor-id="add-a-bootstrap"><span class="header-section-number">4.3</span> Add a bootstrap</h2>
-<p>The point estimate is essentially free; standard errors and CIs come from a cluster bootstrap. You opt in with <code>bootstrap_reps</code>:</p>
+<p>Standard errors and confidence intervals are analytic by default. To have them from a bootstrap of the units (or of <code>cluster</code>) instead, set <code>bootstrap_reps</code>. With <code>didgpu()</code> this is recommended only for a <code>continuous</code> treatment, where the analytic ones can be too small:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fit_boot <span class="ot">&lt;-</span> <span class="fu">didgpu</span>(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  panel,</span>

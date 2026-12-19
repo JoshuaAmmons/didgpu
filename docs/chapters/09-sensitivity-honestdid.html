@@ -103,9 +103,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-70afcebbfc3a9573a6154d59fb1aa5b5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -601,11 +601,11 @@ window.Quarto = {
 <section id="honestdid-relative-magnitudes-smoothness" class="level2" data-number="11.1">
 <h2 data-number="11.1" class="anchored" data-anchor-id="honestdid-relative-magnitudes-smoothness"><span class="header-section-number">11.1</span> HonestDiD (relative magnitudes, smoothness)</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>hd <span class="ot">&lt;-</span> <span class="fu">didgpu_honest_did</span>(fit, <span class="at">M_bar =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>hd</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">didgpu_cs</span>(df, <span class="st">"y"</span>, <span class="st">"id"</span>, <span class="st">"year"</span>, <span class="st">"treated"</span>, <span class="at">base_period =</span> <span class="st">"universal"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>hd  <span class="ot">&lt;-</span> <span class="fu">didgpu_honest_did</span>(fit, <span class="at">Mbar =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>hd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Wraps <span class="citation" data-cites="rambachan2023more">[@rambachan2023more]</span>’s HonestDiD package. The “smoothness” (<span class="math inline">\(M\)</span>) and “relative magnitudes” (<span class="math inline">\(\bar{M}\)</span>) restrictions both work unchanged; the FLCI variant is also available.</p>
+<p>Wraps <span class="citation" data-cites="rambachan2023more">[@rambachan2023more]</span>’s HonestDiD package. The “smoothness” (<span class="math inline">\(M\)</span>, <code>method = "M"</code>) and “relative magnitudes” (<span class="math inline">\(\bar{M}\)</span>, the default) restrictions are available. A <code>didgpu_cs()</code> fit must use a universal base period, as HonestDiD’s authors require for <code>did</code>; a <code>didgpu()</code> fit needs at least two placebos.</p>
 </section>
 <section id="rambachan-roth-equivalence-passes-at-delta" class="level2" data-number="11.2">
 <h2 data-number="11.2" class="anchored" data-anchor-id="rambachan-roth-equivalence-passes-at-delta"><span class="header-section-number">11.2</span> Rambachan-Roth equivalence (passes-at-delta)</h2>
