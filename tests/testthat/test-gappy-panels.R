@@ -184,9 +184,13 @@ test_that("trends_lin and trends_nonparam match the reference on gappy panels", 
     d[runif(nrow(d)) > 0.06, ]
   }
   for (opt in list(list(trends_lin = TRUE), list(trends_nonparam = "tn"),
-                   list(trends_lin = TRUE, controls = "x"))) {
-    for (s in 1:2) {
-      a <- c(list(df = make(s), outcome = "Y", group = "id", time = "t",
+                   list(trends_lin = TRUE, controls = "x"),
+                   list(continuous = 1), list(continuous = 1, trends_lin = TRUE))) {
+    # One panel each: the reference reserves gigabytes per call with these.
+    for (s in if (is.null(opt$continuous)) 1:2 else 1) {
+      d <- make(s)
+      if (!is.null(opt$continuous)) d$D <- d$D + 0.5 * (d$id %% 3)   # baselines
+      a <- c(list(df = d, outcome = "Y", group = "id", time = "t",
                   treatment = "D", effects = 2, placebo = 1, graph_off = TRUE), opt)
       ref <- suppressWarnings(suppressMessages(do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a)))
       our <- suppressWarnings(suppressMessages(do.call(didgpu, c(a, list(backend = "r")))))
@@ -194,6 +198,28 @@ test_that("trends_lin and trends_nonparam match the reference on gappy panels", 
         expect_equal(unname(our$results[[m]][, 1:2]), unname(ref$results[[m]][, 1:2]),
                      tolerance = 1e-8, label = paste(names(opt), collapse = "+"))
       }
+    }
+  }
+})
+
+test_that("predict_het matches the reference, with a missing first outcome too", {
+  skip_if_no_reference()
+  set.seed(11); n <- 80; np <- 7
+  d <- expand.grid(t = seq_len(np), id = seq_len(n))
+  g <- sample(c(rep(0, 4 * (np - 1)), rep(2:np, 4)), n, TRUE)
+  d$D <- as.numeric(g[d$id] > 0 & d$t >= g[d$id])
+  d$fx <- rnorm(n)[d$id]
+  d$Y <- rnorm(n)[d$id] + rnorm(np)[d$t] + 0.5 * d$D * (1 + d$fx) + rnorm(nrow(d), 0, 0.6)
+  d$Y[d$t == 1 & d$id %in% which(g > 2)[1:5]] <- NA
+  for (tl in c(FALSE, TRUE)) {
+    a <- list(df = d, outcome = "Y", group = "id", time = "t", treatment = "D",
+              effects = 2, placebo = 1, predict_het = list("fx", -1),
+              trends_lin = tl, graph_off = TRUE)
+    ref <- suppressWarnings(suppressMessages(do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a)))
+    our <- suppressWarnings(suppressMessages(do.call(didgpu, c(a, list(backend = "r")))))
+    for (v in c("Estimate", "SE", "N", "pF")) {
+      expect_equal(our$results$predict_het[[v]], ref$results$predict_het[[v]],
+                   tolerance = 1e-7, label = paste(v, "trends_lin", tl))
     }
   }
 })

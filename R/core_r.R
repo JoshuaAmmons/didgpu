@@ -428,6 +428,17 @@
       if (any(ok)) mean(treatment_XX[ok]) else NA_real_
     },
     by = group_XX]
+  # With `continuous` the reference compares that average with a copy of the
+  # baseline that its balancing fill-in rows do not have, and its filter drops
+  # the rows where the comparison is missing. So the fill-ins of every switcher
+  # with an observed post-switch treatment go, and a lag there reaches back to
+  # the last row the group does have, across the gap. Surely not intended, but
+  # it is what DIDmultiplegtDYN (2.4.0) computes.
+  if (!is.null(continuous)) {
+    d <- d[!(present_XX == FALSE & ghost_XX == FALSE & !is.na(avg_post) &
+               !is.na(F_g_XX) & !is.na(T_g_XX) & F_g_XX != T_g_XX + 1L)]
+    data.table::setkeyv(d, c("group_XX", "time_XX"))
+  }
   # A switcher whose post-switch treatment averages back to its baseline
   # never switched on net and is dropped entirely -- as a control too
   # (main.R:290-291). That is after G is fixed, so it is blanked, not
@@ -479,7 +490,9 @@
     d[, treatment_XX := ifelse(is.na(S_g_het_XX), NA_real_,
                                 as.numeric((F_g_XX <= time_XX) * S_g_het_XX))]
     # Add time x baseline^k interaction controls.
-    T_max_full <- max(d$time_XX)
+    # Up to the NUMBER of periods, as in the reference: under trends_lin the
+    # first period is gone, so that is one less than the last period's label.
+    T_max_full <- length(unique(d$time_XX))
     auto_ctrl_names <- character(0)
     for (j in 2L:T_max_full) {
       for (k in seq_len(degree_pol)) {
