@@ -4,11 +4,12 @@
 # interaction controls for j = 2..T_max and k = 1..continuous.
 # didgpu's r-backend replicates this.
 
-build_continuous_panel <- function(seed = 11L, n_units = 80L, n_periods = 15L) {
+# 8 periods: with 15 and continuous = 2 the reference needs more than 75 GB.
+build_continuous_panel <- function(seed = 11L, n_units = 80L, n_periods = 8L) {
   set.seed(seed)
   F_g <- rep(Inf, n_units)
   treated <- sort(sample(seq_len(n_units), as.integer(n_units * 0.6)))
-  F_g[treated] <- sample(5L:10L, length(treated), replace = TRUE)
+  F_g[treated] <- sample(3L:6L, length(treated), replace = TRUE)
   baseline_d <- runif(n_units, 0, 1)
   post_d <- baseline_d + rnorm(n_units, 0, 0.5)
   unit_fe <- rnorm(n_units, 0, 1)
