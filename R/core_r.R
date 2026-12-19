@@ -376,6 +376,7 @@
   if (isTRUE(trends_lin)) {
     d <- d[F_g_XX != 2L]
     data.table::setorder(d, group_XX, time_XX)
+    d[, outcome_nd_XX := outcome_XX]   # undifferenced, for predict_het
     for (v in intersect(unique(c("outcome_XX", controls)), names(d))) {
       x <- as.numeric(d[[v]])
       rows <- which(d$present_XX)

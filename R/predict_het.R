@@ -81,21 +81,27 @@
 
   # Y at F_g - 1 (the immediately pre-switch outcome). NA if F_g == 1
   # (no pre-switch obs) or if the unit is unobserved at F_g - 1.
-  d[, Yg_Fg_min1_XX := ifelse(time_XX == F_g_XX - 1L, outcome_XX,
-                                NA_real_)]
-  d[, Yg_Fg_min1_XX := mean(Yg_Fg_min1_XX, na.rm = TRUE),
-    by = group_XX]
-  d[, Yg_Fg_min1_XX := ifelse(is.nan(Yg_Fg_min1_XX), NA_real_,
-                                Yg_Fg_min1_XX)]
-  d[, feasible_het_XX := !is.na(Yg_Fg_min1_XX)]
+  # Under trends_lin these are the outcomes before differencing.
+  tl <- "outcome_nd_XX" %in% names(d)
+  y_at <- function(off) {   # each group's outcome at F_g - 1 + off
+    y <- if (tl) d$outcome_nd_XX else d$outcome_XX
+    at <- which(d$time_XX == d$F_g_XX - 1L + off & !is.na(y))
+    y[at][match(d$group_XX, d$group_XX[at])]
+  }
+  d[, Yg_Fg_min1_XX := y_at(0L)]
+  d[, Yg_Fg_min2_XX := y_at(-1L)]
+  # The reference asks for both, with or without trends_lin -- but only when
+  # it decides which cohort variables to interact.
+  d[, feasible_het_XX := !is.na(Yg_Fg_min1_XX) & !is.na(Yg_Fg_min2_XX)]
 
   # S_g_het: +1 for in-switchers, -1 for out-switchers, NA for never.
   d[, S_g_het_XX := ifelse(is.na(S_g_XX), NA_integer_,
                              ifelse(S_g_XX == 0L, -1L, 1L))]
 
-  # Per-row weight (default 1; weight column was folded into N_gt_XX).
-  # Use the raw N_gt_XX (which is 0 for rows that should be excluded).
-  d[, weight_XX := N_gt_XX]
+  # The user's weight (default 1) on the group's first row, missing if that
+  # row is not in the data. Not N_gt_XX: that is 0 where the first outcome is
+  # missing, which says nothing about the group's effect.
+  d[, weight_XX := wt_in_XX]
 
   # Effects regress Y_{F_g-1+i} - Y_{F_g-1}, placebos Y_{F_g-1-i} -
   # Y_{F_g-1} (reported as effect = -i). Both keep the groups with
@@ -110,12 +116,10 @@
     lab <- jobs[[idx]]$lab
     off <- jobs[[idx]]$off
 
-    # Per-group outcome at F_g - 1 + off.
-    d[, Yg_Fg_i_XX := ifelse(time_XX == F_g_XX - 1L + off, outcome_XX,
-                               NA_real_)]
-    d[, Yg_Fg_i_XX := mean(Yg_Fg_i_XX, na.rm = TRUE),
-      by = group_XX]
-    d[, Yg_Fg_i_XX := ifelse(is.nan(Yg_Fg_i_XX), NA_real_, Yg_Fg_i_XX)]
+    # Per-group outcome at F_g - 1 + off; under trends_lin, net of i times the
+    # last change before the switch.
+    d[, Yg_Fg_i_XX := y_at(off)]
+    if (tl) d[, Yg_Fg_i_XX := Yg_Fg_i_XX - i * (Yg_Fg_min1_XX - Yg_Fg_min2_XX)]
 
     # Signed outcome difference: positive contribution if Y went up for
     # in-switchers, also positive if Y went down for out-switchers.
@@ -125,9 +129,9 @@
     # Y at F_g - 1. Take one row per group (the first one in time order).
     data.table::setorder(d, group_XX, time_XX)
     d[, gr_id_XX := seq_len(.N), by = group_XX]
-    sample <- d[gr_id_XX == 1L & feasible_het_XX &
-                  (F_g_XX - 1L + i) <= T_g_XX &
-                  !is.na(prod_het_XX), ]
+    sample <- d[gr_id_XX == 1L & (F_g_XX - 1L + i) <= T_g_XX &
+                  !is.na(prod_het_XX) & !is.na(weight_XX), ]
+    lev <- d[(F_g_XX - 1L + i) <= T_g_XX & feasible_het_XX == TRUE, ]
 
     # Drop rows whose covariates are NA so lm doesn't complain.
     keep <- Reduce("&",
@@ -154,10 +158,10 @@
     # collinear columns automatically).
     factor_vars <- c("F_g_XX", "d_sq_XX", "S_g_XX")
     if (!is.null(trends_nonparam_col)) {
-      factor_vars <- c(factor_vars, trends_nonparam_col)
+      factor_vars <- c(factor_vars, "trends_np_XX")
     }
     factor_vars <- factor_vars[vapply(factor_vars, function(fv) {
-      length(unique(sample[[fv]])) > 1L
+      length(unique(stats::na.omit(lev[[fv]]))) > 1L
     }, logical(1))]
     if (length(factor_vars) > 0L) {
       cohort_term <- paste(sprintf("factor(%s)", factor_vars),
@@ -247,14 +251,14 @@
       t         = tval,
       LB        = lb,
       UB        = ub,
-      N         = as.integer(N_sample),
+      N         = as.integer(stats::nobs(fit)),
       pF        = pF,
       stringsAsFactors = FALSE))
   }
 
   # Clean up scratch columns.
   d[, c("Yg_Fg_min1_XX", "feasible_het_XX", "S_g_het_XX",
-        "Yg_Fg_i_XX", "prod_het_XX", "gr_id_XX",
+        "Yg_Fg_i_XX", "prod_het_XX", "gr_id_XX", "Yg_Fg_min2_XX",
         "weight_XX") := NULL]
 
   out <- do.call(rbind, results)

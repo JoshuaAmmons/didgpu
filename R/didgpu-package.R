@@ -42,7 +42,8 @@ utils::globalVariables(c(
   # high-level columns used in simulators / utilities
   "G", "T_", "D", "Y", "F_g", "k", "b", "cell_id",
   "unit", "period", "k_evt", "tau_k", "id_XX", "x_", "dD",
-  "in_cohort_XX", "x.in_cohort_XX",
+  "in_cohort_XX", "x.in_cohort_XX", "outcome_nd_XX", "wt_in_XX",
+  "Yg_Fg_min2_XX",
   # prep-panel columns (the "_XX" suffix convention from the reference)
   "outcome_XX", "treatment_XX", "group_XX", "time_XX", "N_gt_XX",
   "d_sq_XX", "F_g_XX", "S_g_XX", "T_g_XX", "L_g_XX", "L_g_placebo_XX",
