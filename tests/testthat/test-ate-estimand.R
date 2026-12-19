@@ -190,10 +190,10 @@ test_that("the ATE matches the reference under `continuous`", {
   # original values are kept as treatment_XX_orig / d_sq_XX_orig. The
   # denominator has to read the ORIGINAL dose, as the reference does.
   # Few periods: the reference's memory grows fast with them here.
-  set.seed(21); nu <- 80L; np <- 7L
+  set.seed(21); nu <- 60L; np <- 6L
   ufe <- stats::rnorm(nu, 0, 1); tfe <- stats::rnorm(np, 0, 0.3)
-  Fg <- rep(Inf, nu); tr <- sort(sample(seq_len(nu), 48L))
-  Fg[tr] <- sample(3:5, 48L, replace = TRUE)
+  Fg <- rep(Inf, nu); tr <- sort(sample(seq_len(nu), 36L))
+  Fg[tr] <- sample(3:5, 36L, replace = TRUE)
   g <- expand.grid(period = seq_len(np), unit = seq_len(nu))
   g <- g[order(g$unit, g$period), ]
   set.seed(22)
