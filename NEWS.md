@@ -12,6 +12,11 @@ Please rerun anything that used `method = "ife"`.
 
 ## Found by comparing every estimator with its original on random data
 
+- **`didgpu()` with `trends_lin` or `trends_nonparam` on a panel with missing
+  rows** gave estimates that differed from 'DIDmultiplegtDYN' (by up to 0.19
+  in small random panels). With `trends_nonparam`, a lag could reach across a
+  gap. With `trends_lin` and `controls` together the standard errors were
+  slightly off on any panel.
 - **`didgpu_honest_did()`** treated the estimates as uncorrelated. It now uses
   their covariance matrix. For a `didgpu_cs()` fit it also now requires
   `base_period = "universal"` and leaves out the period before treatment, as

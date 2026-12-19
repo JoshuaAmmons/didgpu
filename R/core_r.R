@@ -251,8 +251,17 @@
               list(v = stats::sd(F_g_XX)),
               by = cohort_c]
   if (length(cohort_c)) {
-    keep_g <- keep_g[is.finite(v) & v > 0]
-    d <- d[keep_g[, cohort_c, with = FALSE], on = cohort_c, nomatch = NULL]
+    keep_g <- keep_g[is.finite(v) & v > 0, cohort_c, with = FALSE]
+    keep_g[, in_cohort_XX := TRUE]
+    d[, in_cohort_XX := keep_g[d, on = cohort_c, x.in_cohort_XX]]
+    # Only rows the user supplied have a cohort when trends_nonparam is part of
+    # it. The balancing fill-ins have none, and must stay for as long as their
+    # group does: without them a lag would reach across the gap.
+    d[present_XX == TRUE & is.na(in_cohort_XX),
+      `:=`(present_XX = FALSE, outcome_XX = NA_real_, treatment_XX = NA_real_)]
+    d[, in_cohort_XX := any(present_XX), by = group_XX]
+    d <- d[in_cohort_XX == TRUE]
+    d[, in_cohort_XX := NULL]
   } else if (!(is.finite(keep_g$v[1]) && keep_g$v[1] > 0)) {
     d <- d[0L]
   }
@@ -356,6 +365,33 @@
   d[F_g_XX == T_max1 & !is.na(max_t_dnm_XX) & time_XX > max_t_dnm_XX,
     outcome_XX := NA_real_]
   d[present_XX & F_g_XX == T_max1, trunc_control_XX := max_t_dnm_XX + 1]
+
+  # trends_lin: first-difference the outcome and the controls, and drop the
+  # first period and the groups that switch in the second, which have no
+  # earlier difference. The reference does this BEFORE it balances the panel,
+  # so a difference is between consecutive rows it still has, whatever the
+  # periods in between. Its G was fixed before the drop, and the controls'
+  # correction to the standard errors depends on it (.controls_se_prep).
+  G_ref <- length(unique(d$group_XX))
+  if (isTRUE(trends_lin)) {
+    d <- d[F_g_XX != 2L]
+    data.table::setorder(d, group_XX, time_XX)
+    for (v in intersect(unique(c("outcome_XX", controls)), names(d))) {
+      x <- as.numeric(d[[v]])
+      rows <- which(d$present_XX)
+      g_r <- d$group_XX[rows]
+      prev <- c(NA, rows[-length(rows)])
+      same <- c(FALSE, g_r[-1L] == g_r[-length(g_r)])
+      dx <- rep(NA_real_, length(x))
+      dx[rows] <- ifelse(same, x[rows] - x[prev], NA_real_)
+      data.table::set(d, j = v, value = dx)
+    }
+    d <- d[time_XX != 1L]
+    d[, ghost_XX := !any(present_XX), by = group_XX]
+  }
+  # A row the reference dropped comes back from its balancing with no
+  # trends_nonparam value.
+  if ("trends_np_XX" %in% names(d)) d[present_XX == FALSE, trends_np_XX := NA]
 
   # The rules above blank outcomes and fill treatments, so N_gt is
   # recomputed from them (main.R:271).
@@ -480,35 +516,9 @@
   # k such that t < F_g_other for that other group).
   d[, never_change_d_XX := as.integer(time_XX < F_g_XX & N_gt_XX > 0)]
 
-  # trends_lin = TRUE: first-difference outcome (and any user controls)
-  # per group, drop the t = t_min rows (FD is NA there), and drop
-  # F_g == 2 cohorts (no pre-period FD exists for them). Reference:
-  # did_multiplegt_main.R:289-298. After this transformation, the
-  # estimator runs on Y_fd and the final cumulative-recovery step lives
-  # in the orchestrator (.compute_effects_trends_lin).
-  if (isTRUE(trends_lin)) {
-    t_min_fd <- min(d$time_XX)
-    # Drop F_g == t_min + 1 (i.e. switchers at the first usable period
-    # after FD); they would have no pre-treatment FD observation.
-    d <- d[F_g_XX != (t_min_fd + 1L)]
-    data.table::setorder(d, group_XX, time_XX)
-    # First-difference outcome and any user-supplied controls per group.
-    fd_cols <- c("outcome_XX", controls)
-    for (v in fd_cols) {
-      if (!is.null(v) && v %in% names(d)) {
-        d[, (v) := get(v) - data.table::shift(get(v), 1L, type = "lag"),
-          by = group_XX]
-      }
-    }
-    # Drop the t = t_min rows (FD is NA there).
-    d <- d[time_XX != t_min_fd]
-    # Re-derive N_gt_XX on the post-FD data — rows that are now NA in
-    # outcome_XX or treatment_XX should drop out of all sums.
-    d[, N_gt_XX := ifelse(!is.na(outcome_XX) & !is.na(treatment_XX),
-                           N_gt_XX, 0)]
-    # Tag prepped panel so .compute_effects knows to use trends_lin logic.
-    data.table::setattr(d, "didgpu_trends_lin", TRUE)
-  }
+  # Tag the panel so .compute_effects knows to use the trends_lin logic.
+  if (isTRUE(trends_lin)) data.table::setattr(d, "didgpu_trends_lin", TRUE)
+  data.table::setattr(d, "didgpu_G_ref", G_ref)
 
   # First difference of outcome (used for k=1; longer differences built
   # per-event-time inside the core).

@@ -169,3 +169,31 @@ test_that("every backend agrees on a gappy panel", {
                  tolerance = 1e-12, label = paste("ATE on", bk))
   }
 })
+
+# Found by the random comparison of December 2026: each of these moved the
+# estimates or the standard errors on a panel with missing rows.
+test_that("trends_lin and trends_nonparam match the reference on gappy panels", {
+  skip_if_no_reference()
+  make <- function(seed) {
+    set.seed(seed); n <- 80; np <- 7
+    d <- expand.grid(t = seq_len(np), id = seq_len(n))
+    g <- sample(c(rep(0, 4 * (np - 1)), rep(2:np, 4)), n, TRUE)
+    d$D <- as.numeric(g[d$id] > 0 & d$t >= g[d$id])
+    d$x <- rnorm(nrow(d)); d$tn <- d$id %% 2
+    d$Y <- rnorm(n)[d$id] + rnorm(np)[d$t] + 0.4 * d$x + 0.5 * d$D + rnorm(nrow(d), 0, 0.6)
+    d[runif(nrow(d)) > 0.06, ]
+  }
+  for (opt in list(list(trends_lin = TRUE), list(trends_nonparam = "tn"),
+                   list(trends_lin = TRUE, controls = "x"))) {
+    for (s in 1:2) {
+      a <- c(list(df = make(s), outcome = "Y", group = "id", time = "t",
+                  treatment = "D", effects = 2, placebo = 1, graph_off = TRUE), opt)
+      ref <- suppressWarnings(suppressMessages(do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a)))
+      our <- suppressWarnings(suppressMessages(do.call(didgpu, c(a, list(backend = "r")))))
+      for (m in c("Effects", "Placebos")) {
+        expect_equal(unname(our$results[[m]][, 1:2]), unname(ref$results[[m]][, 1:2]),
+                     tolerance = 1e-8, label = paste(names(opt), collapse = "+"))
+      }
+    }
+  }
+})

@@ -414,7 +414,8 @@
     }
     sel <- as.numeric(!is.na(gl$dsq) & gl$dsq == l & gl$Fg >= 3L)
     inB <- (in_sum %*% t(inv_Denom)) * sel
-    inB <- sweep(inB, 2L, theta, "-")
+    # The reference scales by the G it fixed before trends_lin dropped groups.
+    inB <- sweep(inB, 2L, theta * G / (attr(d, "didgpu_G_ref") %||% G), "-")
     out[[length(out) + 1L]] <- list(l = l, inB = inB)
   }
   out
