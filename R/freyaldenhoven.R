@@ -231,6 +231,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   n_obs <- nrow(Md)
   n_units <- length(unique(g_idx)); n_times <- length(unique(t_idx))
 
+  X0 <- M[, -1L, drop = FALSE]
   rankfail <- function(e) stop(
     "FHS/OLS design is rank-deficient (collinear event-study terms after ",
     "FE absorption). The panel is likely too short for the requested ",
@@ -238,6 +239,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
     "or widen the panel.")
   if (estimator == "OLS") {
     X <- Md[, exog, drop = FALSE]
+    if (!.full_rank(X, X0[, exog, drop = FALSE])) rankfail()
     XtXi <- tryCatch(solve(crossprod(X)), error = rankfail)
     beta <- as.numeric(XtXi %*% crossprod(X, yd)); names(beta) <- exog
     resid <- as.numeric(yd - X %*% beta)
@@ -249,6 +251,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
     p  <- Md[, proxy]; w <- Md[, proxyIV]
     X  <- cbind(Xe, proxy = p)                 # regressors (proxy endogenous)
     Z  <- cbind(Xe, proxyIV = w)               # instruments (proxyIV excluded)
+    if (!.full_rank(Z, X0[, c(exog, proxyIV), drop = FALSE])) rankfail()
     ZtZi <- tryCatch(solve(crossprod(Z)), error = rankfail)
     PZX  <- Z %*% (ZtZi %*% crossprod(Z, X))   # projection of X onto Z
     bread <- tryCatch(solve(crossprod(X, PZX)), error = rankfail)  # (X'P_Z X)^-1

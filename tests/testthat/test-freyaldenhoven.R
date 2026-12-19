@@ -73,3 +73,26 @@ test_that("matches eventstudyr OLS + FHS coefficients when available", {
                  tolerance = 1e-6, info = paste("estimator", est))
   }
 })
+
+test_that("a collinear design stops instead of returning rounding noise", {
+  # Five periods leave two once the leads and lags are taken: not enough.
+  n_bad <- 0L
+  for (s in 1:40) {
+    set.seed(s); n <- 30
+    g <- sample(c(0, 2, 3, 5), n, TRUE)
+    d <- data.frame(id = rep(seq_len(n), each = 5), t = rep(1:5, n))
+    d$z <- as.integer(g[d$id] > 0 & d$t >= g[d$id])
+    d$y <- rnorm(n)[d$id] + d$z + rnorm(nrow(d))
+    r <- tryCatch(didgpu_freyaldenhoven(d, "y", "z", "id", "t", pre = 0L,
+                                        post = 1L, overidpre = 1L, verbose = FALSE),
+                  error = function(e) conditionMessage(e))
+    if (!is.character(r)) n_bad <- n_bad + 1L else expect_match(r, "rank-deficient")
+  }
+  expect_equal(n_bad, 0L)
+  # The same for didgpu_twfe(): everyone switches in period 3, so the lag is
+  # the treatment less a period effect.
+  d <- expand.grid(t = 1:4, id = 1:20); d$D <- as.integer(d$t >= 3)
+  set.seed(1); d$Y <- rnorm(80)
+  expect_error(didgpu_twfe(d, "Y", "id", "t", "D", effects = 2L, verbose = FALSE),
+               "rank-deficient")
+})

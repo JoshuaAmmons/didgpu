@@ -134,9 +134,12 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
 
   # --- OLS on the demeaned data. ---
   XtX <- crossprod(Xd)
-  XtX_inv <- tryCatch(solve(XtX), error = function(e)
+  rankfail <- function(e) {
     stop("TWFE design is rank-deficient (collinear lead/lag terms). ",
-         "Reduce `effects`/`placebo` or check the panel."))
+         "Reduce `effects`/`placebo` or check the panel.", call. = FALSE)
+  }
+  if (!.full_rank(Xd, M[, -1L, drop = FALSE])) rankfail()
+  XtX_inv <- tryCatch(solve(XtX), error = rankfail)
   beta <- as.numeric(XtX_inv %*% crossprod(Xd, Yd))
   names(beta) <- reg_names
   resid <- as.numeric(Yd - Xd %*% beta)
@@ -205,6 +208,23 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
     if (max(abs(M - prev)) < tol) break
   }
   M
+}
+
+
+# Are the demeaned regressors linearly independent? solve() alone does not
+# tell: rounding in the demeaning leaves a singular cross-product just short of
+# singular, and it returns an inverse that means nothing. Columns are judged
+# against their size before the fixed effects were taken out, so one that the
+# fixed effects absorb counts as zero.
+#' @keywords internal
+#' @noRd
+.full_rank <- function(Xd, X0) {
+  if (!ncol(Xd)) return(TRUE)
+  size <- sqrt(colSums(X0^2))
+  if (any(!is.finite(size)) || any(size == 0)) return(FALSE)
+  Z <- sweep(Xd, 2L, size, "/")
+  ev <- eigen(crossprod(Z), symmetric = TRUE, only.values = TRUE)$values
+  min(ev) > 1e-12
 }
 
 

@@ -42,6 +42,9 @@ Please rerun anything that used `method = "ife"`.
 - **`didgpu_freyaldenhoven()`** took leads and lags by row, so on a panel with
   gaps it reached across them; they are now by period, as in 'eventstudyr'. A
   row with a missing outcome still counts for the policy's leads and lags.
+- **`didgpu_freyaldenhoven()` and `didgpu_twfe()`** could return meaningless
+  numbers when the leads and lags were collinear, as in a very short panel.
+  They now always stop and say so.
 - **`didgpu_cs()`** estimated some cells that `did::att_gt()` refuses to: where
   a covariate predicts treatment almost perfectly, or the covariates of the
   control units are collinear. Those cells are now `NA`, with did's warning.
