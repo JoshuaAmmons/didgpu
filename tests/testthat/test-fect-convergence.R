@@ -79,3 +79,29 @@ test_that("the non-convergence warning does not fire on a good fit", {
                 treatment = "D", method = "fe", bootstrap_reps = 0L,
                 verbose = FALSE))
 })
+
+test_that("parallel workers give the sequential bootstrap", {
+  skip_on_cran()
+  p <- didgpu_simulate_panel(n_units = 30L, n_periods = 10L, seed = 3L)
+  p$D <- as.integer(p$D >= 0.5)
+  for (m in c("fe", "mc")) {
+    f <- function(w) suppressWarnings(didgpu_fect(p, "Y", "unit", "period", "D",
+      method = m, effects = 2L, bootstrap_reps = 6L, n_workers = w, verbose = FALSE))
+    expect_equal(f(2L)$results[c("ATE", "Effects")], f(1L)$results[c("ATE", "Effects")])
+  }
+})
+
+test_that("a checkpoint is resumed only by the same call on the same data", {
+  p <- didgpu_simulate_panel(n_units = 30L, n_periods = 10L, seed = 3L)
+  p$D <- as.integer(p$D >= 0.5)
+  cd <- tempfile("fect"); on.exit(unlink(cd, recursive = TRUE))
+  f <- function(d = p, ...) suppressWarnings(didgpu_fect(d, "Y", "unit", "period", "D",
+    ..., checkpoint_dir = cd, verbose = FALSE))
+  a <- f(method = "fe", bootstrap_reps = 2L)
+  b <- f(method = "fe", bootstrap_reps = 4L)          # more replicates: fine
+  expect_equal(b$results$n_boot, 4L)
+  expect_equal(b$results$ATE[1, 1], a$results$ATE[1, 1])
+  expect_error(f(method = "mc", bootstrap_reps = 2L), "different `method`")
+  q <- p; q$Y <- q$Y + rnorm(nrow(q))
+  expect_error(f(q, method = "fe", bootstrap_reps = 2L), "different data")
+})

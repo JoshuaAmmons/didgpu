@@ -1,5 +1,13 @@
 # didgpu 0.2.2
 
+## `didgpu_fect()` checkpoints and workers
+
+- Resuming from a `checkpoint_dir` did not check what was in it, so a folder
+  written for other data or another `method` gave back the old results. It is
+  now an error, and so is a checkpoint from an earlier version.
+- `n_workers` was accepted but did nothing. It now runs the bootstrap in
+  parallel, with the same results.
+
 ## A bootstrap now gives bootstrap standard errors
 
 - `didgpu()` with `bootstrap` or `bootstrap_reps` reported the analytic

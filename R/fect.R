@@ -233,6 +233,7 @@ didgpu_fect <- function(
     manifest_path <- file.path(checkpoint_dir, "manifest.csv")
     if (file.exists(manifest_path)) {
       chk <- didgpu_load_checkpoint(checkpoint_dir)
+      .fect_check_meta(chk$meta, ph, args)
       manifest <- chk$manifest
       if (verbose) {
         message(sprintf("[didgpu_fect] resuming %s: %d/%d cells already done",
@@ -241,7 +242,8 @@ didgpu_fect <- function(
     } else {
       pkgv <- tryCatch(as.character(utils::packageVersion("didgpu")),
                        error = function(e) "0.0.0.dev")
-      meta <- c(args, list(panel_hash = ph, package_version = pkgv))
+      meta <- c(args, list(panel_hash = ph, package_version = pkgv,
+                           fect_rev = .fect_cell_rev))
       didgpu_init_checkpoint(checkpoint_dir, meta)
       manifest <- .empty_manifest()
     }
@@ -256,39 +258,71 @@ didgpu_fect <- function(
 
   in_memory <- list()
   diag0 <- NULL          # convergence diagnostics of the point estimate
-  for (idx in seq_along(todo)) {
-    iter <- todo[idx]
-    iter_seed <- if (iter == 0L) 0L else (seed + iter)
-    t0 <- Sys.time()
-    value <- fit_one(df, args, iter_seed)
-    if (iter == 0L) {
-      # The solver reports iter / delta / lambda per cell, but nothing
-      # used to surface them, so a caller could not tell a converged fit
-      # from one that exhausted max_iter. Keep the point estimate's.
-      diag0 <- list(
-        iter      = value$fect_iter      %||% NA_integer_,
-        delta     = value$fect_delta     %||% NA_real_,
-        converged = if (!is.null(value$fect_delta) && is.finite(value$fect_delta))
-                      isTRUE(value$fect_delta < (args$tol %||% 1e-5)) else NA,
-        tol       = args$tol %||% NA_real_,
-        max_iter  = args$max_iter %||% NA_integer_,
-        lambda    = value$fect_lambda    %||% NA_real_,
-        n_nonzero_singular = value$fect_n_nonzero %||% NA_integer_
-      )
-    }
-    value$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0,
-                                                     units = "secs"))
+  store <- function(iter, value, k) {
     if (!is.null(checkpoint_dir)) {
       .save_cell(checkpoint_dir, b = iter, value = value,
                  wall_seconds = value$wall_seconds_total)
     } else {
-      in_memory[[as.character(iter)]] <- value
+      in_memory[[as.character(iter)]] <<- value
     }
     if (verbose) {
       message(sprintf("[didgpu_fect] cell b=%-5d  %.2fs   (%d/%d total)",
-                      iter, value$wall_seconds_total,
-                      n_done0 + idx, n_total))
+                      iter, value$wall_seconds_total, n_done0 + k, n_total))
     }
+  }
+  timed_fit <- function(iter) {
+    t0 <- Sys.time()
+    value <- fit_one(df, args, if (iter == 0L) 0L else (seed + iter))
+    value$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0,
+                                                    units = "secs"))
+    value
+  }
+  if (0L %in% todo) {
+    value <- timed_fit(0L)
+    # The solver reports iter / delta / lambda per cell, but nothing
+    # used to surface them, so a caller could not tell a converged fit
+    # from one that exhausted max_iter. Keep the point estimate's.
+    diag0 <- list(
+      iter      = value$fect_iter      %||% NA_integer_,
+      delta     = value$fect_delta     %||% NA_real_,
+      converged = if (!is.null(value$fect_delta) && is.finite(value$fect_delta))
+                    isTRUE(value$fect_delta < (args$tol %||% 1e-5)) else NA,
+      tol       = args$tol %||% NA_real_,
+      max_iter  = args$max_iter %||% NA_integer_,
+      lambda    = value$fect_lambda    %||% NA_real_,
+      n_nonzero_singular = value$fect_n_nonzero %||% NA_integer_
+    )
+    store(0L, value, 1L)
+  }
+  boot <- setdiff(todo, 0L)
+  done <- length(todo) - length(boot)
+  if (n_workers > 1L && length(boot) > 1L) {
+    # As in didgpu(): workers load the copy of didgpu this session uses, every
+    # replicate sets its own seed, and the cells are stored here.
+    cl <- parallel::makeCluster(min(n_workers, length(boot)))
+    on.exit(parallel::stopCluster(cl), add = TRUE)
+    load_here <- function(lib) {
+      suppressMessages(library("didgpu", lib.loc = lib, character.only = TRUE))
+      NULL
+    }
+    environment(load_here) <- globalenv()
+    parallel::clusterCall(cl, load_here, dirname(find.package("didgpu")))
+    run <- function(iter, df, args, seed, name) {
+      f <- utils::getFromNamespace(name, "didgpu")
+      t0 <- Sys.time()
+      v <- f(df, args, seed + iter)
+      v$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+      v
+    }
+    environment(run) <- globalenv()
+    # In batches, so that a crash loses at most one.
+    for (b in split(boot, (seq_along(boot) - 1L) %/% (8L * length(cl)))) {
+      got <- parallel::parLapplyLB(cl, b, run, df = df, args = args, seed = seed,
+                                   name = sprintf(".fect_%s_one_iter", method))
+      for (k in seq_along(b)) { done <- done + 1L; store(b[k], got[[k]], done) }
+    }
+  } else {
+    for (iter in boot) { done <- done + 1L; store(iter, timed_fit(iter), done) }
   }
 
   # ---- aggregate (re-use didgpu's aggregator) ----
@@ -319,6 +353,38 @@ didgpu_fect <- function(
 
 
 # .fect_ife_one_iter and .fect_mc_one_iter live in R/fect_ife.R and R/fect_mc.R.
+
+# What a checkpoint must share with the call that resumes it. The revision goes
+# up when a cell's contents change meaning:
+#   2  ife is the least-squares fit (0.2.2); cells without a revision are older
+.fect_cell_rev <- 2L
+#' @keywords internal
+#' @noRd
+.fect_check_meta <- function(meta, panel_hash, args) {
+  again <- " Use a new checkpoint_dir, or delete this one."
+  if (!isTRUE(as.integer(meta$fect_rev) == .fect_cell_rev)) {
+    stop("This checkpoint was written by a different version of didgpu_fect(), ",
+         "whose estimates may differ.", again, call. = FALSE)
+  }
+  same <- function(a, b) {
+    if (is.null(a) || !length(a)) a <- NA
+    if (is.null(b) || !length(b)) b <- NA
+    isTRUE(all.equal(if (is.numeric(b)) as.numeric(a) else as.character(a),
+                     if (is.numeric(b)) as.numeric(b) else as.character(b)))
+  }
+  for (k in c("outcome", "group", "time", "treatment", "method", "effects", "r",
+              "lambda", "tol", "max_iter", "seed")) {
+    if (!same(meta[[k]], args[[k]])) {
+      stop("This checkpoint was written with a different `", k, "`.", again,
+           call. = FALSE)
+    }
+  }
+  # Last: another method or setting also keeps other units.
+  if (!same(meta$panel_hash, panel_hash)) {
+    stop("This checkpoint was written for different data.", again, call. = FALSE)
+  }
+  invisible(TRUE)
+}
 
 
 # ----------------------------------------------------------------------------
