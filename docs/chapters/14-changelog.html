@@ -585,6 +585,7 @@ ul.task-list li input[type="checkbox"] {
 <li><strong><code>predict_het</code></strong> gave a group no weight if its first outcome was missing, and did not allow for <code>trends_lin</code>.</li>
 <li><strong><code>didgpu_honest_did()</code></strong> treated the estimates as uncorrelated. It now uses their covariance matrix. For a <code>didgpu_cs()</code> fit it also now requires <code>base_period = "universal"</code> and leaves out the period before treatment, as HonestDiD’s authors do for ‘did’. Intervals change.</li>
 <li><strong><code>didgpu_freyaldenhoven()</code></strong> took leads and lags by row, so on a panel with gaps it reached across them; they are now by period, as in ‘eventstudyr’. A row with a missing outcome still counts for the policy’s leads and lags.</li>
+<li><strong><code>didgpu_freyaldenhoven()</code> and <code>didgpu_twfe()</code></strong> could return meaningless numbers when the leads and lags were collinear, as in a very short panel. They now always stop and say so.</li>
 <li><strong><code>didgpu_cs()</code></strong> estimated some cells that <code>did::att_gt()</code> refuses to: where a covariate predicts treatment almost perfectly, or the covariates of the control units are collinear. Those cells are now <code>NA</code>, with did’s warning. It also warns about very small groups, and stops if the never-treated group is too small to be the comparison, as did does.</li>
 </ul>
 </section>
