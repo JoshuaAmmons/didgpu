@@ -1,5 +1,15 @@
 # didgpu 0.2.2
 
+## A bootstrap now gives bootstrap standard errors
+
+- `didgpu()` with `bootstrap` or `bootstrap_reps` reported the analytic
+  standard errors and confidence intervals all the same. It now reports the
+  bootstrap's, as 'DIDmultiplegtDYN' does, and with the same seed the numbers
+  are the same. The joint tests stay analytic, as there. This matters most with
+  `continuous`, where the analytic standard errors can be too small. For
+  analytic standard errors leave `bootstrap_reps` at 0.
+- Checkpoints of bootstrap runs from earlier versions cannot be resumed.
+
 ## `didgpu_fect(method = "ife")` was not the interactive-fixed-effects fit
 
 - The factors were estimated with the treated cells set to zero, instead of

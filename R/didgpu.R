@@ -89,12 +89,12 @@
 #'   cumulative change in actual treatment magnitude over event-times
 #'   `1..k`. Mirrors `normalized` in DIDmultiplegtDYN.
 #' @param bootstrap_reps Integer. Number of bootstrap iterations, default
-#'   `0`. Standard errors, confidence intervals and the joint nullity
-#'   tests are computed analytically from the estimator's asymptotic
-#'   linear representation, exactly as `DIDmultiplegtDYN` computes them,
-#'   so no resampling is needed for them. Set this above zero only if you
-#'   specifically want bootstrap quantities; it does not change the
-#'   reported `SE` column.
+#'   `0`: standard errors and confidence intervals are analytic. Above
+#'   zero they come from a bootstrap of the groups (or of `cluster`), as
+#'   with `bootstrap` in `DIDmultiplegtDYN`, and with the same `seed` they
+#'   are the same. The joint tests are analytic either way. The bootstrap
+#'   is recommended only with `continuous`, where the analytic standard
+#'   errors can be too small.
 #' @param ci_level Numeric in (0, 100). Confidence level for CIs.
 #' @param seed Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
 #'   the deterministic point estimate). Per-iter seed is `seed + iter`.
@@ -775,9 +775,10 @@ didgpu <- function(
 #   4  horizon counts exactly as the reference clamps them; the point-
 #      estimate cell carries the ATE-row counts, delta_D_avg_total,
 #      max_pl / max_pl_gap and the reference's horizon messages
+#   5  bootstrap samples drawn from the reference's random stream
 #' @keywords internal
 #' @noRd
-.didgpu_cell_rev <- 4L
+.didgpu_cell_rev <- 5L
 
 .check_meta_compatibility <- function(meta, panel_hash, args) {
   must_match <- list(

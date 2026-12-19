@@ -279,3 +279,25 @@ test_that("by_path keeps controls whose treatment data ends early", {
   expect_identical(g$by_levels, a$r$by_levels)
   expect_identical(.print_gpu(g), .print_ref(a$r))
 })
+
+test_that("a bootstrap with a seed gives the reference's standard errors", {
+  set.seed(3); n <- 50; np <- 6
+  g <- sample(c(0, 3:5), n, TRUE, prob = c(0.4, 0.2, 0.2, 0.2))
+  d <- expand.grid(t = seq_len(np), id = seq_len(n))
+  d$D <- as.integer(g[d$id] > 0 & d$t >= g[d$id]); d$st <- d$id %% 12
+  d$Y <- rnorm(n)[d$id] + 0.5 * d$D + rnorm(nrow(d))
+  for (cl in list(NULL, "st")) {
+    a <- list(d, "Y", "id", "t", "D", effects = 2, placebo = 1, graph_off = TRUE,
+              cluster = cl, bootstrap = list(reps = 5, seed = 42))
+    q <- function(e) suppressWarnings(suppressMessages({ capture.output(v <- e); v }))
+    ref <- q(do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a))$results
+    our <- q(do.call(didgpu, c(a, list(backend = "r"))))$results
+    expect_equal(unname(our$Effects[, 1:4]), unname(ref$Effects[, 1:4]), tolerance = 1e-10)
+    expect_equal(as.numeric(our$ATE[1, 1:4]), as.numeric(ref$ATE)[1:4], tolerance = 1e-10)
+    expect_equal(as.numeric(our$Placebos[1, 1:4]), as.numeric(ref$Placebos)[1:4],
+                 tolerance = 1e-10)
+  }
+  # and they are not the analytic ones
+  an <- q(didgpu(d, "Y", "id", "t", "D", effects = 2, graph_off = TRUE, backend = "r"))
+  expect_gt(max(abs(an$results$Effects[, 2] - our$Effects[, 2])), 1e-4)
+})

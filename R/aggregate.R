@@ -5,10 +5,9 @@
 # the bootstrap iters. The aggregator:
 #
 #   - Pulls the per-iter effects/placebos vectors into matrices.
-#   - SE per coefficient = sd across bootstrap iters.
-#   - CI per coefficient = point +/- z * SE  (normal approx).
-#   - Joint chi-square p-values for the effects vector and the placebos
-#     vector (using the bootstrap empirical covariance).
+#   - SE and CI: analytic, or from the sd across bootstrap iters when a
+#     bootstrap was asked for (as in DIDmultiplegtDYN).
+#   - Covariance and joint tests: analytic either way.
 #
 # Output structure mirrors DIDmultiplegtDYN where it can:
 #   $coef     : list(b = named numeric, vcov = matrix)
@@ -16,20 +15,6 @@
 #                    p_jointeffects, p_jointplacebo)
 #   $args     : the canonical args bundle
 #   $manifest : the cell manifest data.frame
-#
-# Differences from the reference's output:
-#   - Standard errors are bootstrap-derived (not the reference's
-#     analytical SE). With enough bootstrap reps this converges, but
-#     for small bootstrap_reps the SEs WILL differ from the reference.
-#     That is intentional: we are checkpointing the bootstrap, which
-#     means SEs come out of that bootstrap rather than out of analytic
-#     formulas. The Effects[, 1] column (the point estimate) IS expected
-#     to match the reference to floating-point precision under the
-#     'reference' backend.
-#   - Coefficient names are NOT padded with trailing spaces (the
-#     reference's "Effect_1    " naming is preserved as a tolerance in
-#     compat.R for downstream code that depends on it; the canonical
-#     name in didgpu is "Effect_1" with no padding).
 # ============================================================================
 
 
@@ -136,27 +121,26 @@
     })
   }
   z <- stats::qnorm(0.5 + (args$ci_level %||% 95) / 200)
-  # Analytic SEs, from the estimator's asymptotic linear representation,
-  # are what DIDmultiplegtDYN reports and are preferred whenever the
-  # point-estimate cell carries them. The bootstrap SD is the fallback
-  # for backends and option combinations that do not produce them.
-  # See R/analytic_se.R.
+  # SEs are analytic (R/analytic_se.R) unless a bootstrap was asked for. Then
+  # the SE and CI columns are the bootstrap's, and the covariance and the
+  # joint tests stay analytic: that is what DIDmultiplegtDYN does.
+  boot_asked <- nrow(e_mat) >= 2L
   cell0 <- cells[["0"]]
   se_an_e <- cell0$se_effects  %||% NULL
   se_an_p <- cell0$se_placebos %||% NULL
   e_se <- if (nrow(e_mat) >= 2L) .col_sd(e_mat) else rep(NA_real_, n_e)
   p_se <- if (nrow(p_mat) >= 2L) .col_sd(p_mat) else rep(NA_real_, n_p)
-  if (!is.null(se_an_e) && length(se_an_e) == n_e) {
-    e_se <- ifelse(is.finite(se_an_e), se_an_e, e_se)
+  pick <- function(an, bs) {
+    if (is.null(an) || length(an) != length(bs)) return(bs)
+    ifelse(is.finite(an), an, bs)
   }
-  if (!is.null(se_an_p) && length(se_an_p) == n_p) {
-    p_se <- ifelse(is.finite(se_an_p), se_an_p, p_se)
-  }
+  e_se_an <- pick(se_an_e, e_se); p_se_an <- pick(se_an_p, p_se)
+  if (!boot_asked) { e_se <- e_se_an; p_se <- p_se_an }
   ate_ok <- ate_vec[is.finite(ate_vec)]
   ate_floor <- max(2L, min(30L, as.integer(length(ate_vec) %/% 2L)))
   ate_se <- if (length(ate_ok) >= ate_floor) stats::sd(ate_ok) else NA_real_
   se_an_ate <- cell0$se_ate %||% NA_real_
-  if (is.finite(se_an_ate)) ate_se <- se_an_ate
+  if (is.finite(se_an_ate) && !boot_asked) ate_se <- se_an_ate
 
   e_ci_lo <- e0 - z * e_se;  e_ci_hi <- e0 + z * e_se
   p_ci_lo <- p0 - z * p_se;  p_ci_hi <- p0 + z * p_se
@@ -248,11 +232,11 @@
   U_p <- .se_scale_u(cell0$u_mat_placebos, cell0$u_scale_placebos)
   have_an <- !is.null(U_e) && ncol(U_e) == n_e &&
              (n_p == 0L || (!is.null(U_p) && ncol(U_p) == n_p)) &&
-             all(is.finite(c(e_se, p_se)))
+             all(is.finite(c(e_se_an, p_se_an)))
   V <- NULL
   if (have_an) {
     U_all <- if (n_p > 0L) cbind(U_e, U_p) else U_e
-    V <- .se_vcov_from_u(U_all, c(e_se, p_se), G_se, cog)
+    V <- .se_vcov_from_u(U_all, c(e_se_an, p_se_an), G_se, cog)
     if (!all(is.finite(V))) V <- NULL
   }
   if (is.null(V)) {

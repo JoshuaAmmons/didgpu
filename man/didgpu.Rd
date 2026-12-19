@@ -139,12 +139,12 @@ cumulative change in actual treatment magnitude over event-times
 \verb{1..k}. Mirrors \code{normalized} in DIDmultiplegtDYN.}
 
 \item{bootstrap_reps}{Integer. Number of bootstrap iterations, default
-\code{0}. Standard errors, confidence intervals and the joint nullity
-tests are computed analytically from the estimator's asymptotic linear
-representation, exactly as \code{DIDmultiplegtDYN} computes them, so no
-resampling is needed for them. Set this above zero only if you
-specifically want bootstrap quantities; it does not change the reported
-\code{SE} column.}
+\code{0}: standard errors and confidence intervals are analytic. Above
+zero they come from a bootstrap of the groups (or of \code{cluster}), as
+with \code{bootstrap} in \code{DIDmultiplegtDYN}, and with the same
+\code{seed} they are the same. The joint tests are analytic either way. The
+bootstrap is recommended only with \code{continuous}, where the analytic
+standard errors can be too small.}
 
 \item{ci_level}{Numeric in (0, 100). Confidence level for CIs.}
 

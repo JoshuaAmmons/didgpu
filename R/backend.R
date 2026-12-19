@@ -100,10 +100,34 @@ didgpu_backend_info <- function() {
   list(df = out, args = args, used = used, safe = safe)
 }
 
+# The units drawn in bootstrap replicate j, from the stream DIDmultiplegtDYN
+# uses: the seed is set once and each replicate takes the next n draws, so the
+# same seed gives the same samples. The state after each replicate is kept, so
+# a run in order draws once per replicate; a parallel worker or a resumed run
+# starts over and skips ahead.
+.boot_state <- new.env(parent = emptyenv())
+.boot_picks <- function(n, seed, j) {
+  s <- .boot_state
+  if (!identical(s$id, c(n, seed)) || s$j >= j) {
+    set.seed(as.integer(seed), kind = "Mersenne-Twister",
+             normal.kind = "Inversion", sample.kind = "Rejection")
+    s$id <- c(n, seed); s$j <- 0L
+  } else {
+    assign(".Random.seed", s$rng, envir = globalenv())
+  }
+  while (s$j < j) {
+    out <- sample.int(n, n, replace = TRUE)
+    s$j <- s$j + 1L
+  }
+  s$rng <- get(".Random.seed", envir = globalenv())
+  out
+}
+
 .with_safe_columns <- function(fit) {
   force(fit)
   function(df, args, iter_seed) {
     s <- .safe_columns(df, args)
+    s$args$boot_stream <- TRUE
     value <- fit(s$df, s$args, iter_seed)
     if (is.data.frame(value$predict_het) &&
         "covariate" %in% names(value$predict_het)) {
@@ -159,7 +183,8 @@ didgpu_backend_info <- function() {
   function(df, args, iter_seed) {
     # iter_seed 0 = point estimate on original panel.
     # iter_seed > 0 = cluster-resample with that seed.
-    df_use <- if (iter_seed == 0L) df else .cluster_resample(df, args, iter_seed)
+    df_use <- if (iter_seed == 0L) df else .cluster_resample(df, c(args, boot_stream = TRUE),
+                                                          iter_seed)
 
     t0 <- Sys.time()
     # Record what the reference says on the point estimate so didgpu()
@@ -794,7 +819,9 @@ didgpu_backend_info <- function() {
   ids <- df[[cluster_col]]
   # Build index list per cluster level, then sample clusters with replacement.
   by_clust <- split(seq_len(nrow(df)), ids)
-  picks <- sample(length(by_clust), length(by_clust), replace = TRUE)
+  picks <- if (isTRUE(args$boot_stream)) {
+    .boot_picks(length(by_clust), args$seed, iter_seed - args$seed)
+  } else sample(length(by_clust), length(by_clust), replace = TRUE)
 
   # When the same cluster is picked more than once, each pick must be
   # treated as a distinct unit for the bootstrap. Otherwise the
