@@ -1037,11 +1037,23 @@
     ]
   },
   {
+    "objectID": "chapters/14-changelog.html#didgpu_fect-checkpoints-and-workers",
+    "href": "chapters/14-changelog.html#didgpu_fect-checkpoints-and-workers",
+    "title": "15  Changelog",
+    "section": "17.1 didgpu_fect() checkpoints and workers",
+    "text": "17.1 didgpu_fect() checkpoints and workers\n\nResuming from a checkpoint_dir did not check what was in it, so a folder written for other data or another method gave back the old results. It is now an error, and so is a checkpoint from an earlier version.\nn_workers was accepted but did nothing. It now runs the bootstrap in parallel, with the same results.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
     "objectID": "chapters/14-changelog.html#a-bootstrap-now-gives-bootstrap-standard-errors",
     "href": "chapters/14-changelog.html#a-bootstrap-now-gives-bootstrap-standard-errors",
     "title": "15  Changelog",
-    "section": "17.1 A bootstrap now gives bootstrap standard errors",
-    "text": "17.1 A bootstrap now gives bootstrap standard errors\n\ndidgpu() with bootstrap or bootstrap_reps reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with continuous, where the analytic standard errors can be too small. For analytic standard errors leave bootstrap_reps at 0.\nCheckpoints of bootstrap runs from earlier versions cannot be resumed.",
+    "section": "17.2 A bootstrap now gives bootstrap standard errors",
+    "text": "17.2 A bootstrap now gives bootstrap standard errors\n\ndidgpu() with bootstrap or bootstrap_reps reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with continuous, where the analytic standard errors can be too small. For analytic standard errors leave bootstrap_reps at 0.\nCheckpoints of bootstrap runs from earlier versions cannot be resumed.",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1052,8 +1064,8 @@
     "objectID": "chapters/14-changelog.html#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit",
     "href": "chapters/14-changelog.html#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit",
     "title": "15  Changelog",
-    "section": "17.2 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit",
-    "text": "17.2 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit\n\nThe factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. \"fe\" and \"mc\" were right.\n\nPlease rerun anything that used method = \"ife\".",
+    "section": "17.3 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit",
+    "text": "17.3 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit\n\nThe factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. \"fe\" and \"mc\" were right.\n\nPlease rerun anything that used method = \"ife\".",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1064,8 +1076,8 @@
     "objectID": "chapters/14-changelog.html#found-by-comparing-every-estimator-with-its-original-on-random-data",
     "href": "chapters/14-changelog.html#found-by-comparing-every-estimator-with-its-original-on-random-data",
     "title": "15  Changelog",
-    "section": "17.3 Found by comparing every estimator with its original on random data",
-    "text": "17.3 Found by comparing every estimator with its original on random data\n\ndidgpu() with trends_lin or trends_nonparam on a panel with missing rows gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With trends_nonparam, a lag could reach across a gap. With trends_lin and controls together the standard errors were slightly off on any panel.\ndidgpu() with continuous differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with trends_lin.\nThe joint tests of didgpu() were NA (or stopped, with effects_equal) when a single placebo or effect had no standard error.\nCollinear controls in didgpu(): the reference keeps one of them; didgpu shared the coefficient among them, which is a different adjustment.\npredict_het gave a group no weight if its first outcome was missing, and did not allow for trends_lin.\ndidgpu_honest_did() treated the estimates as uncorrelated. It now uses their covariance matrix. For a didgpu_cs() fit it also now requires base_period = \"universal\" and leaves out the period before treatment, as HonestDiD’s authors do for ‘did’. Intervals change.\ndidgpu_freyaldenhoven() took leads and lags by row, so on a panel with gaps it reached across them; they are now by period, as in ‘eventstudyr’. A row with a missing outcome still counts for the policy’s leads and lags.\ndidgpu_freyaldenhoven() and didgpu_twfe() could return meaningless numbers when the leads and lags were collinear, as in a very short panel. They now always stop and say so.\ndidgpu_cs() estimated some cells that did::att_gt() refuses to: where a covariate predicts treatment almost perfectly, or the covariates of the control units are collinear. Those cells are now NA, with did’s warning. It also warns about very small groups, and stops if the never-treated group is too small to be the comparison, as did does.",
+    "section": "17.4 Found by comparing every estimator with its original on random data",
+    "text": "17.4 Found by comparing every estimator with its original on random data\n\ndidgpu() with trends_lin or trends_nonparam on a panel with missing rows gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With trends_nonparam, a lag could reach across a gap. With trends_lin and controls together the standard errors were slightly off on any panel.\ndidgpu() with continuous differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with trends_lin.\nThe joint tests of didgpu() were NA (or stopped, with effects_equal) when a single placebo or effect had no standard error.\nCollinear controls in didgpu(): the reference keeps one of them; didgpu shared the coefficient among them, which is a different adjustment.\npredict_het gave a group no weight if its first outcome was missing, and did not allow for trends_lin.\ndidgpu_honest_did() treated the estimates as uncorrelated. It now uses their covariance matrix. For a didgpu_cs() fit it also now requires base_period = \"universal\" and leaves out the period before treatment, as HonestDiD’s authors do for ‘did’. Intervals change.\ndidgpu_freyaldenhoven() took leads and lags by row, so on a panel with gaps it reached across them; they are now by period, as in ‘eventstudyr’. A row with a missing outcome still counts for the policy’s leads and lags.\ndidgpu_freyaldenhoven() and didgpu_twfe() could return meaningless numbers when the leads and lags were collinear, as in a very short panel. They now always stop and say so.\ndidgpu_cs() estimated some cells that did::att_gt() refuses to: where a covariate predicts treatment almost perfectly, or the covariates of the control units are collinear. Those cells are now NA, with did’s warning. It also warns about very small groups, and stops if the never-treated group is too small to be the comparison, as did does.",
     "crumbs": [
       "Get Started",
       "Reference",

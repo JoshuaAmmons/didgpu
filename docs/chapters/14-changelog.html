@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-70afcebbfc3a9573a6154d59fb1aa5b5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -481,9 +481,10 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#changelog" id="toc-changelog" class="nav-link active" data-scroll-target="#changelog"><span class="header-section-number">16</span> Changelog</a></li>
   <li><a href="#didgpu-0.2.2" id="toc-didgpu-0.2.2" class="nav-link" data-scroll-target="#didgpu-0.2.2"><span class="header-section-number">17</span> didgpu 0.2.2</a>
   <ul class="collapse">
-  <li><a href="#a-bootstrap-now-gives-bootstrap-standard-errors" id="toc-a-bootstrap-now-gives-bootstrap-standard-errors" class="nav-link" data-scroll-target="#a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.1</span> A bootstrap now gives bootstrap standard errors</a></li>
-  <li><a href="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" id="toc-didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="nav-link" data-scroll-target="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.2</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</a></li>
-  <li><a href="#found-by-comparing-every-estimator-with-its-original-on-random-data" id="toc-found-by-comparing-every-estimator-with-its-original-on-random-data" class="nav-link" data-scroll-target="#found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.3</span> Found by comparing every estimator with its original on random data</a></li>
+  <li><a href="#didgpu_fect-checkpoints-and-workers" id="toc-didgpu_fect-checkpoints-and-workers" class="nav-link" data-scroll-target="#didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.1</span> <code>didgpu_fect()</code> checkpoints and workers</a></li>
+  <li><a href="#a-bootstrap-now-gives-bootstrap-standard-errors" id="toc-a-bootstrap-now-gives-bootstrap-standard-errors" class="nav-link" data-scroll-target="#a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.2</span> A bootstrap now gives bootstrap standard errors</a></li>
+  <li><a href="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" id="toc-didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="nav-link" data-scroll-target="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.3</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</a></li>
+  <li><a href="#found-by-comparing-every-estimator-with-its-original-on-random-data" id="toc-found-by-comparing-every-estimator-with-its-original-on-random-data" class="nav-link" data-scroll-target="#found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.4</span> Found by comparing every estimator with its original on random data</a></li>
   </ul></li>
   <li><a href="#didgpu-0.2.1" id="toc-didgpu-0.2.1" class="nav-link" data-scroll-target="#didgpu-0.2.1"><span class="header-section-number">18</span> didgpu 0.2.1</a>
   <ul class="collapse">
@@ -561,22 +562,29 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="didgpu-0.2.2" class="level1" data-number="17">
 <h1 data-number="17"><span class="header-section-number">17</span> didgpu 0.2.2</h1>
-<section id="a-bootstrap-now-gives-bootstrap-standard-errors" class="level2" data-number="17.1">
-<h2 data-number="17.1" class="anchored" data-anchor-id="a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.1</span> A bootstrap now gives bootstrap standard errors</h2>
+<section id="didgpu_fect-checkpoints-and-workers" class="level2" data-number="17.1">
+<h2 data-number="17.1" class="anchored" data-anchor-id="didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.1</span> <code>didgpu_fect()</code> checkpoints and workers</h2>
+<ul>
+<li>Resuming from a <code>checkpoint_dir</code> did not check what was in it, so a folder written for other data or another <code>method</code> gave back the old results. It is now an error, and so is a checkpoint from an earlier version.</li>
+<li><code>n_workers</code> was accepted but did nothing. It now runs the bootstrap in parallel, with the same results.</li>
+</ul>
+</section>
+<section id="a-bootstrap-now-gives-bootstrap-standard-errors" class="level2" data-number="17.2">
+<h2 data-number="17.2" class="anchored" data-anchor-id="a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.2</span> A bootstrap now gives bootstrap standard errors</h2>
 <ul>
 <li><code>didgpu()</code> with <code>bootstrap</code> or <code>bootstrap_reps</code> reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with <code>continuous</code>, where the analytic standard errors can be too small. For analytic standard errors leave <code>bootstrap_reps</code> at 0.</li>
 <li>Checkpoints of bootstrap runs from earlier versions cannot be resumed.</li>
 </ul>
 </section>
-<section id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="level2" data-number="17.2">
-<h2 data-number="17.2" class="anchored" data-anchor-id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.2</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</h2>
+<section id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="level2" data-number="17.3">
+<h2 data-number="17.3" class="anchored" data-anchor-id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.3</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</h2>
 <ul>
 <li>The factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. <code>"fe"</code> and <code>"mc"</code> were right.</li>
 </ul>
 <p>Please rerun anything that used <code>method = "ife"</code>.</p>
 </section>
-<section id="found-by-comparing-every-estimator-with-its-original-on-random-data" class="level2" data-number="17.3">
-<h2 data-number="17.3" class="anchored" data-anchor-id="found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.3</span> Found by comparing every estimator with its original on random data</h2>
+<section id="found-by-comparing-every-estimator-with-its-original-on-random-data" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.4</span> Found by comparing every estimator with its original on random data</h2>
 <ul>
 <li><strong><code>didgpu()</code> with <code>trends_lin</code> or <code>trends_nonparam</code> on a panel with missing rows</strong> gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With <code>trends_nonparam</code>, a lag could reach across a gap. With <code>trends_lin</code> and <code>controls</code> together the standard errors were slightly off on any panel.</li>
 <li><strong><code>didgpu()</code> with <code>continuous</code></strong> differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with <code>trends_lin</code>.</li>
