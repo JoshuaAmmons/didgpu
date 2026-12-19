@@ -161,19 +161,20 @@ test_that("SEs do not depend on which backend computed them", {
   }
 })
 
-test_that("asking for a bootstrap does not change the reported SE", {
-  skip_if_not_installed("DIDmultiplegtDYN")
-  skip_on_cran()  # the reference uses gigabytes per call
-  skip_if_not_installed("polars")
-  # The bootstrap still runs (the joint tests fall back to its covariance
-  # when the influence matrix is unavailable), but the SE column stays
-  # analytic.
+test_that("a bootstrap changes the reported SE, not the covariance or the tests", {
+  # As in DIDmultiplegtDYN: the SE and CI columns are the bootstrap's, the rest
+  # stays analytic. (The SEs themselves are compared in test-reference-ux.R.)
   d <- .ase_panel()
   a <- .ase_fit(d, "r", effects = 4L, placebo = 2L, bootstrap_reps = 0L)
   b <- .ase_fit(d, "r", effects = 4L, placebo = 2L, bootstrap_reps = 20L,
                 seed = 1L)
-  expect_equal(as.numeric(a$results$Effects[, "SE"]),
-               as.numeric(b$results$Effects[, "SE"]), tolerance = 1e-12)
+  expect_gt(max(abs(a$results$Effects[, "SE"] - b$results$Effects[, "SE"])), 1e-4)
+  expect_equal(b$results$Effects[, 1], a$results$Effects[, 1])
+  expect_equal(vcov(b), vcov(a))
+  expect_equal(b$results$p_jointeffects, a$results$p_jointeffects)
+  z <- qnorm(0.975)
+  expect_equal(unname(b$results$Effects[, 4]),
+               unname(b$results$Effects[, 1] + z * b$results$Effects[, 2]))
 })
 
 test_that("a checkpoint from another version is refused, not resumed", {

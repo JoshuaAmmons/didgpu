@@ -62,13 +62,14 @@ You get:
   $-1, -2, \dots$.
 * **ATE** — the cumulative incidence-weighted ATE across event-times.
 * **Joint tests** — chi-square joint tests over the effects vector
-  and over the placebos vector, using the bootstrap empirical
-  covariance.
+  and over the placebos vector, using the analytic covariance.
 
 ## Add a bootstrap
 
-The point estimate is essentially free; standard errors and CIs come
-from a cluster bootstrap. You opt in with `bootstrap_reps`:
+Standard errors and confidence intervals are analytic by default. To have
+them from a bootstrap of the units (or of `cluster`) instead, set
+`bootstrap_reps`. With `didgpu()` this is recommended only for a
+`continuous` treatment, where the analytic ones can be too small:
 
 ```{r fit-boot, eval=FALSE}
 fit_boot <- didgpu(

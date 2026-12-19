@@ -66,10 +66,13 @@ test_that("vcov() returns symmetric square matrix with bootstrap > 1", {
   expect_equal(nrow(v), ncol(v))
   expect_equal(nrow(v), 4L)  # 3 effects + 1 placebo
   expect_true(isSymmetric(v, tol = 1e-10))
-  # The diagonal must match the squared SEs from Effects matrix.
+  # It is analytic, so its diagonal is the squared SEs of the fit without a
+  # bootstrap.
   diag_v <- diag(v)
+  an <- didgpu(p, "Y", "unit", "period", "D", effects = 3L, placebo = 1L,
+               backend = "r", verbose = FALSE)
   expect_equal(unname(diag_v[1L:3L]),
-               as.numeric(fit$results$Effects[, "SE"])^2,
+               as.numeric(an$results$Effects[, "SE"])^2,
                tolerance = 1e-10)
 })
 

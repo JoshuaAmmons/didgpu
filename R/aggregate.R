@@ -949,12 +949,9 @@ plot.didgpu_result <- function(x, ...,
 #' Variance-covariance matrix of estimates
 #'
 #' Returns the covariance matrix of `(Effects, Placebos)`, computed at fit
-#' time and stored on the result. It is analytic -- built from the same
-#' influence functions as the reported SEs, so its diagonal equals
-#' `SE^2` exactly and it needs no bootstrap. Where analytic SEs are not
-#' available (`controls`, `continuous`, `trends_lin`) it is the empirical
-#' covariance of the bootstrap replicates instead, and a square NA matrix
-#' if `bootstrap_reps` is 0 or 1.
+#' time and stored on the result. It is analytic, built from the influence
+#' functions, also when a bootstrap was asked for, as in 'DIDmultiplegtDYN'.
+#' Without a bootstrap its diagonal is `SE^2`.
 #'
 #' The ordering matches `coef(object)`'s default (effects first, then
 #' placebos). The ATE row/column is NOT included — it is a linear

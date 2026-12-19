@@ -99,3 +99,4 @@ tests/testthat/testthat-problems.rds
 /.quarto/
 tests/testthat/Rplots.pdf
 Rplots.pdf
+tests/testthat/test-zz*
