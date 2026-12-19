@@ -91,10 +91,10 @@ test_that("continuous = 1 + normalized = TRUE matches reference", {
   skip_if_no_reference()
   # Use the same DGP as test-continuous.R for cross-comparison.
   set.seed(11L)
-  n_units <- 80L; n_periods <- 15L
+  n_units <- 80L; n_periods <- 8L   # few, for the memory the reference needs
   F_g <- rep(Inf, n_units)
   treated <- sort(sample(seq_len(n_units), as.integer(n_units * 0.6)))
-  F_g[treated] <- sample(5L:10L, length(treated), replace = TRUE)
+  F_g[treated] <- sample(3L:6L, length(treated), replace = TRUE)
   baseline_d <- runif(n_units, 0, 1)
   post_d <- baseline_d + rnorm(n_units, 0, 0.5)
   unit_fe <- rnorm(n_units, 0, 1)
@@ -131,7 +131,7 @@ test_that("continuous = 1 + normalized = TRUE matches reference", {
 test_that("multivalued (D in {0,1,2,3}) + normalized = TRUE matches reference", {
   skip_if_no_reference()
   set.seed(23L)
-  n_units <- 80L; n_periods <- 15L
+  n_units <- 80L; n_periods <- 8L   # few, for the memory the reference needs
   fg <- rep(Inf, n_units)
   treated <- sort(sample(seq_len(n_units), 48L))
   fg[treated] <- sample(5L:10L, 48L, replace = TRUE)

@@ -135,19 +135,21 @@
             !is.na(d$diff_y_XX) &
             d$fd_X_all_non_missing_XX == 1L &
             d$N_gt_XX > 0
-    n_obs <- sum(mask)
-    if (n_obs <= K + 1L) {
-      # Not enough rows; theta_l = 0 (no adjustment).
+    # No residualising where the reference does none: a level with a single
+    # switch date, or without a control row (main.R:455-468).
+    if (!any(mask) ||
+        length(unique(d$F_g_XX[!is.na(d$d_sq_XX) & d$d_sq_XX == l])) <= 1L) {
       theta[[as.character(l)]] <- rep(0, K)
       next
     }
     X_mat <- do.call(cbind, lapply(seq_len(K),
                                     function(k) d[[paste0("resid_X_", k, "_XX")]][mask]))
     y_vec <- diff_y_w[mask]
-    XtX <- crossprod(X_mat)
-    XtY <- crossprod(X_mat, y_vec)
+    # Of collinear controls the reference drops all but one (.invsym). A
+    # generalised inverse would share the coefficient among them, which is a
+    # different adjustment wherever the controls are not collinear.
     theta_l <- tryCatch(
-      as.numeric(MASS::ginv(XtX) %*% XtY),
+      as.numeric(.invsym(crossprod(X_mat)) %*% crossprod(X_mat, y_vec)),
       error = function(e) rep(0, K)
     )
     theta[[as.character(l)]] <- theta_l

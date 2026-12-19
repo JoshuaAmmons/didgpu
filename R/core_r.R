@@ -431,11 +431,11 @@
   # With `continuous` the reference compares that average with a copy of the
   # baseline that its balancing fill-in rows do not have, and its filter drops
   # the rows where the comparison is missing. So the fill-ins of every switcher
-  # with an observed post-switch treatment go, and a lag there reaches back to
-  # the last row the group does have, across the gap. Surely not intended, but
-  # it is what DIDmultiplegtDYN (2.4.0) computes.
+  # go (an average over no periods is NaN there, which is not missing), and a
+  # lag reaches back to the last row the group does have, across the gap.
+  # Surely not intended, but it is what DIDmultiplegtDYN (2.4.0) computes.
   if (!is.null(continuous)) {
-    d <- d[!(present_XX == FALSE & ghost_XX == FALSE & !is.na(avg_post) &
+    d <- d[!(present_XX == FALSE & ghost_XX == FALSE &
                !is.na(F_g_XX) & !is.na(T_g_XX) & F_g_XX != T_g_XX + 1L)]
     data.table::setkeyv(d, c("group_XX", "time_XX"))
   }

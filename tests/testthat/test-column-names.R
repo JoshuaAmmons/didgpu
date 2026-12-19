@@ -112,6 +112,7 @@ test_that("results still carry the user's names", {
   r <- quiet(didgpu(p, "Y", "unit", "period", "D", effects = 2L, graph_off = TRUE,
                     predict_het = list("G", -1), backend = "r"))
   expect_true(all(r$results$predict_het$covariate == "G"))
+  expect_false(any(grepl("user_col", capture.output(print(r$results), str(r)))))
   for (nm in c("y_", "d_", "v")) {
     q <- p; names(q)[names(q) == "G"] <- nm
     h <- quiet(didgpu(q, "Y", "unit", "period", "D", effects = 2L, graph_off = TRUE,

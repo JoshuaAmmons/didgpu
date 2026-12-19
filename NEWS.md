@@ -31,6 +31,8 @@ Please rerun anything that used `method = "ife"`.
   with missing rows, and on any panel together with `trends_lin`.
 - **The joint tests of `didgpu()`** were `NA` (or stopped, with
   `effects_equal`) when a single placebo or effect had no standard error.
+- **Collinear `controls` in `didgpu()`**: the reference keeps one of them;
+  didgpu shared the coefficient among them, which is a different adjustment.
 - **`predict_het`** gave a group no weight if its first outcome was missing,
   and did not allow for `trends_lin`.
 - **`didgpu_honest_did()`** treated the estimates as uncorrelated. It now uses

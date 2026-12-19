@@ -153,3 +153,21 @@ test_that("controls arg errors clearly when column not in df", {
     "not in df"
   )
 })
+
+test_that("of collinear controls one is kept, as in the reference", {
+  skip_if_no_reference()
+  set.seed(5); n <- 60; np <- 6
+  d <- expand.grid(t = seq_len(np), id = seq_len(n))
+  g <- sample(c(rep(0, 8), 3:5), n, TRUE)
+  d$D <- as.integer(g[d$id] > 0 & d$t >= g[d$id])
+  d$x <- rnorm(nrow(d)); d$Y <- rnorm(n)[d$id] + 0.5 * d$D + d$x + rnorm(nrow(d))
+  # The same control before period 4, a different one after.
+  d$z <- ifelse(d$D == 1, rnorm(nrow(d)), d$x)
+  a <- list(df = d, outcome = "Y", group = "id", time = "t", treatment = "D",
+            effects = 2, graph_off = TRUE, controls = c("x", "z"))
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  ref <- q(do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a))
+  our <- q(do.call(didgpu, c(a, list(backend = "r"))))
+  expect_equal(unname(our$results$Effects[, 1:2]), unname(ref$results$Effects[, 1:2]),
+               tolerance = 1e-8)
+})

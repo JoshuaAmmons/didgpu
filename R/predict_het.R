@@ -222,7 +222,7 @@
     if (length(var_pos) == 0L) next
 
     est <- unname(coefs[var_pos])
-    se  <- sqrt(diag(bread)[var_pos])
+    se  <- unname(sqrt(diag(bread)[var_pos]))
     tval <- est / se
     df_resid <- stats::df.residual(fit)
     # t-distribution critical value at ci_level (matches reference: qt at
@@ -263,8 +263,8 @@
 
   out <- do.call(rbind, results)
   # The reference's row order (main.R:2020, 2116).
+  # Row names stay those of the order of estimation, as in the reference.
   out <- out[order(out$covariate, out$effect), , drop = FALSE]
-  rownames(out) <- NULL
   out
 }
 
