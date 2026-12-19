@@ -44,3 +44,4 @@
 ^inst/overnight_reports$
 ^tests/testthat/Rplots\.pdf$
 ^inst/doc$
+^paper$

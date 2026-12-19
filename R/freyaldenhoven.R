@@ -39,22 +39,31 @@
   num_fd_leads <- pre + overidpre
   furthest_lag <- num_fd_lags + 1L
   pvar <- policyvar          # local name chosen NOT to collide with a column
-  shift <- data.table::shift
   fd <- paste0(pvar, "_fd")
 
-  # First difference and its leads/lags. (pvar/fd are read via get(); they do
-  # not shadow a data column because no column is named "pvar"/"fd".)
-  dt[, (fd) := get(pvar) - shift(get(pvar), 1L, type = "lag"), by = idvar]
-  if (num_fd_leads >= 1L) for (k in seq_len(num_fd_leads))
-    dt[, (paste0(pvar, "_fd_lead", k)) := shift(get(fd), k, type = "lead"), by = idvar]
-  if (num_fd_lags >= 1L) for (k in seq_len(num_fd_lags))
-    dt[, (paste0(pvar, "_fd_lag", k)) := shift(get(fd), k, type = "lag"), by = idvar]
+  # Leads and lags are taken on plain vectors, not inside dt[, ...], where a
+  # column of the data hides a local variable of the same name: a column
+  # called `k` used to change the lead and lag lengths below.
+  ids <- dt[[idvar]]
+  by_id <- function(x, n, type) {
+    from <- data.table::shift(ids, n, type = type)
+    y <- data.table::shift(x, n, type = type)
+    y[is.na(from) | from != ids] <- NA
+    y
+  }
+  z  <- dt[[pvar]]
+  dz <- z - by_id(z, 1L, "lag")
+  data.table::set(dt, j = fd, value = dz)
+  for (k in seq_len(max(num_fd_leads, 0L)))
+    data.table::set(dt, j = paste0(pvar, "_fd_lead", k), value = by_id(dz, k, "lead"))
+  for (k in seq_len(max(num_fd_lags, 0L)))
+    data.table::set(dt, j = paste0(pvar, "_fd_lag", k), value = by_id(dz, k, "lag"))
 
   # Endpoint LEVELS: lead endpoint entered as (1 - lead); lag endpoint as level.
   lead_ep <- paste0(pvar, "_lead", num_fd_leads)
   lag_ep  <- paste0(pvar, "_lag", furthest_lag)
-  dt[, (lead_ep) := 1 - shift(get(pvar), num_fd_leads, type = "lead"), by = idvar]
-  dt[, (lag_ep)  := shift(get(pvar), furthest_lag, type = "lag"), by = idvar]
+  data.table::set(dt, j = lead_ep, value = 1 - by_id(z, num_fd_leads, "lead"))
+  data.table::set(dt, j = lag_ep, value = by_id(z, furthest_lag, "lag"))
 
   # Normalized (omitted) column, per eventstudyr's rule.
   if (normalize < 0) {
@@ -159,7 +168,9 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   normalize <- as.integer(normalize)
   cluster_col <- cluster %||% id
 
-  dt <- data.table::as.data.table(df)
+  keep_cols <- unique(c(outcome, policy, id, time, cluster_col, proxy,
+                        intersect(proxyIV, names(df))))
+  dt <- data.table::as.data.table(as.data.frame(df)[, keep_cols, drop = FALSE])
   # Resolve the column vectors BEFORE subsetting. `[.data.table` evaluates
   # its `i` expression with the table's COLUMNS in scope, so a user column
   # named `outcome` / `group` / `time` / `treatment` shadows the argument
@@ -180,7 +191,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
     fd_leads <- fd_leads[fd_leads %in% terms]
     bestF <- -Inf
     for (v in fd_leads) {
-      sub <- dt[!is.na(get(proxy)) & !is.na(get(v))]
+      sub <- as.data.frame(dt)[!is.na(dt[[proxy]]) & !is.na(dt[[v]]), ]
       fm <- stats::lm(stats::reformulate(v, proxy), data = sub)
       Fv <- tryCatch(summary(fm)$fstatistic[["value"]], error = function(e) NA_real_)
       if (is.finite(Fv) && Fv > bestF) { bestF <- Fv; proxyIV <- v }
@@ -194,7 +205,8 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   if (estimator == "FHS") exog <- terms[terms != proxyIV]
   used <- c(outcome, exog, if (estimator == "FHS") c(proxy, proxyIV))
   used <- unique(used)
-  mdt <- dt[stats::complete.cases(dt[, used, with = FALSE])]
+  .didgpu_keep <- stats::complete.cases(dt[, used, with = FALSE])
+  mdt <- dt[.didgpu_keep]
   if (nrow(mdt) == 0L) stop("no complete rows after building leads/lags.")
 
   g_idx <- as.integer(factor(mdt[[id]]))

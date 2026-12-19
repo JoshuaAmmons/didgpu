@@ -640,13 +640,13 @@ didgpu <- function(
 # with some outcome and treatment, and keeps a variable only if that
 # average is 0 (or NA).
 .het_time_invariant <- function(df, het_vars, group, outcome, treatment) {
-  d <- data.table::as.data.table(df)[, c(group, outcome, treatment, het_vars),
-                                     with = FALSE]
-  data.table::setnames(d, c(group, outcome, treatment), c("g_", "y_", "d_"))
-  d <- d[, if (any(!is.na(y_)) && any(!is.na(d_))) .SD, by = g_]
+  g <- df[[group]]
+  in_use <- g %in% intersect(g[!is.na(df[[outcome]])], g[!is.na(df[[treatment]])])
   good <- character(0)
   for (v in het_vars) {
-    s <- d[, list(s = stats::sd(get(v), na.rm = TRUE), n = .N), by = g_]
+    # Fixed column names, so that no name the user chose can matter.
+    d <- data.table::data.table(g_ = g[in_use], x_ = df[[v]][in_use])
+    s <- d[, list(s = stats::sd(x_, na.rm = TRUE), n = .N), by = g_]
     s$s[is.na(s$s)] <- 0
     m <- sum(s$s * s$n) / sum(s$n)
     if (is.na(m) || m == 0) {

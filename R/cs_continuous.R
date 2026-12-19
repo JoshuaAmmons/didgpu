@@ -92,11 +92,15 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
     if (!v %in% names(df)) stop("column not in df: ", v)
   }
   degree <- as.integer(degree); num_knots <- as.integer(num_knots)
-  d <- data.table::as.data.table(df)
-  d <- d[!is.na(get(yname)) & !is.na(get(gname)) & !is.na(get(tname))]
+  # Fixed column names: inside `[` a column hides a local variable of the
+  # same name, so the user's names must not reach it.
+  d <- data.table::data.table(Y_XX = df[[yname]], D_XX = df[[dname]],
+                              G_XX = df[[gname]], T_XX = df[[tname]],
+                              id_XX = df[[idname]])
+  d <- d[!is.na(Y_XX) & !is.na(G_XX) & !is.na(T_XX)]
 
   # Treated cohort(s): positive gname. Canonical case: a single cohort.
-  cohorts <- sort(unique(d[[gname]][d[[gname]] > 0]))
+  cohorts <- sort(unique(d$G_XX[d$G_XX > 0]))
   if (length(cohorts) == 0L) stop("no treated cohort (all gname <= 0).")
   if (length(cohorts) > 1L)
     stop("didgpu_cs_continuous currently supports a single treated cohort ",
@@ -107,11 +111,10 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
 
   # Per-unit before/after change dY = Y(post=g) - Y(base=g-1); dose zeroed
   # for the comparison group (gname == 0), matching contdid's 2x2 subset.
-  wide <- d[get(tname) %in% c(base_period, g),
-            list(Y = get(yname)[1L], G = get(gname)[1L], D = get(dname)[1L],
-                 dy = get(yname)[match(g, get(tname))] -
-                      get(yname)[match(base_period, get(tname))]),
-            by = c(idname)]
+  wide <- d[T_XX %in% c(base_period, g),
+            list(Y = Y_XX[1L], G = G_XX[1L], D = D_XX[1L],
+                 dy = Y_XX[match(g, T_XX)] - Y_XX[match(base_period, T_XX)]),
+            by = "id_XX"]
   wide <- wide[!is.na(dy)]
   wide[, dose := D * (G == g)]
   treated <- wide[dose > 0]

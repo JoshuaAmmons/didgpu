@@ -192,7 +192,9 @@ didgpu_cs <- function(
   # All three methods (OR / IPW / DR) and both control groups
   # (never / notyet) now go through the unified .cs_compute_att_gt
   # dispatcher. Covariates supported across all three.
-  att_gt <- .cs_compute_att_gt(df, args, verbose = verbose)
+  # The estimation code never sees the user's column names (.safe_columns).
+  safe <- .safe_columns(df, args)
+  att_gt <- .cs_compute_att_gt(safe$df, safe$args, verbose = verbose)
   if (bootstrap_reps > 0L) {
     boot_kind <- args$bootstrap_kind %||% "cluster"
     if (boot_kind == "multiplier") {
@@ -202,9 +204,9 @@ didgpu_cs <- function(
       # R recomputation if CUDA returns NULL.
       att_gt_cuda <- .cs_cluster_bootstrap_cuda(att_gt, args)
       att_gt <- if (!is.null(att_gt_cuda)) att_gt_cuda
-                else .cs_bootstrap_se(df, args, att_gt, verbose = verbose)
+                else .cs_bootstrap_se(safe$df, safe$args, att_gt, verbose = verbose)
     } else {
-      att_gt <- .cs_bootstrap_se(df, args, att_gt, verbose = verbose)
+      att_gt <- .cs_bootstrap_se(safe$df, safe$args, att_gt, verbose = verbose)
     }
   }
   agg <- .cs_aggregate(att_gt, aggregation, args)

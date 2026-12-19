@@ -72,6 +72,50 @@ didgpu_backend_info <- function() {
 }
 
 
+# The native backends compute inside `d[, ...]`, where a column of the data
+# hides a local variable of the same name. A panel with a column called `G`
+# (the number of groups in the code, a cohort in many datasets) was therefore
+# divided by the cohort, silently, even when the call never mentioned it.
+# So they never see the user's names: only the columns the call uses are passed
+# on, under names that nothing else has.
+#' @keywords internal
+#' @noRd
+.safe_columns <- function(df, args) {
+  roles <- c("outcome", "group", "time", "treatment", "controls", "weight",
+             "trends_nonparam", "cluster", "covariates", "first_treat")
+  used <- unique(c(unlist(args[roles], use.names = FALSE),
+                   unlist(args$predict_het[1L], use.names = FALSE)))
+  used <- used[used %in% names(df)]
+  safe <- sprintf("user_col_%d_XX", seq_along(used))
+  to_safe <- function(x) {
+    i <- match(x, used)
+    ifelse(is.na(i), x, safe[i])
+  }
+  for (r in roles) if (!is.null(args[[r]])) args[[r]] <- to_safe(args[[r]])
+  if (!is.null(args$predict_het)) {
+    args$predict_het[[1L]] <- to_safe(unlist(args$predict_het[[1L]]))
+  }
+  out <- as.data.frame(df)[, used, drop = FALSE]
+  names(out) <- safe
+  list(df = out, args = args, used = used, safe = safe)
+}
+
+.with_safe_columns <- function(fit) {
+  force(fit)
+  function(df, args, iter_seed) {
+    s <- .safe_columns(df, args)
+    value <- fit(s$df, s$args, iter_seed)
+    if (is.data.frame(value$predict_het) &&
+        "covariate" %in% names(value$predict_het)) {
+      i <- match(value$predict_het$covariate, s$safe)
+      value$predict_het$covariate <-
+        ifelse(is.na(i), value$predict_het$covariate, s$used[i])
+    }
+    value
+  }
+}
+
+
 #' Resolve a backend name to an actual fit_one closure
 #'
 #' @param backend Character: "auto", "reference", "r", "cpu", "cuda".
@@ -96,9 +140,9 @@ didgpu_backend_info <- function() {
   switch(
     backend,
     reference = .backend_reference(),
-    r         = .backend_r(),
-    cpu       = .backend_cpu(),
-    cuda      = .backend_cuda(),
+    r         = .with_safe_columns(.backend_r()),
+    cpu       = .with_safe_columns(.backend_cpu()),
+    cuda      = .with_safe_columns(.backend_cuda()),
     stop("unknown backend: ", backend)
   )
 }

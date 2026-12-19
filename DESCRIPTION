@@ -1,6 +1,6 @@
 Package: didgpu
 Title: GPU-Accelerated, Checkpointed Difference-in-Differences Estimator
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: c(
     person("Joshua", "Ammons", role = c("aut", "cre", "cph"),
            email = "jdammons89@gmail.com"),

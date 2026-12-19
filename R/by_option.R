@@ -140,9 +140,11 @@
 .by_path_index <- function(a) {
   bp <- a$by_path
   if (is.character(bp) && tolower(bp) == "all") bp <- -1
-  prepped <- .prep_panel(a$df, a$outcome, a$group, a$time, a$treatment,
-                         controls = a$controls, weight = a$weight,
-                         trends_nonparam = a$trends_nonparam,
+  s <- .safe_columns(a$df, a)
+  prepped <- .prep_panel(s$df, s$args$outcome, s$args$group, s$args$time,
+                         s$args$treatment,
+                         controls = s$args$controls, weight = s$args$weight,
+                         trends_nonparam = s$args$trends_nonparam,
                          dont_drop_larger_lower = isTRUE(a$dont_drop_larger_lower),
                          continuous = a$continuous,
                          trends_lin = isTRUE(a$trends_lin),

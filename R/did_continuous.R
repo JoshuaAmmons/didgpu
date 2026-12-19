@@ -37,10 +37,9 @@
 # period per unit).
 #' @keywords internal
 #' @noRd
-.didc_first_diff <- function(d, idv, tv, yv, dv) {
-  data.table::setorderv(d, c(idv, tv))
-  d[, list(dY = get(yv)[.N] - get(yv)[1L],
-           dD = get(dv)[.N] - get(dv)[1L]), by = c(idv)]
+.didc_first_diff <- function(d) {
+  data.table::setorderv(d, c("id_XX", "T_XX"))
+  d[, list(dY = Y_XX[.N] - Y_XX[1L], dD = D_XX[.N] - D_XX[1L]), by = "id_XX"]
 }
 
 # Local-linear regression slope (ACR) and level at points `at`, bandwidth h,
@@ -125,18 +124,12 @@ didgpu_did_continuous <- function(df, outcome, treatment, id, time,
     if (!v %in% names(df)) stop("column not in df: ", v)
   }
   degree <- as.integer(degree)
-  d <- data.table::as.data.table(df)
-  # Resolve the column vectors BEFORE subsetting. `[.data.table` evaluates
-  # its `i` expression with the table's COLUMNS in scope, so a user column
-  # named `outcome` / `group` / `time` / `treatment` shadows the argument
-  # holding that column's NAME and get() receives a vector instead of a
-  # string: "invalid first argument" for a numeric column, "first argument
-  # has length > 1" for a character one. Ordinary analysis frames carry
-  # columns with exactly these names.
-  .didgpu_keep <- !is.na(d[[outcome]]) & !is.na(d[[treatment]]) &
-                  !is.na(d[[time]])
-  d <- d[.didgpu_keep]
-  fd <- .didc_first_diff(d, id, time, outcome, treatment)
+  # Fixed column names: inside `[` a column hides a local variable of the
+  # same name, so the user's names must not reach it.
+  d <- data.table::data.table(id_XX = df[[id]], T_XX = df[[time]],
+                              Y_XX = df[[outcome]], D_XX = df[[treatment]])
+  d <- d[!is.na(Y_XX) & !is.na(D_XX) & !is.na(T_XX)]
+  fd <- .didc_first_diff(d)
   fd <- fd[is.finite(dD) & is.finite(dY)]
   if (nrow(fd) < degree + 2L) stop("too few units with first differences.")
   dD <- fd$dD; dY <- fd$dY

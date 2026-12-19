@@ -1,3 +1,25 @@
+# didgpu 0.2.1
+
+## A column called `G` changed the results
+
+- **`didgpu()` returned wrong estimates and standard errors if the data had a
+  column called `G`**, even when the call never mentioned it. The code divided
+  by that column instead of by the number of groups. On the `"cpu"` and
+  `"cuda"` backends the effects were right, but not the placebos or the
+  standard errors. This was so in every earlier version. A few less likely
+  names (`N_inc`, `by_cols`, `t_min`, `direction`, `cohort_cols`) also changed
+  results, and others (such as `k`, `tot`, `dy`, `cnt`, `flag`) gave an error.
+- **`didgpu_cs_continuous()` and `didgpu_did_continuous()`** returned wrong
+  numbers when a column they used was called `g`, `dy`, `base_period`, `dY`
+  or `dD`, depending on its role. So did `predict_het` for a covariate called
+  `y_` or `d_`.
+- **`didgpu_freyaldenhoven()`** had the same problem with a column called `k`,
+  and **`didgpu_cs()`** stopped with an error on an unused column called `d`.
+- The estimation code now gets only the columns the call uses, under names
+  nothing else has. New tests check this for every name known to have failed.
+
+Please rerun anything that used data with such a column.
+
 # didgpu 0.2.0
 
 ## `didgpu_cs_continuous()` gave wrong curves and standard errors

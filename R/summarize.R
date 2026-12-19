@@ -142,7 +142,9 @@ didgpu_summarize_panel <- function(df, outcome, group, time, treatment,
     if (!v %in% names(df)) stop("column not in df: ", v)
   }
 
-  d <- data.table::as.data.table(df)
+  # Only the columns used: another column's name must not matter.
+  d <- data.table::as.data.table(
+    as.data.frame(df)[, unique(c(outcome, group, time, treatment)), drop = FALSE])
   data.table::setnames(d, c(outcome, group, time, treatment),
                        c("Y_", "G_", "T_", "D_"), skip_absent = FALSE)
 
