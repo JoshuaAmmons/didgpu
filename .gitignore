@@ -100,3 +100,7 @@ tests/testthat/testthat-problems.rds
 tests/testthat/Rplots.pdf
 Rplots.pdf
 tests/testthat/test-zz*
+paper/benchmarks/pilot/
+paper/benchmarks/results/
+paper/benchmarks/full.csv
+paper/benchmarks/pilot.csv

@@ -36,14 +36,11 @@ the same call. didgpu picks up at the first missing cell. See
 
 ## Does didgpu agree with DIDmultiplegtDYN / did / fect?
 
-Yes — by design and by continuous test. didgpu's CI runs a randomized
-differential-test suite of tens of thousands of panels against each
-reference package on every push. Current status: bit-for-bit
-equivalence on the deterministic point estimates and within Monte
-Carlo error on the bootstrap SEs (which use independent RNG streams).
-
-The few intentional differences (always cosmetic, never inferential)
-are documented in `NEWS.md`.
+Yes. In December 2026 each estimator was compared with its reference package on
+thousands of random panels, with random options, gaps and weights, and where both
+gave an answer they agreed. With the same seed the bootstrap standard errors of
+`didgpu()` are those of `DIDmultiplegtDYN` too. Differences are listed in
+`NEWS.md` and on the help pages.
 
 ## Can I use didgpu with weighted panels?
 

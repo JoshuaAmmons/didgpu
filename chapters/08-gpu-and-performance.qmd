@@ -4,27 +4,35 @@ title: "GPU & performance"
 
 # GPU & performance
 
-The CUDA backend isn't a gimmick. On a typical event-study panel with
-a few hundred units, twelve periods, and 500 cluster-bootstrap reps,
-the speedups look roughly like:
+Measured times and memory, against the packages didgpu follows:
 
-| Estimator | CPU (r) | CUDA | Speedup |
+| Task (staggered panel, 12 periods) | Original package | didgpu, no GPU | didgpu, GPU |
 |---|---|---|---|
-| `didgpu()` (dynamic DID) | ~95 s | ~6 s | **~16×** |
-| `didgpu_cs()` (CS-DID, DR + cluster boot) | ~210 s | ~9 s | **~23×** |
-| `didgpu_fect()` (IFEct + boot) | ~430 s | ~14 s | **~31×** |
+| `didgpu()`, 1,000 units | 1.9 s, 6.6 GB | 0.5 s, 0.6 GB | 0.5 s, 0.9 GB |
+| `didgpu()`, 20,000 units | 5.4 s, 9.0 GB | 4.1 s, 0.7 GB | 7.1 s, 1.0 GB |
+| `didgpu()`, 100,000 units | 20 s, 22 GB | 26 s, 1.3 GB | 29 s, 1.8 GB |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | 538 s | 28 s (5.6 s with 12 workers) | 49 s |
+| `didgpu()`, `continuous = 1`, 400 units | 8.3 s, 25 GB | 0.6 s, 0.6 GB | - |
+| `didgpu_cs()`, 100,000 units | 4.0 s | 11 s | 11 s |
+| `didgpu_cs()`, 5,000 units, 1,000 bootstrap draws | 0.8 s | 27 s | 1.4 s |
+| `didgpu_cs()`, 100,000 units, 1,000 bootstrap draws | 15 s | 689 s | 9.3 s |
+| `didgpu_cs_continuous()`, 100,000 units, 1,000 draws | 54 s | 6.8 s | - |
+| `didgpu_fect()`, `mc`, 5,000 units, 30 periods | 587 s | 11 s | - |
+| `didgpu_fect()`, `ife`, 5,000 units, 30 periods | 1.2 s | 2.0 s | - |
 
-(Indicative numbers on an RTX PRO Blackwell with CUDA 13.2 and 60k-cell
-panels. Exact numbers depend on panel shape and bootstrap rep count.
-See `tools/bench-*.R` for the reproducible benchmark scripts.)
+Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0,
+December 2026) against 'DIDmultiplegtDYN' 2.4.1, 'did' 2.5.1, 'fect' 2.4.1 and
+'contdid' 0.1.3, at matched settings. GB is the peak memory the R process
+reserved. The packages gave the same estimates in every comparison.
 
-## When the GPU pays for itself
+## When a GPU pays for itself
 
-The fixed cost of a GPU call is non-trivial (~10 ms per kernel
-launch), so the breakeven point is around a few thousand panel cells
-or ~50 bootstrap reps, whichever comes first. Below that, the R
-backend is fine and sometimes faster. Above it, the GPU wins by an
-order of magnitude.
+* **`didgpu_cs()` with `bootstrap_reps` above zero.** Without a GPU this is much
+  slower than `did`; with one it is about level, and faster from 100,000 units.
+* **`didgpu_fect(method = "mc")`** on very large panels (90 s instead of 123 s at
+  20,000 units and 30 periods).
+
+For `didgpu()` use `n_workers` rather than the GPU to speed up a bootstrap.
 
 ## Setup
 
@@ -49,8 +57,7 @@ fit <- didgpu(panel, ..., backend = "auto")
 
 `backend = "auto"` does the right thing:
 
-1. If CUDA is compiled in **and** the panel is large enough for the
-   GPU to win, it uses CUDA;
+1. If CUDA is compiled in, it uses CUDA where a GPU kernel exists;
 2. otherwise it falls back to the Rcpp backend (`cpu`);
 3. and if that path doesn't support a feature you asked for (controls,
    continuous treatment, normalized estimator), it falls back further

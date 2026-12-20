@@ -58,7 +58,7 @@ Designed for long-running econometric work: per-cell checkpointing to disk, resu
 | `didgpu_by_path()` (treatment-trajectory subgroup analysis) | ✅ done (mirrors reference's by_path argument) |
 | `n_workers=` (parallel bootstrap)         | ✅ done (bit-identical to sequential) |
 | CUDA backend                              | ✅ live on **Windows and Linux/WSL** (built + verified end-to-end on an RTX 4000 Ada — Windows needs no admin rights; see GPU acceleration below) |
-| Rcpp+Eigen CPU backend                    | ✅ done (binary-no-controls inner kernel in C++; bit-identical to `r`; ~1.5–3× on top; falls back to `r` for complex options) |
+| Rcpp+Eigen CPU backend                    | ✅ done (binary-no-controls inner kernel in C++; bit-identical to `r`; falls back to `r` for complex options) |
 
 For the supported subset (binary, no controls), the r-backend's output matches the reference bit-for-bit on point estimates, standard errors (analytic, from the estimator's asymptotic linear representation -- not a bootstrap approximation), the ATE, the joint nullity tests, and the four sample-size columns. See `tests/testthat/test-r-backend.R`, `test-bidirectional.R`, and `test-reference-parity.R` (100+ assertions, all green).
 
@@ -78,30 +78,16 @@ pure-C ABI — see [`WINDOWS_BUILD_STATUS.md`](https://github.com/JoshuaAmmons/d
 prebuilt Windows binary (so end users skip the toolchain entirely) is in
 progress.
 
-### Where the GPU helps — and by how much
+### Where the GPU helps
 
-| Path | GPU status | Speedup vs R | Notes |
-|------|-----------|--------------|-------|
-| `didgpu_cs()` **cluster bootstrap** | ✅ live | **179–228×** | Influence-function shortcut; the headline win. R re-runs the full estimator per replicate (~25–50 s for B=200); CUDA does one `(B × n_units) @ (n_units × n_cells)` product (~0.1 s). |
-| `didgpu_cs()` **IPW / DR cluster bootstrap** | ✅ live | **173–196×** | DR (the doubly-robust gold standard) at ~192×. Per-cell IRLS logistic propensity kernel matches R's `glm.fit`; ATT agrees to ~1e-8. |
-| `didgpu_cs()` multiplier (wild) bootstrap | ✅ live | 1.2–1.7× | R is already IF-based; GPU win is bounded by the IF-matrix copy. |
-| `didgpu_cs(est_method = "OR"/"IPW"/"DR")` point estimate | ✅ live | ~1× | Matches R (1e-12 no-cov OR, 1e-6 with covariates / IRLS). CS inner regressions are small, so H2D/D2H roughly cancels the compute win — the bootstrap is where the GPU pays off. |
-| TestMechs bootstrap | ✅ live | 4–18× | Nonparametric partial-density bootstrap on GPU; bootstrap moments match R within Monte-Carlo error. |
-| `didgpu_fect(method = "mc")` at scale | ✅ live | 3.6–7.9× | Full-SVD matrix completion; engages for large balanced panels (`n_units ≥ 2000`). Verified correct to 2.2e-10. |
-| `didgpu_fect()` (fe / ife / small mc) | 🔵 size-gated | ~1× (small panels) | GPU SVD only helps very large panels; below the gate it transparently uses R's LAPACK (far faster for small matrices). ife uses R at all sizes. |
+- **The bootstrap of `didgpu_cs()`.** Without a GPU didgpu is much slower there
+  than 'did'; with one it is about as fast, and faster from 100,000 units.
+- **Matrix completion on very large panels** (`didgpu_fect(method = "mc")`):
+  90 s instead of 123 s at 20,000 units and 30 periods.
 
-Full numbers and methodology in [`BENCHMARKS.md`](https://github.com/JoshuaAmmons/didgpu/blob/main/BENCHMARKS.md).
-
-### The headline
-
-For an applied researcher running `didgpu_cs(bootstrap_reps = 1000,
-bootstrap_kind = "cluster")` on a typical panel, the CUDA path turns a
-~3–4 minute job into well under a second — fast enough that re-running
-after a spec tweak is interactive instead of a coffee break.
-
-Every CUDA path is pinned against its R counterpart in
-`tests/testthat/test-cuda-equivalence-grid.R` (142 assertions) so the
-GPU and CPU results stay in lock-step.
+Elsewhere the GPU makes no real difference, and `didgpu()` is often a little
+slower on it. See [Performance](#performance) for the numbers. GPU results are
+tested against the R code in `tests/testthat/test-cuda-equivalence-grid.R`.
 
 ## Install
 
@@ -254,33 +240,38 @@ didgpu_backend_info()
 ```
 
 - `"reference"` — delegates to `DIDmultiplegtDYN::did_multiplegt_dyn`. Always available if the reference is installed. Used as the parity oracle.
-- `"r"` — standalone pure-R port using `data.table` primitives. 14–60× faster than the reference depending on panel size (see benchmark below). **Bit-identical** to the reference across every commonly-used DIDmultiplegtDYN option (binary / multivalued / continuous treatment; `controls`, `weight`, `trends_nonparam`, `trends_lin`, `normalized`, `predict_het`, switcher restrictions, `only_never_switchers`, `same_switchers`, `same_switchers_pl`, `dont_drop_larger_lower`, all sample-size columns, cluster-bootstrap SEs at the same seed).
-- `"cpu"` — Rcpp port of the per-event-time inner kernel for the binary-no-controls case. **Bit-identical** to the `"r"` backend. ~1.5-3× faster on top of `"r"` (≈ 100-190× vs reference). Falls back to `"r"` transparently for unsupported feature combinations (controls, weight, normalized, trends_lin, same_switchers, predict_het, continuous, trends_nonparam).
-- `"cuda"` — CUDA port (nvcc + cuBLAS / cuSOLVER) of the bootstrap-heavy paths, **live** on Windows (no-admin user-local toolkit) and Linux/WSL. The headline wins are the CS cluster bootstrap (179–228×) and the IPW/DR bootstrap (~192×); see [GPU acceleration](#gpu-acceleration). Falls back to `"r"` transparently when CUDA is unavailable **or when the GPU would be slower** (size-gated paths), so it is always safe to request.
+- `"r"` — standalone pure-R port using `data.table` primitives. **Bit-identical** to the reference across every commonly-used DIDmultiplegtDYN option (binary / multivalued / continuous treatment; `controls`, `weight`, `trends_nonparam`, `trends_lin`, `normalized`, `predict_het`, switcher restrictions, `only_never_switchers`, `same_switchers`, `same_switchers_pl`, `dont_drop_larger_lower`, all sample-size columns, cluster-bootstrap SEs at the same seed).
+- `"cpu"` — Rcpp port of the per-event-time inner kernel for the binary-no-controls case. **Bit-identical** to the `"r"` backend. Falls back to `"r"` transparently for unsupported feature combinations (controls, weight, normalized, trends_lin, same_switchers, predict_het, continuous, trends_nonparam).
+- `"cuda"` — CUDA port (nvcc + cuBLAS / cuSOLVER) of the bootstrap-heavy paths, **live** on Windows (no-admin user-local toolkit) and Linux/WSL. See [GPU acceleration](#gpu-acceleration) for where it helps. Falls back to `"r"` transparently when CUDA is unavailable **or when the GPU would be slower** (size-gated paths), so it is always safe to request.
 
 `backend = "auto"` picks the best available, preferring cuda > cpu > r > reference.
 
 ## Performance
 
-`backend = "r"` vs. reference (`DIDmultiplegtDYN::did_multiplegt_dyn`) per single point-estimate fit, median of 3 runs after warmup:
+| Task (staggered panel, 12 periods) | Original package | didgpu, no GPU | didgpu, GPU |
+|---|---|---|---|
+| `didgpu()`, 1,000 units | 1.9 s, 6.6 GB | 0.5 s, 0.6 GB | 0.5 s, 0.9 GB |
+| `didgpu()`, 20,000 units | 5.4 s, 9.0 GB | 4.1 s, 0.7 GB | 7.1 s, 1.0 GB |
+| `didgpu()`, 100,000 units | 20 s, 22 GB | 26 s, 1.3 GB | 29 s, 1.8 GB |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | 538 s | 28 s (5.6 s with 12 workers) | 49 s |
+| `didgpu()`, `continuous = 1`, 400 units | 8.3 s, 25 GB | 0.6 s, 0.6 GB | - |
+| `didgpu_cs()`, 100,000 units | 4.0 s | 11 s | 11 s |
+| `didgpu_cs()`, 5,000 units, 1,000 bootstrap draws | 0.8 s | 27 s | 1.4 s |
+| `didgpu_cs()`, 100,000 units, 1,000 bootstrap draws | 15 s | 689 s | 9.3 s |
+| `didgpu_cs_continuous()`, 100,000 units, 1,000 draws | 54 s | 6.8 s | - |
+| `didgpu_fect()`, `mc`, 5,000 units, 30 periods | 587 s | 11 s | - |
+| `didgpu_fect()`, `ife`, 5,000 units, 30 periods | 1.2 s | 2.0 s | - |
 
-| Panel (units × periods) | Rows    | cpu-backend | r-backend  | reference   | cpu vs ref |
-|---|---|---|---|---|---|
-| 100 × 20                | 2 K     | 0.02 s      | 0.07 s     | 0.98 s      | 58×        |
-| 200 × 50                | 10 K    | 0.02 s      | 0.10 s     | 2.48 s      | 103×       |
-| 500 × 100               | 50 K    | 0.06 s      | 0.28 s     | 13.84 s     | 244×       |
-| 1000 × 200              | 200 K   | 0.26 s      | 0.81 s     | 49.07 s     | **188×**   |
+Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0,
+December 2026) against 'DIDmultiplegtDYN' 2.4.1, 'did' 2.5.1, 'fect' 2.4.1 and
+'contdid' 0.1.3, at matched settings. GB is the peak memory the R process
+reserved. The packages gave the same estimates in every comparison.
 
-For a 100-rep cluster-bootstrap on a 200 K-row panel:
-- reference: ~70 minutes
-- r-backend, sequential: ~95 seconds
-- r-backend, `n_workers = 8`: ~30 seconds
-
-`didgpu(..., n_workers = N)` distributes bootstrap iters across `N` worker processes via `parallel::makeCluster`. Each cell is saved atomically so resume works the same as in sequential mode. Bit-identical to sequential at the same seed.
-
-The speedup widens with panel size because the per-row work in the r-backend is in vectorised `data.table` primitives that are already at C speed; the reference's per-fit overhead (arg validation, multiple internal data copies, optional features) scales worse.
-
-Reproduce with `inst/scripts/bench_scaling.R`.
+In short: against 'DIDmultiplegtDYN', didgpu needs a fraction of the memory at
+every size and is faster up to about 20,000 units, above all with a bootstrap or
+a continuous treatment. Against 'did', `didgpu_cs()` is two to three times
+slower. `didgpu(..., n_workers = N)` runs the bootstrap in `N` processes with the
+same results.
 
 ## Numerical equivalence with the reference
 

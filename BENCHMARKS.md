@@ -1,4 +1,33 @@
-# didgpu CUDA benchmarks
+# Benchmarks
+
+## Against the reference packages (December 2026)
+
+| Task (staggered panel, 12 periods) | Original package | didgpu, no GPU | didgpu, GPU |
+|---|---|---|---|
+| `didgpu()`, 1,000 units | 1.9 s, 6.6 GB | 0.5 s, 0.6 GB | 0.5 s, 0.9 GB |
+| `didgpu()`, 20,000 units | 5.4 s, 9.0 GB | 4.1 s, 0.7 GB | 7.1 s, 1.0 GB |
+| `didgpu()`, 100,000 units | 20 s, 22 GB | 26 s, 1.3 GB | 29 s, 1.8 GB |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | 538 s | 28 s (5.6 s with 12 workers) | 49 s |
+| `didgpu()`, `continuous = 1`, 400 units | 8.3 s, 25 GB | 0.6 s, 0.6 GB | - |
+| `didgpu_cs()`, 100,000 units | 4.0 s | 11 s | 11 s |
+| `didgpu_cs()`, 5,000 units, 1,000 bootstrap draws | 0.8 s | 27 s | 1.4 s |
+| `didgpu_cs()`, 100,000 units, 1,000 bootstrap draws | 15 s | 689 s | 9.3 s |
+| `didgpu_cs_continuous()`, 100,000 units, 1,000 draws | 54 s | 6.8 s | - |
+| `didgpu_fect()`, `mc`, 5,000 units, 30 periods | 587 s | 11 s | - |
+| `didgpu_fect()`, `ife`, 5,000 units, 30 periods | 1.2 s | 2.0 s | - |
+
+Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0,
+December 2026) against 'DIDmultiplegtDYN' 2.4.1, 'did' 2.5.1, 'fect' 2.4.1 and
+'contdid' 0.1.3, at matched settings. GB is the peak memory the R process
+reserved. The packages gave the same estimates in every comparison.
+
+Scripts and all results are in `paper/benchmarks`.
+
+# Older CUDA benchmarks
+
+These compare the GPU with didgpu's own R code, not with the packages people
+use. The large factors for the cluster bootstrap of `didgpu_cs()` say that the R
+code is slow, not that 'did' is.
 
 WSL2 Ubuntu 24.04, RTX 4000 Ada Generation Laptop GPU, CUDA 12.6,
 R 4.6.0, gcc 13.3.0. All times are wall-clock medians across 3

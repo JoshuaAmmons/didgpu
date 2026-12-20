@@ -8,13 +8,13 @@ title: "Welcome"
 heterogeneity-robust difference-in-differences estimator families,
 each with:
 
-- ⚡ a **CUDA backend** that drops checkpointed bootstrap times from hours to
-  minutes on a single GPU;
+- ⚡ an optional **CUDA backend** for the bootstrap of `didgpu_cs()` and for
+  matrix completion on very large panels;
 - 💾 **per-cell checkpointing to disk**, so a 12-hour cluster bootstrap that
   crashes at hour 11 resumes from cell 10,994 instead of starting over;
-- 🎯 **bit-for-bit numerical equivalence** with the reference R packages
-  (`DIDmultiplegtDYN`, `did`, `fect`, ...) verified by a continuous
-  randomized differential-test suite of tens of thousands of panels.
+- 🎯 results that **agree with the reference R packages**
+  (`DIDmultiplegtDYN`, `did`, `fect`, ...), checked on thousands of random
+  panels.
 
 You can use any of the estimators from a single, consistent interface, mix
 GPU and CPU backends per call, and resume any long-running fit after a
@@ -34,11 +34,10 @@ Each one has a chapter in this book.
 
 ## Why "GPU"?
 
-The CUDA backend isn't a gimmick — it is the difference between a
-bootstrap-CI workflow that's iterated overnight and one you can re-run
-in the time it takes to refill a coffee mug. On a single RTX-class card
-the typical speedup is **10×–100×** for the cluster bootstrap and
-**5×–30×** for the per-cell DID kernel, depending on panel size.
+Two jobs gain from one: the bootstrap of `didgpu_cs()`, and matrix completion
+on very large panels. For the rest the GPU makes little difference, and the
+gain over `DIDmultiplegtDYN` comes from using much less memory. The measured
+times are in [Chapter 8](chapters/08-gpu-and-performance.qmd).
 
 **You do not need a GPU to use didgpu.** All five estimators have pure-R
 and Rcpp fallbacks; the GPU backend is optional and detected at install
@@ -86,13 +85,9 @@ each estimator family.
 didgpu is actively maintained. Source and issue tracker:
 <https://github.com/JoshuaAmmons/didgpu>.
 
-The package's numerical correctness against the reference R packages is
-re-tested on every push via a large randomized differential testing
-suite. The current status badge:
-
-```
-✅ Last full sweep: ~17,000 informative comparisons, 0 failures
-✅ Main 1285-case battery (all backends, all flags): clean
-✅ Bit-for-bit equivalence with DIDmultiplegtDYN 2.3.x across the
-   weighted x flag matrix
-```
+In December 2026 every estimator with a reference package was compared with it
+on thousands of random panels, with random options, gaps and weights. Where
+both packages gave an answer the results agreed. The exceptions are known:
+`didgpu_twfe()` treats unknown leads and lags differently from `fixest` (see its
+help page), and `DIDmultiplegtDYN` 2.4.0 has an error in `by_path` that its
+version 2.4.1 corrects.

@@ -84,9 +84,8 @@ fit_boot <- didgpu(
 )
 ```
 
-For a panel this small the bootstrap is fast on CPU. For larger panels,
-this is where the GPU pays for itself — see
-[Chapter 8 — GPU & Performance](08-gpu-and-performance.qmd).
+To speed up a bootstrap of `didgpu()`, use several processes: `n_workers = 8`.
+See [Chapter 8 — GPU & Performance](08-gpu-and-performance.qmd).
 
 ## Plot the event study
 
@@ -127,6 +126,6 @@ machines.
 * **[Chapter 3 — Dynamic DID](03-dynamic-did.qmd)** — every option of
   `didgpu()` with worked examples.
 * **[Chapter 8 — GPU & Performance](08-gpu-and-performance.qmd)** —
-  how to make this 50× faster.
+  measured times, and where a GPU helps.
 * **[Chapter 10 — Reproducibility & checkpointing](10-reproducibility-checkpointing.qmd)** —
   how to make a 12-hour bootstrap survive a crash.
