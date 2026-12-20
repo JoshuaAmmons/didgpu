@@ -275,7 +275,7 @@
 # Compute ATT + per-event-time effects from a fitted MC model.
 #' @keywords internal
 #' @noRd
-.fect_mc_compute_att <- function(Y, M, fit, effects = NULL) {
+.fect_mc_compute_att <- function(Y, M, fit, event_time, effects = NULL) {
   n_units   <- nrow(Y)
   n_periods <- ncol(Y)
   Y_hat <- fit$Y_hat
@@ -284,41 +284,11 @@
   ate <- mean(residual[treated_mask], na.rm = TRUE)
   n_treated <- sum(treated_mask)
 
-  F_g <- apply(M, 1L, function(row) {
-    idx <- which(row == 1L)
-    if (length(idx) == 0L) NA_integer_ else min(idx)
-  })
-
-  ev_results <- NULL
-  if (!is.null(effects) && effects > 0L) {
-    eff <- numeric(effects)
-    n_eff <- integer(effects)
-    n_switchers <- integer(effects)
-    for (k in seq_len(effects)) {
-      cells <- treated_mask & FALSE
-      sw_k <- 0L
-      for (i in seq_len(n_units)) {
-        if (is.na(F_g[i])) next
-        t_idx <- F_g[i] + k - 1L
-        if (t_idx >= 1L && t_idx <= n_periods &&
-            treated_mask[i, t_idx]) {
-          cells[i, t_idx] <- TRUE
-          sw_k <- sw_k + 1L
-        }
-      }
-      n_eff[k] <- as.integer(sum(cells))
-      n_switchers[k] <- sw_k
-      eff[k] <- if (sum(cells) > 0L) mean(residual[cells], na.rm = TRUE)
-                else NA_real_
-    }
-    ev_results <- list(effects = eff,
-                       n_eff = n_eff,
-                       n_switchers = n_switchers)
-  }
+  ev_results <- .fect_event_effects(residual, treated_mask, event_time, effects)
 
   list(ate = ate, n_treated = n_treated,
        Y_hat = Y_hat, residual = residual,
-       per_event = ev_results, F_g = F_g)
+       per_event = ev_results)
 }
 
 
@@ -368,7 +338,8 @@
                         tol = args$tol %||% 1e-5,
                         max_iter = args$max_iter %||% 500L,
                         use_cuda_svd = use_cuda)
-  res <- .fect_mc_compute_att(mats$Y, mats$M, fit, effects = args$effects)
+  res <- .fect_mc_compute_att(mats$Y, mats$M, fit, mats$event_time,
+                           effects = args$effects)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   n_eff_effects <- if (is.null(res$per_event)) integer(0)

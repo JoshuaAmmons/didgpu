@@ -31,12 +31,13 @@
 
 #' Run placebo (pre-treatment) tests on a fitted fect model
 #'
-#' For each unit g with first-switch period F_g, "treat" the M
-#' pre-treatment periods immediately before F_g (i.e., periods
-#' F_g - 1, F_g - 2, ..., F_g - M) and refit the fect estimator on
-#' the remaining truly-pre-treatment cells. Effects at those placebo
-#' cells should be statistically indistinguishable from zero if the
-#' identifying assumption holds.
+#' Leaves the last `n_placebos` periods before treatment out of the fit,
+#' together with the treated ones, and predicts them from the rest, as
+#' `fect(placeboTest = TRUE)` does. The effects in those periods should be
+#' close to zero if the identifying assumption holds.
+#'
+#' Units with fewer than `min_T0` untreated periods besides the ones under test
+#' are left out, so units treated early do not take part.
 #'
 #' @param df A panel data.frame (the same one used to fit).
 #' @param outcome,group,time,treatment Column names.
@@ -50,8 +51,11 @@
 #'   SE estimation. Default `0L` = no bootstrap, SEs are NA.
 #' @param seed Integer. Bootstrap seed.
 #' @param backend Backend for the underlying fits.
+#' @param min_T0 Minimum number of untreated periods a unit needs outside
+#'   the placebo periods. The default is that of [didgpu_fect()]: 1 for
+#'   `"fe"`, 5 for `"ife"` and `"mc"`.
 #' @return A data.frame with one row per placebo horizon: `horizon`
-#'   (negative, -1 = period immediately before F_g), `estimate`,
+#'   (negative, -1 = the period just before treatment), `estimate`,
 #'   `se`, `p_value` (test of H0: estimate = 0), plus a `joint_p`
 #'   attribute giving the joint p-value across all placebos.
 #'
@@ -70,102 +74,70 @@ didgpu_fect_placebo <- function(
     r = 2L, lambda = NULL,
     tol = 1e-5, max_iter = 500L,
     bootstrap_reps = 0L, seed = 1L,
-    backend = "auto") {
+    backend = "auto", min_T0 = NULL) {
 
   method <- match.arg(method)
   n_placebos <- as.integer(n_placebos)
   stopifnot(n_placebos >= 1L)
 
-  mats <- .fect_build_matrices(df, outcome, group, time, treatment)
-  Y <- mats$Y; M <- mats$M
-  n_units   <- nrow(Y)
-  n_periods <- ncol(Y)
+  min_T0 <- .fect_min_T0(min_T0, method)
+  df <- .fect_drop_units(df, outcome, group, time, treatment, min_T0)$df
 
-  # Compute F_g per unit (first treated period) and the placebo cells.
-  F_g <- apply(M, 1L, function(row) {
-    idx <- which(row == 1L)
-    if (length(idx) == 0L) NA_integer_ else min(idx)
-  })
-
-  fit_one_placebo_panel <- function(seed_offset) {
-    # For each placebo horizon h in 1..n_placebos:
-    # Mark cell (i, F_g[i] - h) as "treated" in M_pl, leaving all
-    # subsequent cells out of the fit. Refit and pull the average
-    # effect at those placebo cells.
-    M_pl <- matrix(0L, n_units, n_periods)
-    # Mask out the "real" post-treatment cells so they don't pollute
-    # the placebo fit. We drop EVERYTHING from F_g onward.
-    drop_mask <- matrix(0L, n_units, n_periods)
-    for (i in seq_len(n_units)) {
-      if (is.na(F_g[i])) next
-      fg <- F_g[i]
-      drop_mask[i, seq_len(n_periods) >= fg] <- 1L
-      # Mark the placebo cells.
-      for (h in seq_len(n_placebos)) {
-        t_idx <- fg - h
-        if (t_idx >= 1L) M_pl[i, t_idx] <- 1L
-      }
+  # One placebo fit, as fect(placeboTest = TRUE): the last `n_placebos` periods
+  # before treatment leave the fit together with the treated ones, and their
+  # residuals are the placebo effects. A unit left with fewer than min_T0
+  # periods goes too; its level could only come from the periods under test.
+  placebo_fit <- function(data, point = FALSE) {
+    none <- list(estimate = rep(NA_real_, n_placebos),
+                 n_cells = integer(n_placebos))
+    mats <- .fect_build_matrices(data, outcome, group, time, treatment)
+    horizon <- mats$event_time - 1L               # -1: the last one before
+    held <- mats$M == 0L & !is.na(horizon) & horizon >= -n_placebos
+    left <- mats$M == 0L & !is.na(mats$Y) & !held
+    keep <- rowSums(left) >= min_T0
+    ever <- rowSums(mats$M) > 0L
+    if (!any(keep & ever)) {
+      if (point) stop("All treated units have been removed in the placebo ",
+                      "test. Use a smaller n_placebos.", call. = FALSE)
+      return(none)
     }
-    Y_pl <- Y
-    Y_pl[drop_mask == 1L] <- NA_real_
-
-    fit <- switch(method,
-      fe  = .fect_fe_fit(Y_pl, M_pl, tol = tol, max_iter = max_iter),
-      ife = .fect_ife_fit(Y_pl, M_pl, r = r, tol = tol, max_iter = max_iter),
-      mc  = .fect_mc_fit(Y_pl, M_pl, lambda = lambda,
-                          tol = tol, max_iter = max_iter)
-    )
-
-    # Predicted Y for placebo cells, then residual.
+    if (any(colSums(left[keep, , drop = FALSE]) == 0L)) {
+      if (point) stop("Some periods have no untreated observation left. Use a ",
+                      "smaller n_placebos.", call. = FALSE)
+      return(none)
+    }
+    Y <- mats$Y[keep, , drop = FALSE]
+    held <- held[keep, , drop = FALSE]
+    horizon <- horizon[keep, , drop = FALSE]
+    out <- 1L * (held | mats$M[keep, , drop = FALSE] == 1L)
+    two_way <- function(f) f$alpha + matrix(f$xi, nrow(Y), ncol(Y), byrow = TRUE)
     Y_hat <- switch(method,
-      fe  = fit$alpha + matrix(fit$xi, n_units, n_periods, byrow = TRUE),
-      ife = fit$alpha + matrix(fit$xi, n_units, n_periods, byrow = TRUE) +
-            fit$L %*% fit$F,
-      mc  = fit$Y_hat
-    )
-    residual <- Y_pl - Y_hat
-    # Per-horizon average residual at the placebo cells.
-    horizons <- -seq_len(n_placebos)
-    eff <- numeric(n_placebos)
-    n_cells <- integer(n_placebos)
+      fe  = two_way(.fect_fe_fit(Y, out, tol = tol, max_iter = max_iter)),
+      ife = {
+        f <- .fect_ife_fit(Y, out, r = r, tol = tol, max_iter = max_iter)
+        two_way(f) + f$L %*% f$F
+      },
+      mc  = .fect_mc_fit(Y, out, lambda = lambda, tol = tol,
+                         max_iter = max_iter)$Y_hat)
     for (h in seq_len(n_placebos)) {
-      cells_h <- matrix(FALSE, n_units, n_periods)
-      for (i in seq_len(n_units)) {
-        if (is.na(F_g[i])) next
-        t_idx <- F_g[i] - h
-        if (t_idx >= 1L && M_pl[i, t_idx] == 1L &&
-            !is.na(residual[i, t_idx])) {
-          cells_h[i, t_idx] <- TRUE
-        }
-      }
-      n_cells[h] <- sum(cells_h)
-      eff[h] <- if (n_cells[h] > 0L) mean(residual[cells_h], na.rm = TRUE)
-                else NA_real_
+      cells <- which(held & horizon == -h & !is.na(Y))
+      none$n_cells[h] <- length(cells)
+      if (length(cells)) none$estimate[h] <- mean((Y - Y_hat)[cells])
     }
-    list(horizons = horizons, estimate = eff, n_cells = n_cells)
+    none
   }
 
-  # Point estimate (no bootstrap).
-  point <- fit_one_placebo_panel(0L)
+  point <- placebo_fit(df, point = TRUE)
+  point$horizons <- -seq_len(n_placebos)
 
-  # Bootstrap SEs (cluster on group). Build per-iter args bundle for
-  # .cluster_resample compatibility.
+  # Bootstrap SEs (cluster on group).
   if (bootstrap_reps > 0L) {
-    args_for_resample <- list(group = group, time = time, cluster = NULL)
-    boot_mat <- matrix(NA_real_, nrow = bootstrap_reps,
-                        ncol = n_placebos)
-    for (b in seq_len(bootstrap_reps)) {
-      df_b <- .cluster_resample(df, args_for_resample, iter_seed = seed + b)
-      mats_b <- .fect_build_matrices(df_b, outcome, group, time, treatment)
-      Y <- mats_b$Y; M <- mats_b$M
-      n_units <- nrow(Y); n_periods <- ncol(Y)
-      F_g <- apply(M, 1L, function(row) {
-        idx <- which(row == 1L)
-        if (length(idx) == 0L) NA_integer_ else min(idx)
-      })
-      res_b <- fit_one_placebo_panel(seed + b)
-      boot_mat[b, ] <- res_b$estimate
-    }
+    boot_mat <- t(vapply(seq_len(bootstrap_reps), function(b) {
+      df_b <- .cluster_resample(df, list(group = group, time = time, cluster = NULL),
+                                iter_seed = seed + b)
+      placebo_fit(df_b)$estimate
+    }, numeric(n_placebos)))
+    if (n_placebos == 1L) boot_mat <- t(boot_mat)
     se <- apply(boot_mat, 2L, function(col) {
       if (sum(!is.na(col)) >= 2L) stats::sd(col, na.rm = TRUE) else NA_real_
     })
@@ -188,7 +160,7 @@ didgpu_fect_placebo <- function(
   # bootstrap covariance (if available) at the standard 5% level.
   joint_p <- NA_real_
   if (bootstrap_reps > 0L && all(!is.na(point$estimate))) {
-    V <- tryCatch(stats::cov(boot_mat[, , drop = FALSE]),
+    V <- tryCatch(stats::cov(boot_mat, use = "complete.obs"),
                   error = function(e) NULL)
     if (!is.null(V) && all(is.finite(diag(V)))) {
       inv_V <- tryCatch(solve(V), error = function(e) NULL)

@@ -203,6 +203,8 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
   # the shortcut is invalid -> fall back to refit.
   if (!identical(args$control_group %||% "never", "never")) return(NULL)
   att_gt <- fit$att_gt
+  # Nor without never-treated units, when the last cohort takes their place.
+  if (isTRUE(attr(att_gt, "last_as_never"))) return(NULL)
   if (is.null(att_gt) || !("g" %in% names(att_gt)) || nrow(att_gt) == 0L) {
     return(NULL)
   }
@@ -374,6 +376,9 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
                             effects = args$effects %||% 1L,
                             r = args$r %||% 2L,
                             lambda = args$lambda,
+                            min_T0 = args$min_T0,
+                            tol = args$tol %||% 1e-5,
+                            max_iter = args$max_iter %||% 500L,
                             bootstrap_reps = 0L,
                             backend = args$backend %||% "r",
                             verbose = FALSE),

@@ -155,8 +155,8 @@ test_that("didgpu_cs multiplier bootstrap runs and produces finite SEs", {
 })
 
 test_that("didgpu_cs notyet uses not-yet-treated units as controls", {
-  # On a panel WITHOUT any never-treated unit, "never" errors out but
-  # "notyet" should still work (uses not-yet-treated as controls).
+  # On a panel WITHOUT any never-treated unit, the last cohort is the
+  # comparison, with a warning if "never" was asked for, as in did.
   set.seed(1L)
   n_units <- 60L; n_periods <- 12L
   panel <- expand.grid(unit = 1:n_units, period = 1:n_periods)
@@ -169,11 +169,11 @@ test_that("didgpu_cs notyet uses not-yet-treated units as controls", {
              0.5 * panel$D + rnorm(nrow(panel), 0, 0.3)
   p <- panel[order(panel$unit, panel$period),
               c("unit", "period", "D", "Y")]
-  expect_error(
+  expect_warning(
     didgpu_cs(p, "Y", "unit", "period", "D",
                est_method = "OR", control_group = "never",
                bootstrap_reps = 0L, backend = "r", verbose = FALSE),
-    "never-treated"
+    "No never-treated group"
   )
   # notyet should succeed.
   fit_ny <- didgpu_cs(p, "Y", "unit", "period", "D",
@@ -183,7 +183,7 @@ test_that("didgpu_cs notyet uses not-yet-treated units as controls", {
   expect_s3_class(fit_ny, "didgpu_cs_result")
 })
 
-test_that("didgpu_cs needs at least one never-treated unit", {
+test_that("didgpu_cs needs somebody to compare with", {
   set.seed(1L)
   # Panel where every unit is treated by period 5 (no never-treated).
   panel <- expand.grid(unit = 1:30, period = 1:10)
@@ -193,9 +193,9 @@ test_that("didgpu_cs needs at least one never-treated unit", {
   p <- panel[order(panel$unit, panel$period),
               c("unit", "period", "D", "Y")]
   expect_error(
-    didgpu_cs(p, "Y", "unit", "period", "D",
+    suppressWarnings(didgpu_cs(p, "Y", "unit", "period", "D",
                est_method = "OR", bootstrap_reps = 0L,
-               backend = "r", verbose = FALSE),
-    "never-treated"
+               backend = "r", verbose = FALSE)),
+    "No treated cohorts"
   )
 })

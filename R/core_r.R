@@ -548,6 +548,24 @@
 }
 
 
+# Switchers whose own cell has weight 0, or a missing weight: the reference
+# leaves them out of every sum but counts them in its Switchers column.
+#' @keywords internal
+#' @noRd
+.zero_weight_switchers <- function(d, k, direction, diff_y, n_control,
+                                   placebo = FALSE) {
+  i <- which(d$N_gt_XX == 0 & d$time_XX == d$F_g_XX + k - 1L & k <= d$L_g_XX &
+               d$S_g_XX == direction & !is.na(diff_y) & n_control > 0)
+  if (length(i) && "still_switcher_XX" %in% names(d)) {
+    i <- i[d$still_switcher_XX[i] %in% 1L]
+  }
+  if (placebo && length(i) && "still_switcher_pl_XX" %in% names(d)) {
+    i <- i[d$still_switcher_pl_XX[i] %in% 1L]
+  }
+  length(i)
+}
+
+
 #' Compute the per-event-time U-statistic for a single switcher direction
 #'
 #' Implements the core formula in section 3 of reference_internals.md
@@ -681,7 +699,8 @@
   # Output-only reported switcher counts (separate from the estimate). The
   # reference reports an unweighted Switchers column AND a weighted
   # Switchers.w column; with no weights N_gt is 0/1 so they coincide.
-  N_sw_unw <- sum(d$dist_k_XX, na.rm = TRUE)              # -> Switchers
+  N_sw_unw <- sum(d$dist_k_XX, na.rm = TRUE) +            # -> Switchers
+    .zero_weight_switchers(d, k, direction, d$diff_y_k_XX, d$N_t_control)
   N_sw_w   <- sum(d$N_gt_XX * d$dist_k_XX, na.rm = TRUE)  # -> Switchers.w
 
   if (N_inc == 0) {
@@ -1176,7 +1195,9 @@
 
   N_inc <- sum(d$N_gt_XX * d$dist_k_pl_XX, na.rm = TRUE)
   # Output-only reported switcher counts (see .core_one_event_time).
-  N_sw_unw <- sum(d$dist_k_pl_XX, na.rm = TRUE)              # -> Switchers
+  N_sw_unw <- sum(d$dist_k_pl_XX, na.rm = TRUE) +            # -> Switchers
+    .zero_weight_switchers(d, k, direction, d$diff_y_pl_k_XX, d$N_t_control_pl,
+                           placebo = TRUE)
   N_sw_w   <- sum(d$N_gt_XX * d$dist_k_pl_XX, na.rm = TRUE)  # -> Switchers.w
   if (N_inc == 0) {
     return(list(att = NA_real_, N_inc = 0L,

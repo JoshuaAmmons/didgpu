@@ -73,3 +73,6 @@ skip_if_no_cuda <- function() {
     testthat::skip("CUDA support not compiled into this build")
   }
 }
+
+# The code behind didgpu_test_sharp_null() is still tested, but users cannot run it.
+options(didgpu.sharp_null_dev = TRUE)

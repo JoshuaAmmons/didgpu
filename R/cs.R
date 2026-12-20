@@ -69,7 +69,9 @@
 #' @param outcome,group,time,treatment Column names. `treatment` must be
 #'   binary (0/1).
 #' @param control_group Either `"never"` (never-treated; default) or
-#'   `"notyet"` (not-yet-treated).
+#'   `"notyet"` (not-yet-treated). Without never-treated units the last
+#'   treated cohort takes their place, and the periods from its treatment
+#'   on are left out, as in did.
 #' @param est_method One of `"OR"`, `"IPW"`, `"DR"`. Default `"OR"`.
 #' @param aggregation One of `"event"`, `"group"`, `"calendar"`,
 #'   `"overall"`. Default `"event"`. Use [didgpu_cs_aggregate()] to

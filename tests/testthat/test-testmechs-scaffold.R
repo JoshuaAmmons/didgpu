@@ -18,6 +18,13 @@ test_that("didgpu_test_sharp_null exists and runs for every method", {
   }
 })
 
+test_that("didgpu_test_sharp_null is withdrawn", {
+  old <- options(didgpu.sharp_null_dev = NULL)
+  on.exit(options(old))
+  expect_error(didgpu_test_sharp_null(data.frame(D = 0:1, M = 1:2, Y = 1:2),
+                                      "D", "M", "Y"), "withdrawn")
+})
+
 test_that("didgpu_test_sharp_null validates required args", {
   df <- data.frame(D = 0:1, M = 1:2, Y = c(1.0, 2.0))
   expect_error(

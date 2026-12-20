@@ -57,7 +57,65 @@
   Y[idx] <- as.numeric(d[[outcome]])
   M[idx] <- as.integer(d[[treatment]] > 0)
   M[is.na(M)] <- 0L
-  list(Y = Y, M = M, units = units, periods = periods)
+  known <- matrix(FALSE, n_units, n_periods)
+  known[idx] <- TRUE
+  # A period's effect is identified only by its untreated observations, so
+  # fect leaves out the periods without any ("There are not any observations
+  # under control").
+  no_control <- colSums(M == 0L & !is.na(Y)) == 0L
+  if (any(no_control)) {
+    Y <- Y[, !no_control, drop = FALSE]
+    M <- M[, !no_control, drop = FALSE]
+    known <- known[, !no_control, drop = FALSE]
+  }
+  list(Y = Y, M = M, event_time = .fect_event_time(M, known), units = units,
+       periods = periods[!no_control], periods_dropped = periods[no_control])
+}
+
+
+# fect's event time (its get_term()), for every cell: 1, 2, ... in the periods
+# of a treated spell, ..., -1, 0 in the untreated periods before one, NA in a
+# spell that was under way at the unit's first period and after the last one. A
+# period the unit is not seen in takes the status of the one before.
+#' @keywords internal
+#' @noRd
+.fect_event_time <- function(M, known) {
+  n_periods <- ncol(M)
+  E <- matrix(NA_integer_, nrow(M), n_periods)
+  if (!n_periods) return(E)
+  S <- M
+  S[!known] <- NA_integer_
+  for (t in seq_len(n_periods)[-1L]) {
+    gap <- is.na(S[, t])
+    S[gap, t] <- S[gap, t - 1L]
+    start <- which(S[, t] == 1L & S[, t - 1L] == 0L)
+    stay  <- which(S[, t] == 1L & S[, t - 1L] == 1L)
+    E[start, t] <- 1L
+    E[stay, t]  <- E[stay, t - 1L] + 1L
+  }
+  for (t in rev(seq_len(n_periods - 1L))) {
+    last <- which(S[, t] == 0L & S[, t + 1L] == 1L)
+    more <- which(S[, t] == 0L & S[, t + 1L] == 0L)
+    E[last, t] <- 0L
+    E[more, t] <- E[more, t + 1L] - 1L
+  }
+  E
+}
+
+
+# Mean residual of the treated cells at event times 1..effects.
+#' @keywords internal
+#' @noRd
+.fect_event_effects <- function(residual, treated_mask, event_time, effects) {
+  if (is.null(effects) || effects < 1L) return(NULL)
+  eff <- rep(NA_real_, effects)
+  n_eff <- integer(effects)
+  for (k in seq_len(effects)) {
+    cells <- which(treated_mask & event_time == k)
+    n_eff[k] <- length(cells)
+    if (length(cells)) eff[k] <- mean(residual[cells])
+  }
+  list(effects = eff, n_eff = n_eff, n_switchers = n_eff)
 }
 
 
@@ -120,8 +178,7 @@
 # Returns a list with overall ATT, per-event-time ATT, sample sizes.
 #' @keywords internal
 #' @noRd
-.fect_compute_att <- function(Y, M, fit, group, time, units, periods,
-                                effects = NULL) {
+.fect_compute_att <- function(Y, M, fit, event_time, effects = NULL) {
   alpha <- fit$alpha
   xi    <- fit$xi
   Y_hat <- alpha + matrix(xi, nrow(Y), ncol(Y), byrow = TRUE)
@@ -131,55 +188,13 @@
   ate <- mean(residual[treated_mask], na.rm = TRUE)
   n_treated <- sum(treated_mask)
 
-  # Per-event-time decomposition. For each treated cell, the event-time
-  # is (period - F_g) where F_g is the first treated period for that unit.
-  # F_g_i = min t such that M[i, t] = 1; NA if never treated.
-  F_g <- apply(M, 1L, function(row) {
-    idx <- which(row == 1L)
-    if (length(idx) == 0L) NA_integer_ else min(idx)
-  })
-
-  # Map (i, t) to event-time. For each treated cell, event_time = t - F_g_i.
-  ev_results <- NULL
-  if (!is.null(effects) && effects > 0L) {
-    eff <- numeric(effects)
-    n_eff <- integer(effects)
-    n_switchers <- integer(effects)
-    for (k in seq_len(effects)) {
-      # Cells at event-time k - 1 (i.e., k periods after F_g, zero-indexed).
-      # We use 1-indexed convention: k = 1 means the first post-treatment period,
-      # which is t = F_g.
-      cells <- treated_mask & FALSE
-      switchers_this_k <- 0L
-      for (i in seq_len(nrow(Y))) {
-        if (is.na(F_g[i])) next
-        t_idx <- F_g[i] + k - 1L
-        if (t_idx >= 1L && t_idx <= ncol(Y) &&
-            treated_mask[i, t_idx]) {
-          cells[i, t_idx] <- TRUE
-          switchers_this_k <- switchers_this_k + 1L
-        }
-      }
-      n <- sum(cells)
-      n_eff[k] <- as.integer(n)
-      n_switchers[k] <- switchers_this_k
-      if (n > 0L) {
-        eff[k] <- mean(residual[cells], na.rm = TRUE)
-      } else {
-        eff[k] <- NA_real_
-      }
-    }
-    ev_results <- list(effects = eff,
-                       n_eff = n_eff,
-                       n_switchers = n_switchers)
-  }
+  ev_results <- .fect_event_effects(residual, treated_mask, event_time, effects)
 
   list(ate = ate,
        n_treated = n_treated,
        Y_hat = Y_hat,
        residual = residual,
-       per_event = ev_results,
-       F_g = F_g)
+       per_event = ev_results)
 }
 
 
@@ -228,8 +243,7 @@
                   max_iter = args$max_iter %||% 500L)
   }
   res <- .fect_compute_att(mats$Y, mats$M, fit,
-                             args$group, args$time, mats$units, mats$periods,
-                             effects = args$effects)
+                           mats$event_time, effects = args$effects)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   n_eff_effects <- if (is.null(res$per_event)) integer(0)

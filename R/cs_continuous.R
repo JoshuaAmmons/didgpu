@@ -46,6 +46,15 @@
 #' change and ACRT(d) is the analytic spline derivative. Standard errors come
 #' from a unit-level multiplier bootstrap.
 #'
+#' @details
+#' Native reimplementation: the spline basis uses \pkg{splines2} (the same
+#' library \pkg{contdid} uses, so the basis matches bit-for-bit), but the DiD
+#' logic, dose-response and ATT/ACRT extraction are didgpu's own. Scope: a
+#' single treated cohort vs a never-treated comparison (the canonical
+#' continuous-DiD design), and only its first treated period is used. On two
+#' periods the point estimates are those of `contdid::cont_did`; with more
+#' periods after treatment, `contdid` averages over all of them.
+#'
 #' @param df A data.frame / data.table panel.
 #' @param yname,dname,gname,tname,idname Character column names: outcome,
 #'   continuous dose, cohort (0 = never-treated; positive = adoption period),
@@ -108,6 +117,11 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
          paste(cohorts, collapse = ", "), ".")
   g <- cohorts[1L]
   base_period <- g - 1L
+  if (any(d$T_XX > g)) {
+    warning("didgpu_cs_continuous uses only the first treated period (", g,
+            "); contdid averages over all periods after treatment.",
+            call. = FALSE)
+  }
 
   # Per-unit before/after change dY = Y(post=g) - Y(base=g-1); dose zeroed
   # for the comparison group (gname == 0), matching contdid's 2x2 subset.

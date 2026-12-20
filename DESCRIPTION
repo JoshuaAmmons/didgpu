@@ -51,6 +51,7 @@ Imports:
     utils,
     tools
 Suggests:
+    bacondecomp,
     broom,
     contdid,
     cowplot,

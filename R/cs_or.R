@@ -57,6 +57,25 @@
   # Rows with a missing outcome, treatment or covariate are dropped first.
   keep_cols <- c("Y_XX", "T_XX", "D_XX", if (has_cov) cov_cols)
   d <- d[stats::complete.cases(d[, keep_cols, with = FALSE])]
+  # A cohort first treated after the last observed period is never
+  # treated within the sample (did: asif_never_treated).
+  d[is.finite(F_g_XX) & F_g_XX > max(T_XX), F_g_XX := Inf]
+  # Without never-treated units nobody is left to compare with once the last
+  # cohort is treated: did drops those periods, and that cohort only serves as
+  # a comparison, "never" or "not yet" treated alike.
+  last_as_never <- nrow(d) > 0L && all(is.finite(d$F_g_XX))
+  if (last_as_never) {
+    latest <- max(d$F_g_XX)
+    if (args$control_group == "never" && !isTRUE(args$in_bootstrap)) {
+      warning("No never-treated group is available. The last treated cohort is ",
+              "used as 'never-treated' units, and the periods from its treatment ",
+              "on are left out (no available comparison groups), as in did.",
+              call. = FALSE)
+    }
+    d <- d[T_XX < latest]
+    if (nrow(d) == 0L) stop("No treated cohorts found.")
+    d[F_g_XX == latest, F_g_XX := Inf]
+  }
   T_min <- min(d$T_XX)
   # Units already treated in the first period have no pre-period: did
   # drops them from the data entirely, so they are neither cohorts nor
@@ -72,9 +91,6 @@
   tlist <- sort(unique(d$T_XX))
   nT <- length(tlist)
   T_min <- tlist[1L]; T_max <- tlist[nT]
-  # A cohort first treated after the last observed period is never
-  # treated within the sample (did: asif_never_treated).
-  d[is.finite(F_g_XX) & F_g_XX > T_max, F_g_XX := Inf]
   # Balanced? Every unit observed in every period.
   per_unit <- d[, list(n = .N), by = G_XX]
   balanced <- all(per_unit$n == nT)
@@ -244,6 +260,7 @@
                        n_treated = integer(), n_control = integer())
     attr(out, "IF_per_cell") <- list()
     attr(out, "F_g_per_unit") <- F_g_per_unit
+    attr(out, "last_as_never") <- last_as_never
     attr(out, "units")        <- units
     return(out)
   }
@@ -372,6 +389,7 @@
   rownames(out) <- NULL
   attr(out, "IF_per_cell") <- IF_list
   attr(out, "F_g_per_unit") <- F_g_per_unit
+  attr(out, "last_as_never") <- last_as_never
   attr(out, "units")        <- units
   attr(out, "panel_mode")   <- if (rc_mode) "repeated_cross_section" else "panel"
   out

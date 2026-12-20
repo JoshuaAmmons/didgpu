@@ -109,6 +109,12 @@ in advance.
 
 All three share the per-cell checkpoint + resume + parallel
 bootstrap infrastructure of \code{\link[=didgpu]{didgpu()}}.
+
+Periods in which no unit is untreated are left out with a warning, as in
+'fect': nothing identifies their period effect. If every unit is treated in
+the end, the last periods are like that. A row with a missing outcome is not
+an untreated period, but its treatment still counts for the timing. A missing
+treatment is an error.
 }
 \examples{
 p <- didgpu_simulate_panel(n_units = 40L, n_periods = 12L, seed = 17L)

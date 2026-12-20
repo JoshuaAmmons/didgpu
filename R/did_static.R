@@ -36,7 +36,9 @@
   data.table::setkey(d, G, T)
   d[, `:=`(D_lag = data.table::shift(D, 1L),
            Y_lag = data.table::shift(Y, 1L)), by = G]
-  dd <- d[!is.na(D_lag)]
+  # A row without an outcome or treatment is not a change, and neither is the
+  # next one; only periods with no row at all are bridged.
+  dd <- d[!is.na(D_lag) & !is.na(D) & !is.na(Y) & !is.na(Y_lag) & !is.na(W)]
   if (nrow(dd) == 0L) return(list(did = NA_real_, n_switchers = 0, per_period = NULL))
   dd[, dY := Y - Y_lag]
   dd[, trans := data.table::fcase(
@@ -129,8 +131,8 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
     D  = as.numeric(src[[treatment]]),
     W  = if (is.null(weight)) 1.0 else as.numeric(src[[weight]]),
     CL = src[[cluster_col]])
-  d <- d[!is.na(Y) & !is.na(D) & !is.na(G) & !is.na(T)]
-  if (!all(d$D %in% c(0, 1)))
+  d <- d[!is.na(G) & !is.na(T)]
+  if (!all(d$D %in% c(0, 1, NA)))
     stop("didgpu_did_static requires a binary 0/1 treatment.")
 
   pt <- .didm_point(data.table::copy(d))
@@ -140,7 +142,7 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
 
   se <- NA_real_; ci <- c(NA_real_, NA_real_)
   if (bootstrap_reps > 0L && !is.na(pt$did)) {
-    clusters <- unique(d$CL)
+    clusters <- unique(d$CL[!is.na(d$CL)])
     nc <- length(clusters)
     # Pre-split row indices by cluster ONCE. The naive approach filters
     # `d[CL == draw[i]]` for every drawn cluster on every replicate, which is
@@ -175,7 +177,7 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
     args = list(outcome = outcome, group = group, time = time,
                 treatment = treatment, weight = weight,
                 cluster = cluster_col, bootstrap_reps = bootstrap_reps,
-                ci_level = ci_level, n_obs = nrow(d))
+                ci_level = ci_level, n_obs = sum(!is.na(d$Y) & !is.na(d$D)))
   ), class = c("didgpu_did_static_result", "list"))
   if (verbose) print(out)
   invisible(out)

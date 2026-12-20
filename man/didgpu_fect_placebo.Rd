@@ -18,7 +18,8 @@ didgpu_fect_placebo(
   max_iter = 500L,
   bootstrap_reps = 0L,
   seed = 1L,
-  backend = "auto"
+  backend = "auto",
+  min_T0 = NULL
 )
 }
 \arguments{
@@ -41,20 +42,26 @@ SE estimation. Default \code{0L} = no bootstrap, SEs are NA.}
 \item{seed}{Integer. Bootstrap seed.}
 
 \item{backend}{Backend for the underlying fits.}
+
+\item{min_T0}{Minimum number of untreated periods a unit needs outside
+the placebo periods. The default is that of \code{\link[=didgpu_fect]{didgpu_fect()}}: 1 for
+\code{"fe"}, 5 for \code{"ife"} and \code{"mc"}.}
 }
 \value{
 A data.frame with one row per placebo horizon: \code{horizon}
-(negative, -1 = period immediately before F_g), \code{estimate},
+(negative, -1 = the period just before treatment), \code{estimate},
 \code{se}, \code{p_value} (test of H0: estimate = 0), plus a \code{joint_p}
 attribute giving the joint p-value across all placebos.
 }
 \description{
-For each unit g with first-switch period F_g, "treat" the M
-pre-treatment periods immediately before F_g (i.e., periods
-F_g - 1, F_g - 2, ..., F_g - M) and refit the fect estimator on
-the remaining truly-pre-treatment cells. Effects at those placebo
-cells should be statistically indistinguishable from zero if the
-identifying assumption holds.
+Leaves the last \code{n_placebos} periods before treatment out of the fit,
+together with the treated ones, and predicts them from the rest, as
+\code{fect(placeboTest = TRUE)} does. The effects in those periods should be
+close to zero if the identifying assumption holds.
+}
+\details{
+Units with fewer than \code{min_T0} untreated periods besides the ones under test
+are left out, so units treated early do not take part.
 }
 \examples{
 p <- didgpu_simulate_panel(n_units = 60L, n_periods = 12L,

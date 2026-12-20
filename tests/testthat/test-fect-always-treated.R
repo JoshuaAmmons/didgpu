@@ -68,7 +68,7 @@ test_that("dropping always-treated by hand changes nothing", {
 test_that("a panel of only always-treated units is an error, not a number", {
   p <- .always_treated_panel()
   p <- p[p$unit %in% 1:10, ]
-  expect_error(.fit(p, "fe"), "fewer than min_T0")
+  expect_error(.fit(p, "fe"), "Error values in variable")
 })
 
 test_that("fe matches the fect package once always-treated are dropped", {

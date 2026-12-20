@@ -53,8 +53,9 @@ Native reimplementation: the spline basis uses \pkg{splines2} (the same
 library \pkg{contdid} uses, so the basis matches bit-for-bit), but the DiD
 logic, dose-response and ATT/ACRT extraction are didgpu's own. Scope: a
 single treated cohort vs a never-treated comparison (the canonical
-continuous-DiD design). Point estimates match \code{contdid::cont_did}
-exactly.
+continuous-DiD design), and only its first treated period is used. On two
+periods the point estimates are those of \code{contdid::cont_did}; with more
+periods after treatment, \code{contdid} averages over all of them.
 }
 \references{
 Callaway, B., Goodman-Bacon, A. & Sant'Anna, P.H.C. (2024).

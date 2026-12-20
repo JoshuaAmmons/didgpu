@@ -10,6 +10,7 @@
 #                                     control while still untreated          (clean)
 #   - "Later vs Earlier Treated"    : later group treated, EARLIER group is
 #                                     an already-treated control            (forbidden)
+#   - "Later vs Always Treated"     : the control is treated in every period (forbidden)
 # The total weight on the "forbidden" already-treated comparisons is the
 # Goodman-Bacon diagnostic for how heavily TWFE leans on bad comparisons —
 # the bias channel under dynamic / heterogeneous treatment effects.
@@ -35,8 +36,9 @@
 #'
 #' Scope: a **balanced** panel with a **binary, absorbing** (staggered-
 #' adoption) treatment — the canonical Goodman-Bacon case. Always-treated
-#' units (treated in the first period, no pre-period) are dropped with a
-#' note, as in the reference implementation. For unbalanced panels,
+#' units (treated in the first period, no pre-period) only serve as controls,
+#' in the "Later vs Always Treated" comparisons, as in 'bacondecomp'. For
+#' unbalanced panels,
 #' treatment that switches off, or continuous treatment, use [didgpu()].
 #'
 #' @param df A data.frame / data.table panel.
@@ -47,7 +49,8 @@
 #'   data.frame: `type`, `treated`, `control` timing values, `estimate`,
 #'   `weight`), `summary` (per-type total weight and weighted-average 2x2
 #'   estimate), `forbidden_weight` (total weight on already-treated-control
-#'   comparisons), and `n_always_treated` (units dropped).
+#'   comparisons, always-treated ones included), and `n_always_treated`
+#'   (number of always-treated units).
 #' @seealso [didgpu_twfe()], [didgpu()], [didgpu_cs()].
 #' @examples
 #' \donttest{
@@ -102,16 +105,10 @@ didgpu_bacon <- function(df, outcome, group, time, treatment) {
   # First treated column index per unit; Inf = never treated.
   first_tr <- apply(Dmat, 1L, function(r) { w <- which(r == 1)[1L]
                                             if (is.na(w)) Inf else w })
-  always <- which(first_tr == 1L)            # treated from period 1: no pre-period
+  always <- which(first_tr == 1L)            # treated from period 1: only a control
   n_always <- length(always)
   if (n_always == nU_all)
     stop("every unit is always-treated; nothing to decompose.")
-  if (n_always > 0L) {
-    keep <- setdiff(seq_len(nU_all), always)
-    Ymat <- Ymat[keep, , drop = FALSE]
-    Dmat <- Dmat[keep, , drop = FALSE]
-    first_tr <- first_tr[keep]
-  }
   N <- nrow(Ymat)
 
   # --- Static TWFE coefficient on the decomposition sample (FWL) ---------
@@ -127,7 +124,7 @@ didgpu_bacon <- function(df, outcome, group, time, treatment) {
 
   # --- Timing groups -----------------------------------------------------
   fin <- is.finite(first_tr)
-  g_times <- sort(unique(first_tr[fin]))     # column indices of adoption
+  g_times <- sort(unique(first_tr[fin & first_tr > 1L]))  # adoption columns
   has_U <- any(!fin)
   units_of <- function(g) which(first_tr == g)
   n_of  <- function(g) length(units_of(g)) / N
@@ -162,6 +159,14 @@ didgpu_bacon <- function(df, outcome, group, time, treatment) {
       add("Treated vs Untreated", tval(k), NA, est, nk * n_U * Dk * (1 - Dk))
     }
 
+    # Treated vs Always-treated, an already-treated control -- FORBIDDEN.
+    if (n_always > 0L) {
+      est <- (cellY(uk, post_k) - cellY(uk, pre_k)) -
+             (cellY(always, post_k) - cellY(always, pre_k))
+      add("Later vs Always Treated", tval(k), tval(1L), est,
+          nk * (n_always / N) * Dk * (1 - Dk))
+    }
+
     # Pairs with a later-adopting group l (k earlier, l later).
     for (gj in seq_along(g_times)) {
       l <- g_times[gj]
@@ -184,6 +189,8 @@ didgpu_bacon <- function(df, outcome, group, time, treatment) {
     }
   }
 
+  if (length(comps) == 0L)
+    stop("all units are treated at the same time; there is nothing to compare.")
   comp <- do.call(rbind, comps)
   total_w <- sum(comp$w_num)
   comp$weight <- comp$w_num / total_w
@@ -202,7 +209,8 @@ didgpu_bacon <- function(df, outcome, group, time, treatment) {
   rownames(summ) <- NULL
 
   beta_check <- sum(comp$weight * comp$estimate)
-  forbidden_w <- sum(comp$weight[comp$type == "Later vs Earlier Treated"])
+  forbidden_w <- sum(comp$weight[comp$type %in% c("Later vs Earlier Treated",
+                                                 "Later vs Always Treated")])
 
   out <- list(
     beta_twfe        = beta_twfe,
@@ -230,7 +238,7 @@ print.didgpu_bacon <- function(x, ...) {
   cat(sprintf("  %d units, %d periods%s%s\n", x$n_units, x$n_periods,
               if (x$has_never_treated) ", with never-treated controls" else "",
               if (x$n_always_treated > 0L)
-                sprintf("; dropped %d always-treated unit(s)", x$n_always_treated)
+                sprintf("; %d always-treated unit(s)", x$n_always_treated)
               else ""))
   cat(sprintf("  TWFE DiD estimate: %.6f\n", x$beta_twfe))
   cat("\nDecomposition by comparison type (weight * estimate):\n")

@@ -36,9 +36,14 @@
 # ============================================================================
 
 
-#' Sharp test of full mediation
+#' Sharp test of full mediation (withdrawn)
 #'
-#' Tests whether a binary treatment `D` affects an outcome `Y` only
+#' **This function now always stops.** In simulations with a large direct
+#' effect it never rejected the null, with any of its three methods, so it
+#' could not tell full mediation from its absence. Use the authors'
+#' 'TestMechs' package instead.
+#'
+#' It was meant to test whether a binary treatment `D` affects an outcome `Y` only
 #' through a discrete mediator `M`. The null hypothesis is sharp full
 #' mediation: `Y(1, m) = Y(0, m)` for every level `m`. Implemented via
 #' three moment-inequality testing procedures.
@@ -63,25 +68,11 @@
 #' @param backend One of `"auto"`, `"r"`, `"cuda"`. `"auto"` picks
 #'   `"cuda"` when available.
 #'
-#' @return A list with `reject` (logical), `test_stat` (numeric),
-#'   `cv` (critical value), `pval` (numeric), `method` (character).
+#' @return Nothing: it stops with an error.
 #'
 #' @references
 #' Kwon, S. and Roth, J. (2026). "Testing Mechanisms." *Review of
 #' Economic Studies*, forthcoming.
-#'
-#' @examples
-#' \donttest{
-#' if (requireNamespace("quadprog", quietly = TRUE)) {
-#'   set.seed(1)
-#'   df <- data.frame(D = sample(0:1, 500, TRUE),
-#'                    M = sample(1:2, 500, TRUE),
-#'                    Y = rnorm(500))
-#'   res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
-#'                                 B = 50L, seed = 1L)
-#'   res$pval
-#' }
-#' }
 #' @export
 didgpu_test_sharp_null <- function(
     df, d, m, y,
@@ -94,6 +85,12 @@ didgpu_test_sharp_null <- function(
     seed        = 1L,
     backend     = "auto") {
 
+  if (!isTRUE(getOption("didgpu.sharp_null_dev"))) {
+    stop("didgpu_test_sharp_null() is withdrawn: in simulations with a large ",
+         "direct effect it never rejected the null, so its answers mean ",
+         "nothing. Please use the authors' 'TestMechs' package, and do not ",
+         "rely on results from earlier versions of didgpu.", call. = FALSE)
+  }
   method <- match.arg(method)
   stopifnot(is.data.frame(df) || data.table::is.data.table(df))
   for (nm in c("d", "m", "y")) {

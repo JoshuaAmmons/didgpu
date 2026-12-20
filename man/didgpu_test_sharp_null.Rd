@@ -2,7 +2,7 @@
 % Please edit documentation in R/testmechs.R
 \name{didgpu_test_sharp_null}
 \alias{didgpu_test_sharp_null}
-\title{Sharp test of full mediation}
+\title{Sharp test of full mediation (withdrawn)}
 \usage{
 didgpu_test_sharp_null(
   df,
@@ -52,27 +52,18 @@ partial densities.}
 \code{"cuda"} when available.}
 }
 \value{
-A list with \code{reject} (logical), \code{test_stat} (numeric),
-\code{cv} (critical value), \code{pval} (numeric), \code{method} (character).
+Nothing: it stops with an error.
 }
 \description{
-Tests whether a binary treatment \code{D} affects an outcome \code{Y} only
+\strong{This function now always stops.} In simulations with a large direct
+effect it never rejected the null, with any of its three methods, so it
+could not tell full mediation from its absence. Use the authors'
+'TestMechs' package instead.
+
+It was meant to test whether a binary treatment \code{D} affects an outcome \code{Y} only
 through a discrete mediator \code{M}. The null hypothesis is sharp full
 mediation: \code{Y(1, m) = Y(0, m)} for every level \code{m}. Implemented via
 three moment-inequality testing procedures.
-}
-\examples{
-\donttest{
-if (requireNamespace("quadprog", quietly = TRUE)) {
-  set.seed(1)
-  df <- data.frame(D = sample(0:1, 500, TRUE),
-                   M = sample(1:2, 500, TRUE),
-                   Y = rnorm(500))
-  res <- didgpu_test_sharp_null(df, "D", "M", "Y", method = "CS",
-                                B = 50L, seed = 1L)
-  res$pval
-}
-}
 }
 \references{
 Kwon, S. and Roth, J. (2026). "Testing Mechanisms." \emph{Review of

@@ -1,5 +1,67 @@
 # didgpu 0.2.2
 
+## Wrong results from `didgpu_fect()` without never-treated units
+
+- **A period in which no unit is untreated got a period effect of zero**
+  instead of being left out, as 'fect' does. If every unit is treated in the
+  end, the last periods are like that, and the ATT was far off: 2.3 for a true
+  effect of 1 in a simulated panel. It now agrees with 'fect', with a warning
+  that names the periods.
+- **`didgpu_fect_placebo()`** kept units with no untreated period outside the
+  ones under test, and their whole level became a placebo effect: about 4 where
+  the truth was 0. Such units are now left out, and the numbers are those of
+  `fect(placeboTest = TRUE)`. It has a `min_T0` argument.
+- **Rows with a missing outcome** counted as untreated periods for `min_T0`, so
+  other units were kept than in 'fect'.
+- With a treatment that switches on and off, `Effect_k` now covers every treated
+  spell, as in 'fect', not only the first.
+- A missing treatment was taken as untreated. A treatment that is missing or not
+  0/1 is now an error, and so is a panel with no treated unit left.
+- `didgpu_loo()` refits with the `min_T0`, `tol` and `max_iter` of the fit.
+
+Please rerun `didgpu_fect()` if every unit is treated in the end or outcomes are
+missing, and any `didgpu_fect_placebo()`.
+
+## `didgpu_test_sharp_null()` is withdrawn
+
+- It never rejected full mediation, not even with a large direct effect, and
+  ignored `cluster` and `reg_formula`. It now stops with an error. Please do not
+  rely on its earlier results; the authors' package is 'TestMechs'.
+
+## `didgpu_bacon()` with always-treated units
+
+- It dropped units treated from the first period on, so that the reported TWFE
+  estimate was that of a smaller sample and the weight on already-treated
+  controls was too low. They are now the controls of the "Later vs Always
+  Treated" comparisons, as in 'bacondecomp', and count in `forbidden_weight`.
+
+## `didgpu_cs()` without never-treated units
+
+- The last treated cohort now only serves as a comparison group, and the periods
+  from its treatment on are left out, as in 'did'. Before, `control_group =
+  "never"` stopped, and `"notyet"` gave that cohort pre-treatment effects of its
+  own, which changed the averages before treatment. With missing rows, others
+  could change too, because other units were dropped to balance the panel.
+- `didgpu_cs_continuous()` warns that it uses only the first treated period if
+  there are more; 'contdid' averages over all of them.
+
+## Switcher counts in `didgpu()`
+
+- The `Switchers` column left out switchers whose weight is 0 or missing;
+  'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
+
+## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
+
+- `didgpu_twfe()` ignored the treatment in rows without an outcome, so that leads
+  and lags pointing to them became 0. Rows without a cluster are now left out, as
+  in 'fixest'.
+- `didgpu_did_static()` compared the periods on both sides of a missing outcome.
+  Like 'DIDmultiplegt', it now does that only when the row itself is absent. Rows
+  with a missing weight are left out; they used to stop it.
+- `didgpu_did_continuous()` took the change of a unit without its first or last
+  period over the shorter time, which mixed up the common trend. Such units are
+  now left out, with a message.
+
 ## `didgpu_fect()` checkpoints and workers
 
 - Resuming from a `checkpoint_dir` did not check what was in it, so a folder

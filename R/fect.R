@@ -64,6 +64,13 @@
 #' All three share the per-cell checkpoint + resume + parallel
 #' bootstrap infrastructure of [didgpu()].
 #'
+#' @details
+#' Periods in which no unit is untreated are left out with a warning, as in
+#' 'fect': nothing identifies their period effect. If every unit is treated in
+#' the end, the last periods are like that. A row with a missing outcome is not
+#' an untreated period, but its treatment still counts for the timing. A missing
+#' treatment is an error.
+#'
 #' @inheritParams didgpu
 #' @param method One of `"fe"`, `"ife"`, `"mc"`. Default `"fe"`.
 #' @param min_T0 Integer. Minimum number of UNTREATED periods a unit
@@ -193,37 +200,24 @@ didgpu_fect <- function(
   # This subsumes the always-treated case: those units have zero
   # untreated periods and fail any min_T0 >= 1. Retaining them put their
   # whole LEVEL into the residual (a known-zero DGP reported +1.63).
-  if (is.null(min_T0)) {
-    min_T0 <- if (identical(method, "fe")) 1L else 5L
-  }
-  min_T0 <- as.integer(min_T0)
-  if (is.na(min_T0) || min_T0 < 1L) {
-    stop("`min_T0` must be a positive integer.", call. = FALSE)
-  }
-  .grp_vec <- as.character(df[[group]])
-  .trt_vec <- df[[treatment]]
-  .n_untreated <- tapply(.trt_vec, .grp_vec,
-                         function(x) sum(x == 0 & !is.na(x)))
-  .drop <- names(.n_untreated)[.n_untreated < min_T0]
-  n_units_dropped  <- length(.drop)
-  n_always_treated <- sum(.n_untreated < 1L)
-  if (n_units_dropped > 0L) {
-    if (n_units_dropped == length(.n_untreated)) {
-      stop(sprintf(paste0("every unit has fewer than min_T0 = %d untreated ",
-                          "periods, so no counterfactual is identified."),
-                   min_T0), call. = FALSE)
+  min_T0 <- .fect_min_T0(min_T0, method)
+  .kept <- .fect_drop_units(df, outcome, group, time, treatment, min_T0)
+  df <- .kept$df
+  n_units_dropped  <- .kept$n_dropped
+  n_always_treated <- .kept$n_always_treated
+
+  args$min_T0 <- min_T0
+  .mats <- .fect_build_matrices(df, outcome, group, time, treatment)
+  periods_dropped <- .mats$periods_dropped
+  if (length(periods_dropped)) {
+    if (!any(.mats$M == 1L & !is.na(.mats$Y))) {
+      stop("No treated observation is left: no unit is untreated in any period ",
+           "with treated units, so the effect is not identified.", call. = FALSE)
     }
-    df <- df[!.grp_vec %in% .drop, , drop = FALSE]
-    warning(sprintf(
-      paste0("didgpu_fect: dropped %d unit(s) with fewer than min_T0 = %d ",
-             "untreated period(s)%s. Their counterfactuals are not ",
-             "identified from their own history; retaining them biases the ",
-             "ATT. This matches fect's min.T0 rule (1 for \"fe\", 5 for ",
-             "\"ife\"/\"mc\")."),
-      n_units_dropped, min_T0,
-      if (n_always_treated > 0L)
-        sprintf(", of which %d are always-treated", n_always_treated) else ""),
-      call. = FALSE)
+    warning("didgpu_fect: left out the period(s) without an untreated ",
+            "observation: ", paste(periods_dropped, collapse = ", "), ". The ",
+            "effects there are not identified. This matches fect.",
+            call. = FALSE)
   }
 
   ph <- .panel_hash(df, outcome, group, time, treatment)
@@ -339,6 +333,7 @@ didgpu_fect <- function(
   result$n_always_treated_dropped <- n_always_treated
   result$n_units_dropped <- n_units_dropped
   result$min_T0 <- min_T0
+  result$periods_dropped <- periods_dropped
   result$diagnostics <- diag0
   if (!is.null(diag0) && identical(diag0$converged, FALSE)) {
     warning(sprintf(
@@ -356,8 +351,9 @@ didgpu_fect <- function(
 
 # What a checkpoint must share with the call that resumes it. The revision goes
 # up when a cell's contents change meaning:
-#   2  ife is the least-squares fit (0.2.2); cells without a revision are older
-.fect_cell_rev <- 2L
+#   2  ife is the least-squares fit; cells without a revision are older
+#   3  periods without an untreated observation are left out, event time per spell
+.fect_cell_rev <- 3L
 #' @keywords internal
 #' @noRd
 .fect_check_meta <- function(meta, panel_hash, args) {
@@ -373,7 +369,7 @@ didgpu_fect <- function(
                      if (is.numeric(b)) as.numeric(b) else as.character(b)))
   }
   for (k in c("outcome", "group", "time", "treatment", "method", "effects", "r",
-              "lambda", "tol", "max_iter", "seed")) {
+              "lambda", "min_T0", "tol", "max_iter", "seed")) {
     if (!same(meta[[k]], args[[k]])) {
       stop("This checkpoint was written with a different `", k, "`.", again,
            call. = FALSE)
@@ -401,4 +397,79 @@ didgpu_fect <- function(
   stop(sprintf(
     "didgpu_fect(method = '%s') is not yet implemented.", method),
     call. = FALSE)
+}
+
+
+# fect's checks on its input (fect.default): the treatment is 0/1, with both
+# values present; it, the unit and the period are never missing; and units or
+# periods without a single outcome leave the sample. A row without an outcome
+# otherwise stays, because its treatment still dates the unit's first treated
+# period.
+#' @keywords internal
+#' @noRd
+.fect_check_input <- function(df, outcome, group, time, treatment) {
+  for (v in c(treatment, group, time)) {
+    if (anyNA(df[[v]])) {
+      stop("Missing values in variable \"", v, "\". Remove those rows first.",
+           call. = FALSE)
+    }
+  }
+  if (!setequal(unique(as.numeric(df[[treatment]])), c(0, 1))) {
+    stop("Error values in variable \"", treatment, "\": the treatment must be ",
+         "0 or 1, with both present.", call. = FALSE)
+  }
+  seen <- !is.na(df[[outcome]])
+  keep <- df[[group]] %in% df[[group]][seen] & df[[time]] %in% df[[time]][seen]
+  if (all(keep)) df else df[keep, , drop = FALSE]
+}
+
+
+# Drop the units with fewer than `min_T0` untreated periods (see didgpu_fect()).
+#' @keywords internal
+#' @noRd
+.fect_drop_units <- function(df, outcome, group, time, treatment, min_T0) {
+  df <- .fect_check_input(df, outcome, group, time, treatment)
+  .grp_vec <- as.character(df[[group]])
+  .trt_vec <- df[[treatment]]
+  # Only periods with an outcome count: the others say nothing about the unit.
+  .n_untreated <- tapply(.trt_vec == 0 & !is.na(df[[outcome]]), .grp_vec, sum)
+  .drop <- names(.n_untreated)[.n_untreated < min_T0]
+  n_units_dropped  <- length(.drop)
+  n_always_treated <- sum(.n_untreated < 1L)
+  if (n_units_dropped > 0L) {
+    if (n_units_dropped == length(.n_untreated)) {
+      stop(sprintf(paste0("every unit has fewer than min_T0 = %d untreated ",
+                          "periods, so no counterfactual is identified."),
+                   min_T0), call. = FALSE)
+    }
+    if (all(.grp_vec[.trt_vec != 0] %in% .drop)) {
+      stop(sprintf(paste0("All treated units have been removed: each has fewer ",
+                          "than min_T0 = %d untreated periods. Please specify ",
+                          "a smaller min_T0."), min_T0), call. = FALSE)
+    }
+    df <- df[!.grp_vec %in% .drop, , drop = FALSE]
+    warning(sprintf(
+      paste0("didgpu_fect: dropped %d unit(s) with fewer than min_T0 = %d ",
+             "untreated period(s)%s. Their counterfactuals are not ",
+             "identified from their own history; retaining them biases the ",
+             "ATT. This matches fect's min.T0 rule (1 for \"fe\", 5 for ",
+             "\"ife\"/\"mc\")."),
+      n_units_dropped, min_T0,
+      if (n_always_treated > 0L)
+        sprintf(", of which %d are always-treated", n_always_treated) else ""),
+      call. = FALSE)
+  }
+  list(df = df, n_dropped = n_units_dropped, n_always_treated = n_always_treated)
+}
+
+
+#' @keywords internal
+#' @noRd
+.fect_min_T0 <- function(min_T0, method) {
+  if (is.null(min_T0)) min_T0 <- if (identical(method, "fe")) 1L else 5L
+  min_T0 <- as.integer(min_T0)
+  if (length(min_T0) != 1L || is.na(min_T0) || min_T0 < 1L) {
+    stop("`min_T0` must be a positive integer.", call. = FALSE)
+  }
+  min_T0
 }

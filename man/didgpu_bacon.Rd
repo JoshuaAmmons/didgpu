@@ -18,8 +18,8 @@ TWFE DiD coefficient on the decomposition sample), \code{comparisons} (a
 data.frame: \code{type}, \code{treated}, \code{control} timing values,
 \code{estimate}, \code{weight}), \code{summary} (per-type total weight and
 weighted-average 2x2 estimate), \code{forbidden_weight} (total weight on
-already-treated-control comparisons), and \code{n_always_treated} (units
-dropped).
+already-treated-control comparisons, always-treated ones included), and
+\code{n_always_treated} (number of always-treated units).
 }
 \description{
 Decomposes the static two-way fixed-effects DiD coefficient into the
@@ -34,8 +34,9 @@ TWFE bias under heterogeneous, dynamic treatment effects. Pair it with
 \details{
 Scope: a \strong{balanced} panel with a \strong{binary, absorbing}
 (staggered-adoption) treatment -- the canonical Goodman-Bacon case.
-Always-treated units (treated in the first period, no pre-period) are
-dropped with a note, as in the reference implementation. For unbalanced
+Always-treated units (treated in the first period, no pre-period) only
+serve as controls, in the "Later vs Always Treated" comparisons, as in
+'bacondecomp'. For unbalanced
 panels, treatment that switches off, or continuous treatment, use
 \code{\link[=didgpu]{didgpu()}}.
 }

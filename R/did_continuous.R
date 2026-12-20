@@ -33,8 +33,8 @@
 # ============================================================================
 
 
-# Per-unit first differences dY, dD (uses the earliest and latest observed
-# period per unit).
+# Per-unit first differences dY, dD (between the first and the last
+# period).
 #' @keywords internal
 #' @noRd
 .didc_first_diff <- function(d) {
@@ -129,6 +129,14 @@ didgpu_did_continuous <- function(df, outcome, treatment, id, time,
   d <- data.table::data.table(id_XX = df[[id]], T_XX = df[[time]],
                               Y_XX = df[[outcome]], D_XX = df[[treatment]])
   d <- d[!is.na(Y_XX) & !is.na(D_XX) & !is.na(T_XX)]
+  # One span for everybody: over a shorter one the common trend is another.
+  span <- range(d$T_XX)
+  whole <- d[, list(ok = all(span %in% T_XX)), by = "id_XX"]
+  if (any(!whole$ok)) {
+    message(sprintf(paste0("[didgpu] left out %d unit(s) not observed in both the ",
+                           "first and the last period."), sum(!whole$ok)))
+    d <- d[id_XX %in% whole$id_XX[whole$ok]]
+  }
   fd <- .didc_first_diff(d)
   fd <- fd[is.finite(dD) & is.finite(dY)]
   if (nrow(fd) < degree + 2L) stop("too few units with first differences.")

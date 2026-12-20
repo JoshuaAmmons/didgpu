@@ -7,12 +7,11 @@
 <!-- badges: end -->
 
 A GPU-capable, checkpointed hub for causal inference on panel and cross-sectional data.
-Currently includes **five estimator families plus a sensitivity layer**:
+Currently includes **several estimator families plus a sensitivity layer**:
 
 - **DIDmultiplegtDYN-style** dynamic difference-in-differences (de Chaisemartin & D'Haultfoeuille 2024) — `didgpu()`. Bit-for-bit numerical equivalence with the reference [DIDmultiplegtDYN](https://cran.r-project.org/package=DIDmultiplegtDYN) package across every commonly-used option.
 - **Callaway & Sant'Anna (2021)** staggered DiD with group-time ATT(g, t) — `didgpu_cs()`. All three inner estimators (OR / IPW / DR-doubly-robust), both control groups (never- / not-yet-treated), covariate adjustment, pre-treatment placebos with joint test, four aggregations (event-study / group / calendar / overall), cluster or multiplier wild bootstrap. Cross-validated against the reference [did](https://cran.r-project.org/package=did) package.
 - **fect** counterfactual-prediction estimators (Liu, Wang & Xu 2024) — `didgpu_fect()` with `method = "fe"` (two-way FE), `"ife"` (interactive fixed effects, Bai 2009), and `"mc"` (matrix completion, Athey et al. 2021). Placebo + equivalence tests + CV-based lambda for MC.
-- **TestMechs** (Kwon & Roth 2026) sharp mediation testing — `didgpu_test_sharp_null()`. All three test methods (CS / ARP / FSST), binary AND multi-level mediators (K >= 2).
 - **HonestDiD** (Rambachan & Roth 2023) sensitivity analysis — `didgpu_honest_did()`. Bounds post-treatment effects under user-specified restrictions on pre-trend violations; reports the "breakdown" parameter at which the conclusion flips. Both `"M"` (smoothness) and `"RM"` (relative magnitudes) methods. Wraps the reference [HonestDiD](https://cran.r-project.org/package=HonestDiD) package.
 
 Plus the **naive TWFE baseline** every applied paper reports for comparison — `didgpu_twfe()`, a two-way fixed-effects dynamic event study (distributed-lag form) with cluster-robust SEs. Its `Effect_k` / `Placebo_j` output mirrors `didgpu()` so the bias-prone TWFE estimate sits right next to the robust one. (Point estimates are bit-exact to `lm()`/`fixest`; intended as a baseline — TWFE is biased under heterogeneous effects.) And `didgpu_bacon()` — the **Goodman-Bacon (2021) decomposition** — shows *why*: it splits that TWFE estimate into its 2×2 timing-group comparisons and reports the weight resting on "forbidden" already-treated controls (the bias channel).

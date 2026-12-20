@@ -32,7 +32,9 @@ didgpu_cs(
 binary (0/1).}
 
 \item{control_group}{Either \code{"never"} (never-treated; default) or
-\code{"notyet"} (not-yet-treated).}
+\code{"notyet"} (not-yet-treated). Without never-treated units the last
+treated cohort takes their place, and the periods from its treatment
+on are left out, as in did.}
 
 \item{est_method}{One of \code{"OR"}, \code{"IPW"}, \code{"DR"}. Default \code{"OR"}.}
 

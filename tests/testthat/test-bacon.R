@@ -43,13 +43,26 @@ test_that("decomposition has the three comparison types and a sane forbidden wei
   expect_equal(sum(bd$summary$weight), 1, tolerance = 1e-10)
 })
 
-test_that("always-treated units are dropped and the identity still holds", {
+test_that("always-treated units are controls, as in bacondecomp", {
   p <- make_stag()
   # Force units 1..5 to be always-treated (D == 1 in every period).
   p$D[p$unit %in% 1:5] <- 1L
   bd <- didgpu_bacon(p, "Y", "unit", "period", "D")
   expect_equal(bd$n_always_treated, 5L)
   expect_equal(bd$beta_check, bd$beta_twfe, tolerance = 1e-9)
+  full <- lm(Y ~ D + factor(unit) + factor(period), p)
+  expect_equal(bd$beta_twfe, unname(coef(full)["D"]), tolerance = 1e-8)
+  expect_true("Later vs Always Treated" %in% bd$summary$type)
+  skip_if_not_installed("bacondecomp")
+  invisible(capture.output(r <- bacondecomp::bacon(
+    Y ~ D, data = p, id_var = "unit", time_var = "period")))
+  key <- function(a, b) paste(a, ifelse(is.na(b) | b == 99999, "never", b))
+  i <- match(key(r$treated, r$untreated),
+             key(bd$comparisons$treated, bd$comparisons$control))
+  expect_equal(nrow(bd$comparisons), nrow(r))
+  expect_equal(bd$comparisons$estimate[i], r$estimate, tolerance = 1e-8)
+  expect_equal(bd$comparisons$weight[i], r$weight, tolerance = 1e-8)
+  expect_equal(bd$comparisons$type[i], r$type)
 })
 
 test_that("no never-treated group: only timing-pair comparisons", {

@@ -97,10 +97,13 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
     T_XX  = src_df[[time]],
     D_XX  = src_df[[treatment]],
     CL_XX = src_df[[cluster_col]])
-  d <- d[!is.na(Y_XX) & !is.na(D_XX)]
+  d <- d[!is.na(G_XX) & !is.na(T_XX)]
   data.table::setkey(d, G_XX, T_XX)
 
   # --- Build the lead/lag treatment regressors by TIME VALUE (gap-safe). ---
+  # A treatment is known even where the outcome is missing, so the rows without
+  # an outcome leave only afterwards.
+  known <- d[!is.na(D_XX), list(G_XX, T_XX, D_XX)]
   # Effect_k regressor = D_{i, t-(k-1)};  Placebo_j regressor = D_{i, t+j}.
   reg_names <- character(0)
   for (k in seq_len(effects)) {
@@ -108,18 +111,20 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
     nm <- paste0("Effect_", k)
     # src maps (group, original_t + lagamt) -> D at original_t, so a
     # join on (group, t) attaches D_{i, t - lagamt} to each row.
-    src <- d[, list(G_XX, T_XX = T_XX + lagamt, vv = D_XX)]
+    src <- known[, list(G_XX, T_XX = T_XX + lagamt, vv = D_XX)]
     d[src, (nm) := i.vv, on = c("G_XX", "T_XX")]
     d[is.na(get(nm)), (nm) := 0]
     reg_names <- c(reg_names, nm)
   }
   for (j in seq_len(placebo)) {
     nm <- paste0("Placebo_", j)
-    src <- d[, list(G_XX, T_XX = T_XX - j, vv = D_XX)]
+    src <- known[, list(G_XX, T_XX = T_XX - j, vv = D_XX)]
     d[src, (nm) := i.vv, on = c("G_XX", "T_XX")]
     d[is.na(get(nm)), (nm) := 0]
     reg_names <- c(reg_names, nm)
   }
+
+  d <- d[!is.na(Y_XX) & !is.na(D_XX) & !is.na(CL_XX)]
 
   # --- Two-way FE absorption via iterative demeaning (Gaure 2013). ---
   cols <- c("Y_XX", reg_names)
