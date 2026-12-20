@@ -62,8 +62,9 @@ missing, and any `didgpu_fect_placebo()`.
 - With `trends_lin` and treatments that go both up and down, placebos could
   include a direction that 'DIDmultiplegtDYN' leaves out, and `N` counted a
   comparison twice if it served both directions.
-- With `trends_lin` and `controls`, a unit without any usable row had a small
-  share in the standard errors.
+- With `trends_lin`, a unit without any usable row had a small share in the
+  standard errors if there were `controls`, and stopped the command if there was
+  a `cluster`.
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
 

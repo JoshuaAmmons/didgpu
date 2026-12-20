@@ -255,4 +255,18 @@ test_that("didgpu: trends_lin with switches up and down matches the reference", 
   e$Y <- rnorm(nrow(e))
   e <- e[!(e$id == 63 & e$t == 2), ]
   both(rbind(d, e[, names(d)]), effects = 1, controls = "x")
+  # Unit 64 is seen in period 1 only, which trends_lin drops.
+  f <- rbind(d, data.frame(t = 1, id = 64, D = 1, x = 0, Y = 1))
+  f$cl <- f$id %/% 3
+  both(f, effects = 1, cluster = "cl")
+})
+
+test_that("didgpu: a unit seen only in period 1 does not stop clustered errors", {
+  # trends_lin drops period 1, and with it the only row of unit 61.
+  d <- .mn_panel(9, c(0, 4:6))
+  d <- rbind(d, data.frame(t = 1, id = 61, D = 0, Y = 1))
+  d$cl <- d$id %/% 3
+  r <- didgpu(d, "Y", "id", "t", "D", effects = 1, cluster = "cl",
+              trends_lin = TRUE, graph_off = TRUE, backend = "r", verbose = FALSE)
+  expect_true(is.finite(r$results$Effects[1, "SE"]))
 })

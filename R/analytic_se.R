@@ -215,7 +215,8 @@
 #' @noRd
 .se_collapse_u <- function(u, cluster_of_group = NULL) {
   if (is.null(cluster_of_group)) return(u)
-  as.numeric(rowsum(u, cluster_of_group, reorder = FALSE))
+  known <- !is.na(cluster_of_group)   # a group without a row has no cluster, and u = 0
+  as.numeric(rowsum(u[known], cluster_of_group[known], reorder = FALSE))
 }
 
 
@@ -362,6 +363,5 @@
 # a late entrant, or a `reset` sub-group -- would otherwise get NA and
 # drop out of the clustered variance.
 .first_cluster <- function(x) {
-  x <- x[!is.na(x)]
-  if (length(x)) x[1L] else NA
+  x[!is.na(x)][1L]   # NA of x's own type if there is none
 }
