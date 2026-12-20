@@ -40,8 +40,8 @@
 #' panel or in a gap, counts as untreated; 'fixest' would drop the row. This
 #' keeps every observation, but it is wrong for a treated unit whose
 #' neighbouring period is missing. And the standard errors count the group
-#' fixed effects as estimated parameters, which makes them slightly larger than
-#' the default of 'fixest'.
+#' fixed effects as estimated parameters, and units seen only once as
+#' observations, which makes them slightly larger than the default of 'fixest'.
 #'
 #' @param df A data.frame / data.table panel.
 #' @param outcome,group,time,treatment Character column names: the

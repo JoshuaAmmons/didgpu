@@ -126,24 +126,23 @@
 
 # E_hat_gt: the cell mean that each row's diff_y is measured against.
 # The assignment ORDER matters and mirrors the reference statement for
-# statement (did_multiplegt_dyn_core.R:448-480), including the two
-# unconditional NA sweeps, which are not no-ops.
+# statement (its compute_E_hat_gt_polars). It stays 0 where the cell holds a
+# single unit or cluster, also together with its controls: a switcher whose only
+# control is in its own cluster still contributes its whole diff_y.
 #' @keywords internal
 #' @noRd
 .se_build_ehat <- function(d, k) {
   k <- as.integer(k)
   d[, E_hat_XX := NA_real_]
   d[time_XX < F_g_XX | (F_g_XX - 1L + k) == time_XX, E_hat_XX := 0]
-  d[time_XX < F_g_XX & (is.na(dofc_ns_XX) | dofc_ns_XX >= 2),
+  d[time_XX < F_g_XX & !is.na(dofc_ns_XX) & dofc_ns_XX >= 2,
     E_hat_XX := mean_ns_XX]
-  d[is.na(mean_ns_XX), E_hat_XX := NA_real_]
-  d[(F_g_XX - 1L + k) == time_XX & (is.na(dofc_s_XX) | dofc_s_XX >= 2),
+  d[(F_g_XX - 1L + k) == time_XX & !is.na(dofc_s_XX) & dofc_s_XX >= 2,
     E_hat_XX := mean_s_XX]
   d[(!is.na(dofc_nss_XX) & dofc_nss_XX >= 2) &
       ((((F_g_XX - 1L + k) == time_XX) & !is.na(dofc_s_XX) & dofc_s_XX == 1) |
        ((time_XX < F_g_XX) & !is.na(dofc_ns_XX) & dofc_ns_XX == 1)),
     E_hat_XX := mean_nss_XX]
-  d[is.na(mean_nss_XX), E_hat_XX := NA_real_]
   invisible(d)
 }
 

@@ -447,6 +447,11 @@
       !is.na(F_g_XX) & !is.na(T_g_XX),
     `:=`(outcome_XX = NA_real_, N_gt_XX = 0, avg_post = NA_real_,
          F_g_XX = T_max1)]
+  # A switcher with no observed treatment from its switch on -- its cohort has
+  # no control left there, so those rows are gone -- averages over nothing. The
+  # reference calls it a switcher-in (NaN is the largest number in polars). It
+  # has no effect to estimate, but predict_het uses its placebos.
+  d[is.na(avg_post) & F_g_XX < T_max1 & !is.na(d_sq_XX), avg_post := Inf]
   d[, S_g_XX := ifelse(is.na(avg_post) | F_g_XX >= T_max1, NA_integer_,
                 ifelse(avg_post > d_sq_XX, 1L,
                 ifelse(avg_post < d_sq_XX, 0L, NA_integer_)))]

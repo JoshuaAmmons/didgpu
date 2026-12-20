@@ -191,3 +191,37 @@ test_that("didgpu: a treatment known only in a dropped period still counts", {
   expect_equal(unname(e[1, "Estimate"]), (7 + 3) / 2)
   expect_equal(unname(e[1, "N"]), 4 + 3)
 })
+
+test_that("didgpu: small clusters and last switchers match the reference", {
+  skip_if_no_reference()
+  ref <- function(...) suppressWarnings(suppressMessages(
+    DIDmultiplegtDYN::did_multiplegt_dyn(..., graph_off = TRUE)))$results
+  own <- function(...) suppressWarnings(didgpu(..., graph_off = TRUE, backend = "r",
+                                               verbose = FALSE))$results
+  # A switcher whose only control shares its cluster keeps its contribution.
+  d <- .mn_panel(11, c(0, 3:6), n = 24L, np = 6L)
+  d$cl <- d$id %/% 2
+  d$half <- d$id %/% 6
+  a <- list(d, "Y", "id", "t", "D", effects = 1, cluster = "cl",
+            trends_nonparam = "half")
+  expect_equal(unname(do.call(own, a)$Effects[1, 1:2]),
+               unname(do.call(ref, a)$Effects[1, 1:2]), tolerance = 1e-7)
+  # Units that start at 1 all switch in the end; those that start at 0 do not,
+  # so period 6 stays. Switchers of period 6 that start at 1 have no control,
+  # but do have placebos to explain, as the unit without a switch date makes
+  # their group last until period 6.
+  high <- .mn_panel(12, 3:6, n = 60L, np = 6L)
+  low <- .mn_panel(13, c(0, 3:6), n = 60L, np = 6L)
+  high$D <- high$D + 1
+  unclear <- which(high$D[high$t == 4] == 1 & high$D[high$t == 5] == 2)[1]
+  high$D[high$id == unclear & high$t == 4] <- NA   # its switch has no date
+  low$id <- low$id + 60
+  d <- rbind(high, low)
+  d$x <- rnorm(120)[d$id]
+  a <- list(d, "Y", "id", "t", "D", effects = 1, placebo = 1,
+            predict_het = list("x", -1))
+  i <- c("Estimate", "SE", "N")
+  expect_equal(as.matrix(do.call(own, a)$predict_het[, i]),
+               as.matrix(do.call(ref, a)$predict_het[, i]),
+               tolerance = 1e-7, ignore_attr = TRUE)
+})
