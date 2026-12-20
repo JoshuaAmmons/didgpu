@@ -7,8 +7,8 @@ pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
 
 * **Overall checktime 21 min > 10 min (Windows).** My reply of 2026-05-29 put
   this down to CUDA compilation. That was wrong: CUDA is not compiled on
-  CRAN's machines, and the time was spent in the tests. Five slow test files
-  now call `skip_on_cran()`. Timing is below.
+  CRAN's machines, and the time was spent in the tests. The slow tests, and
+  those that run 'DIDmultiplegtDYN', now call `skip_on_cran()`. Timing is below.
 * **"Clean-room reimplementation".** The DESCRIPTION, and my reply, called the
   package this. It was written against the source of the reference packages
   and contains code adapted from two of them, so the wording is gone and the
