@@ -174,7 +174,8 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
   }
   inv <- solve(sigma)
   qp <- quadprog::solve.QP(2 * inv, 2 * inv %*% x, -t(A), -b)
-  stat <- max(0, qp$value + sum(x * (inv %*% x)))
+  gap <- x - qp$solution
+  stat <- sum(gap * (inv %*% gap))
   slack <- as.numeric(A %*% qp$solution) - b
   binding <- abs(slack) < 1e-5
   dof <- sum(binding)

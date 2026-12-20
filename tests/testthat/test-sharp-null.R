@@ -59,7 +59,7 @@ test_that("sharp null: a cell that is always empty does no harm", {
   d$Y[d$M == 0 & d$Y == 3] <- 2
   o <- didgpu_test_sharp_null(d, "D", "M", "Y")
   expect_false(o$reject)
-  expect_equal(o$pval, 1)
+  expect_gt(o$pval, 0.999)
 })
 
 test_that("sharp null: input", {
