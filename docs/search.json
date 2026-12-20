@@ -26,7 +26,7 @@
     "href": "index.html#why-gpu",
     "title": "didgpu",
     "section": "0.2 Why “GPU”?",
-    "text": "0.2 Why “GPU”?\nThe CUDA backend isn’t a gimmick — it is the difference between a bootstrap-CI workflow that’s iterated overnight and one you can re-run in the time it takes to refill a coffee mug. On a single RTX-class card the typical speedup is 10×–100× for the cluster bootstrap and 5×–30× for the per-cell DID kernel, depending on panel size.\nYou do not need a GPU to use didgpu. All five estimators have pure-R and Rcpp fallbacks; the GPU backend is optional and detected at install time. CRAN’s build farm does not have a GPU and the package still installs and runs correctly there.",
+    "text": "0.2 Why “GPU”?\nTwo jobs gain from one: the bootstrap of didgpu_cs(), and matrix completion on very large panels. For the rest the GPU makes little difference, and the gain over DIDmultiplegtDYN comes from using much less memory. The measured times are in Chapter 8.\nYou do not need a GPU to use didgpu. All five estimators have pure-R and Rcpp fallbacks; the GPU backend is optional and detected at install time. CRAN’s build farm does not have a GPU and the package still installs and runs correctly there.",
     "crumbs": [
       "Get Started",
       "<span class='chapter-number'>1</span>  <span class='chapter-title'>Welcome</span>"
@@ -70,7 +70,7 @@
     "href": "index.html#status",
     "title": "didgpu",
     "section": "0.6 Status",
-    "text": "0.6 Status\ndidgpu is actively maintained. Source and issue tracker: https://github.com/JoshuaAmmons/didgpu.\nThe package’s numerical correctness against the reference R packages is re-tested on every push via a large randomized differential testing suite. The current status badge:\n✅ Last full sweep: ~17,000 informative comparisons, 0 failures\n✅ Main 1285-case battery (all backends, all flags): clean\n✅ Bit-for-bit equivalence with DIDmultiplegtDYN 2.3.x across the\n   weighted x flag matrix",
+    "text": "0.6 Status\ndidgpu is actively maintained. Source and issue tracker: https://github.com/JoshuaAmmons/didgpu.\nIn December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and weights. Where both packages gave an answer the results agreed. The exceptions are known: didgpu_twfe() treats unknown leads and lags differently from fixest (see its help page), and DIDmultiplegtDYN 2.4.0 has an error in by_path that its version 2.4.1 corrects.",
     "crumbs": [
       "Get Started",
       "<span class='chapter-number'>1</span>  <span class='chapter-title'>Welcome</span>"
@@ -201,7 +201,7 @@
     "href": "chapters/02-quickstart.html#add-a-bootstrap",
     "title": "3  Quick start",
     "section": "4.3 Add a bootstrap",
-    "text": "4.3 Add a bootstrap\nStandard errors and confidence intervals are analytic by default. To have them from a bootstrap of the units (or of cluster) instead, set bootstrap_reps. With didgpu() this is recommended only for a continuous treatment, where the analytic ones can be too small:\n\nfit_boot &lt;- didgpu(\n  panel,\n  outcome   = \"Y\", group = \"unit\", time = \"period\", treatment = \"D\",\n  effects   = 4,\n  placebo   = 2,\n  bootstrap_reps = 500,\n  backend   = \"r\",\n  seed      = 42,\n  verbose   = TRUE\n)\n\nFor a panel this small the bootstrap is fast on CPU. For larger panels, this is where the GPU pays for itself — see Chapter 8 — GPU & Performance.",
+    "text": "4.3 Add a bootstrap\nStandard errors and confidence intervals are analytic by default. To have them from a bootstrap of the units (or of cluster) instead, set bootstrap_reps. With didgpu() this is recommended only for a continuous treatment, where the analytic ones can be too small:\n\nfit_boot &lt;- didgpu(\n  panel,\n  outcome   = \"Y\", group = \"unit\", time = \"period\", treatment = \"D\",\n  effects   = 4,\n  placebo   = 2,\n  bootstrap_reps = 500,\n  backend   = \"r\",\n  seed      = 42,\n  verbose   = TRUE\n)\n\nTo speed up a bootstrap of didgpu(), use several processes: n_workers = 8. See Chapter 8 — GPU & Performance.",
     "crumbs": [
       "Get Started",
       "Getting Started",
@@ -249,7 +249,7 @@
     "href": "chapters/02-quickstart.html#where-to-go-next",
     "title": "3  Quick start",
     "section": "4.7 Where to go next",
-    "text": "4.7 Where to go next\n\nChapter 3 — Dynamic DID — every option of didgpu() with worked examples.\nChapter 8 — GPU & Performance — how to make this 50× faster.\nChapter 10 — Reproducibility & checkpointing — how to make a 12-hour bootstrap survive a crash.",
+    "text": "4.7 Where to go next\n\nChapter 3 — Dynamic DID — every option of didgpu() with worked examples.\nChapter 8 — GPU & Performance — measured times, and where a GPU helps.\nChapter 10 — Reproducibility & checkpointing — how to make a 12-hour bootstrap survive a crash.",
     "crumbs": [
       "Get Started",
       "Getting Started",
@@ -621,7 +621,7 @@
     "href": "chapters/08-gpu-and-performance.html",
     "title": "9  GPU & performance",
     "section": "",
-    "text": "10 GPU & performance\nThe CUDA backend isn’t a gimmick. On a typical event-study panel with a few hundred units, twelve periods, and 500 cluster-bootstrap reps, the speedups look roughly like:\n(Indicative numbers on an RTX PRO Blackwell with CUDA 13.2 and 60k-cell panels. Exact numbers depend on panel shape and bootstrap rep count. See tools/bench-*.R for the reproducible benchmark scripts.)",
+    "text": "10 GPU & performance\nMeasured times and memory, against the packages didgpu follows:\nMedian times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0, December 2026) against ‘DIDmultiplegtDYN’ 2.4.1, ‘did’ 2.5.1, ‘fect’ 2.4.1 and ‘contdid’ 0.1.3, at matched settings. GB is the peak memory the R process reserved. The packages gave the same estimates in every comparison.",
     "crumbs": [
       "Get Started",
       "Advanced",
@@ -629,11 +629,11 @@
     ]
   },
   {
-    "objectID": "chapters/08-gpu-and-performance.html#when-the-gpu-pays-for-itself",
-    "href": "chapters/08-gpu-and-performance.html#when-the-gpu-pays-for-itself",
+    "objectID": "chapters/08-gpu-and-performance.html#when-a-gpu-pays-for-itself",
+    "href": "chapters/08-gpu-and-performance.html#when-a-gpu-pays-for-itself",
     "title": "9  GPU & performance",
-    "section": "10.1 When the GPU pays for itself",
-    "text": "10.1 When the GPU pays for itself\nThe fixed cost of a GPU call is non-trivial (~10 ms per kernel launch), so the breakeven point is around a few thousand panel cells or ~50 bootstrap reps, whichever comes first. Below that, the R backend is fine and sometimes faster. Above it, the GPU wins by an order of magnitude.",
+    "section": "10.1 When a GPU pays for itself",
+    "text": "10.1 When a GPU pays for itself\n\ndidgpu_cs() with bootstrap_reps above zero. Without a GPU this is much slower than did; with one it is about level, and faster from 100,000 units.\ndidgpu_fect(method = \"mc\") on very large panels (90 s instead of 123 s at 20,000 units and 30 periods).\n\nFor didgpu() use n_workers rather than the GPU to speed up a bootstrap.",
     "crumbs": [
       "Get Started",
       "Advanced",
@@ -657,7 +657,7 @@
     "href": "chapters/08-gpu-and-performance.html#picking-a-backend",
     "title": "9  GPU & performance",
     "section": "10.3 Picking a backend",
-    "text": "10.3 Picking a backend\n\nfit &lt;- didgpu(panel, ..., backend = \"auto\")\n\nbackend = \"auto\" does the right thing:\n\nIf CUDA is compiled in and the panel is large enough for the GPU to win, it uses CUDA;\notherwise it falls back to the Rcpp backend (cpu);\nand if that path doesn’t support a feature you asked for (controls, continuous treatment, normalized estimator), it falls back further to the pure-R backend.\n\nYou can force a backend explicitly with backend = \"r\", \"cpu\", or \"cuda\". The output of any backend is bit-for-bit identical on the deterministic point estimate; only the bootstrap RNG stream differs between the GPU and CPU bootstraps (the SEs converge as B → ∞).",
+    "text": "10.3 Picking a backend\n\nfit &lt;- didgpu(panel, ..., backend = \"auto\")\n\nbackend = \"auto\" does the right thing:\n\nIf CUDA is compiled in, it uses CUDA where a GPU kernel exists;\notherwise it falls back to the Rcpp backend (cpu);\nand if that path doesn’t support a feature you asked for (controls, continuous treatment, normalized estimator), it falls back further to the pure-R backend.\n\nYou can force a backend explicitly with backend = \"r\", \"cpu\", or \"cuda\". The output of any backend is bit-for-bit identical on the deterministic point estimate; only the bootstrap RNG stream differs between the GPU and CPU bootstraps (the SEs converge as B → ∞).",
     "crumbs": [
       "Get Started",
       "Advanced",
@@ -981,7 +981,7 @@
     "href": "chapters/13-faq.html#does-didgpu-agree-with-didmultiplegtdyn-did-fect",
     "title": "14  FAQ",
     "section": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?",
-    "text": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?\nYes — by design and by continuous test. didgpu’s CI runs a randomized differential-test suite of tens of thousands of panels against each reference package on every push. Current status: bit-for-bit equivalence on the deterministic point estimates and within Monte Carlo error on the bootstrap SEs (which use independent RNG streams).\nThe few intentional differences (always cosmetic, never inferential) are documented in NEWS.md.",
+    "text": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?\nYes. In December 2026 each estimator was compared with its reference package on thousands of random panels, with random options, gaps and weights, and where both gave an answer they agreed. With the same seed the bootstrap standard errors of didgpu() are those of DIDmultiplegtDYN too. Differences are listed in NEWS.md and on the help pages.",
     "crumbs": [
       "Get Started",
       "Reference",

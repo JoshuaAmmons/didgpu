@@ -541,8 +541,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="does-didgpu-agree-with-didmultiplegtdyn-did-fect" class="level2" data-number="15.5">
 <h2 data-number="15.5" class="anchored" data-anchor-id="does-didgpu-agree-with-didmultiplegtdyn-did-fect"><span class="header-section-number">15.5</span> Does didgpu agree with DIDmultiplegtDYN / did / fect?</h2>
-<p>Yes — by design and by continuous test. didgpu’s CI runs a randomized differential-test suite of tens of thousands of panels against each reference package on every push. Current status: bit-for-bit equivalence on the deterministic point estimates and within Monte Carlo error on the bootstrap SEs (which use independent RNG streams).</p>
-<p>The few intentional differences (always cosmetic, never inferential) are documented in <code>NEWS.md</code>.</p>
+<p>Yes. In December 2026 each estimator was compared with its reference package on thousands of random panels, with random options, gaps and weights, and where both gave an answer they agreed. With the same seed the bootstrap standard errors of <code>didgpu()</code> are those of <code>DIDmultiplegtDYN</code> too. Differences are listed in <code>NEWS.md</code> and on the help pages.</p>
 </section>
 <section id="can-i-use-didgpu-with-weighted-panels" class="level2" data-number="15.6">
 <h2 data-number="15.6" class="anchored" data-anchor-id="can-i-use-didgpu-with-weighted-panels"><span class="header-section-number">15.6</span> Can I use didgpu with weighted panels?</h2>

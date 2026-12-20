@@ -516,7 +516,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#gpu-performance" id="toc-gpu-performance" class="nav-link active" data-scroll-target="#gpu-performance"><span class="header-section-number">10</span> GPU &amp; performance</a>
   <ul class="collapse">
-  <li><a href="#when-the-gpu-pays-for-itself" id="toc-when-the-gpu-pays-for-itself" class="nav-link" data-scroll-target="#when-the-gpu-pays-for-itself"><span class="header-section-number">10.1</span> When the GPU pays for itself</a></li>
+  <li><a href="#when-a-gpu-pays-for-itself" id="toc-when-a-gpu-pays-for-itself" class="nav-link" data-scroll-target="#when-a-gpu-pays-for-itself"><span class="header-section-number">10.1</span> When a GPU pays for itself</a></li>
   <li><a href="#setup" id="toc-setup" class="nav-link" data-scroll-target="#setup"><span class="header-section-number">10.2</span> Setup</a></li>
   <li><a href="#picking-a-backend" id="toc-picking-a-backend" class="nav-link" data-scroll-target="#picking-a-backend"><span class="header-section-number">10.3</span> Picking a backend</a></li>
   <li><a href="#bookkeeping-which-blackwell-card" id="toc-bookkeeping-which-blackwell-card" class="nav-link" data-scroll-target="#bookkeeping-which-blackwell-card"><span class="header-section-number">10.4</span> Bookkeeping: which Blackwell card?</a></li>
@@ -549,41 +549,99 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="gpu-performance" class="level1" data-number="10">
 <h1 data-number="10"><span class="header-section-number">10</span> GPU &amp; performance</h1>
-<p>The CUDA backend isn’t a gimmick. On a typical event-study panel with a few hundred units, twelve periods, and 500 cluster-bootstrap reps, the speedups look roughly like:</p>
+<p>Measured times and memory, against the packages didgpu follows:</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Estimator</th>
-<th>CPU (r)</th>
-<th>CUDA</th>
-<th>Speedup</th>
+<th>Task (staggered panel, 12 periods)</th>
+<th>Original package</th>
+<th>didgpu, no GPU</th>
+<th>didgpu, GPU</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>didgpu()</code> (dynamic DID)</td>
-<td>~95 s</td>
-<td>~6 s</td>
-<td><strong>~16×</strong></td>
+<td><code>didgpu()</code>, 1,000 units</td>
+<td>1.9 s, 6.6 GB</td>
+<td>0.5 s, 0.6 GB</td>
+<td>0.5 s, 0.9 GB</td>
 </tr>
 <tr class="even">
-<td><code>didgpu_cs()</code> (CS-DID, DR + cluster boot)</td>
-<td>~210 s</td>
-<td>~9 s</td>
-<td><strong>~23×</strong></td>
+<td><code>didgpu()</code>, 20,000 units</td>
+<td>5.4 s, 9.0 GB</td>
+<td>4.1 s, 0.7 GB</td>
+<td>7.1 s, 1.0 GB</td>
 </tr>
 <tr class="odd">
-<td><code>didgpu_fect()</code> (IFEct + boot)</td>
-<td>~430 s</td>
-<td>~14 s</td>
-<td><strong>~31×</strong></td>
+<td><code>didgpu()</code>, 100,000 units</td>
+<td>20 s, 22 GB</td>
+<td>26 s, 1.3 GB</td>
+<td>29 s, 1.8 GB</td>
+</tr>
+<tr class="even">
+<td><code>didgpu()</code>, 1,000 units, 100 bootstrap draws</td>
+<td>538 s</td>
+<td>28 s (5.6 s with 12 workers)</td>
+<td>49 s</td>
+</tr>
+<tr class="odd">
+<td><code>didgpu()</code>, <code>continuous = 1</code>, 400 units</td>
+<td>8.3 s, 25 GB</td>
+<td>0.6 s, 0.6 GB</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td><code>didgpu_cs()</code>, 100,000 units</td>
+<td>4.0 s</td>
+<td>11 s</td>
+<td>11 s</td>
+</tr>
+<tr class="odd">
+<td><code>didgpu_cs()</code>, 5,000 units, 1,000 bootstrap draws</td>
+<td>0.8 s</td>
+<td>27 s</td>
+<td>1.4 s</td>
+</tr>
+<tr class="even">
+<td><code>didgpu_cs()</code>, 100,000 units, 1,000 bootstrap draws</td>
+<td>15 s</td>
+<td>689 s</td>
+<td>9.3 s</td>
+</tr>
+<tr class="odd">
+<td><code>didgpu_cs_continuous()</code>, 100,000 units, 1,000 draws</td>
+<td>54 s</td>
+<td>6.8 s</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td><code>didgpu_fect()</code>, <code>mc</code>, 5,000 units, 30 periods</td>
+<td>587 s</td>
+<td>11 s</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td><code>didgpu_fect()</code>, <code>ife</code>, 5,000 units, 30 periods</td>
+<td>1.2 s</td>
+<td>2.0 s</td>
+<td>-</td>
 </tr>
 </tbody>
 </table>
-<p>(Indicative numbers on an RTX PRO Blackwell with CUDA 13.2 and 60k-cell panels. Exact numbers depend on panel shape and bootstrap rep count. See <code>tools/bench-*.R</code> for the reproducible benchmark scripts.)</p>
-<section id="when-the-gpu-pays-for-itself" class="level2" data-number="10.1">
-<h2 data-number="10.1" class="anchored" data-anchor-id="when-the-gpu-pays-for-itself"><span class="header-section-number">10.1</span> When the GPU pays for itself</h2>
-<p>The fixed cost of a GPU call is non-trivial (~10 ms per kernel launch), so the breakeven point is around a few thousand panel cells or ~50 bootstrap reps, whichever comes first. Below that, the R backend is fine and sometimes faster. Above it, the GPU wins by an order of magnitude.</p>
+<p>Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0, December 2026) against ‘DIDmultiplegtDYN’ 2.4.1, ‘did’ 2.5.1, ‘fect’ 2.4.1 and ‘contdid’ 0.1.3, at matched settings. GB is the peak memory the R process reserved. The packages gave the same estimates in every comparison.</p>
+<section id="when-a-gpu-pays-for-itself" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="when-a-gpu-pays-for-itself"><span class="header-section-number">10.1</span> When a GPU pays for itself</h2>
+<ul>
+<li><strong><code>didgpu_cs()</code> with <code>bootstrap_reps</code> above zero.</strong> Without a GPU this is much slower than <code>did</code>; with one it is about level, and faster from 100,000 units.</li>
+<li><strong><code>didgpu_fect(method = "mc")</code></strong> on very large panels (90 s instead of 123 s at 20,000 units and 30 periods).</li>
+</ul>
+<p>For <code>didgpu()</code> use <code>n_workers</code> rather than the GPU to speed up a bootstrap.</p>
 </section>
 <section id="setup" class="level2" data-number="10.2">
 <h2 data-number="10.2" class="anchored" data-anchor-id="setup"><span class="header-section-number">10.2</span> Setup</h2>
@@ -602,7 +660,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><code>backend = "auto"</code> does the right thing:</p>
 <ol type="1">
-<li>If CUDA is compiled in <strong>and</strong> the panel is large enough for the GPU to win, it uses CUDA;</li>
+<li>If CUDA is compiled in, it uses CUDA where a GPU kernel exists;</li>
 <li>otherwise it falls back to the Rcpp backend (<code>cpu</code>);</li>
 <li>and if that path doesn’t support a feature you asked for (controls, continuous treatment, normalized estimator), it falls back further to the pure-R backend.</li>
 </ol>

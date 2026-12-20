@@ -566,9 +566,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1 class="unnumbered">Welcome to didgpu</h1>
 <p><strong>didgpu</strong> is a single R package that gives you five published heterogeneity-robust difference-in-differences estimator families, each with:</p>
 <ul>
-<li>⚡ a <strong>CUDA backend</strong> that drops checkpointed bootstrap times from hours to minutes on a single GPU;</li>
+<li>⚡ an optional <strong>CUDA backend</strong> for the bootstrap of <code>didgpu_cs()</code> and for matrix completion on very large panels;</li>
 <li>💾 <strong>per-cell checkpointing to disk</strong>, so a 12-hour cluster bootstrap that crashes at hour 11 resumes from cell 10,994 instead of starting over;</li>
-<li>🎯 <strong>bit-for-bit numerical equivalence</strong> with the reference R packages (<code>DIDmultiplegtDYN</code>, <code>did</code>, <code>fect</code>, …) verified by a continuous randomized differential-test suite of tens of thousands of panels.</li>
+<li>🎯 results that <strong>agree with the reference R packages</strong> (<code>DIDmultiplegtDYN</code>, <code>did</code>, <code>fect</code>, …), checked on thousands of random panels.</li>
 </ul>
 <p>You can use any of the estimators from a single, consistent interface, mix GPU and CPU backends per call, and resume any long-running fit after a crash, an OOM, or a reboot.</p>
 <section id="the-five-estimator-families" class="level2" data-number="0.1">
@@ -618,7 +618,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="why-gpu" class="level2" data-number="0.2">
 <h2 data-number="0.2" class="anchored" data-anchor-id="why-gpu"><span class="header-section-number">0.2</span> Why “GPU”?</h2>
-<p>The CUDA backend isn’t a gimmick — it is the difference between a bootstrap-CI workflow that’s iterated overnight and one you can re-run in the time it takes to refill a coffee mug. On a single RTX-class card the typical speedup is <strong>10×–100×</strong> for the cluster bootstrap and <strong>5×–30×</strong> for the per-cell DID kernel, depending on panel size.</p>
+<p>Two jobs gain from one: the bootstrap of <code>didgpu_cs()</code>, and matrix completion on very large panels. For the rest the GPU makes little difference, and the gain over <code>DIDmultiplegtDYN</code> comes from using much less memory. The measured times are in <a href="./chapters/08-gpu-and-performance.html">Chapter 8</a>.</p>
 <p><strong>You do not need a GPU to use didgpu.</strong> All five estimators have pure-R and Rcpp fallbacks; the GPU backend is optional and detected at install time. CRAN’s build farm does not have a GPU and the package still installs and runs correctly there.</p>
 </section>
 <section id="why-checkpointed" class="level2" data-number="0.3">
@@ -657,11 +657,7 @@ Tip
 <section id="status" class="level2" data-number="0.6">
 <h2 data-number="0.6" class="anchored" data-anchor-id="status"><span class="header-section-number">0.6</span> Status</h2>
 <p>didgpu is actively maintained. Source and issue tracker: <a href="https://github.com/JoshuaAmmons/didgpu" class="uri">https://github.com/JoshuaAmmons/didgpu</a>.</p>
-<p>The package’s numerical correctness against the reference R packages is re-tested on every push via a large randomized differential testing suite. The current status badge:</p>
-<pre><code>✅ Last full sweep: ~17,000 informative comparisons, 0 failures
-✅ Main 1285-case battery (all backends, all flags): clean
-✅ Bit-for-bit equivalence with DIDmultiplegtDYN 2.3.x across the
-   weighted x flag matrix</code></pre>
+<p>In December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and weights. Where both packages gave an answer the results agreed. The exceptions are known: <code>didgpu_twfe()</code> treats unknown leads and lags differently from <code>fixest</code> (see its help page), and <code>DIDmultiplegtDYN</code> 2.4.0 has an error in <code>by_path</code> that its version 2.4.1 corrects.</p>
 
 
 </section>

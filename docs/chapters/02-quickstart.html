@@ -643,7 +643,7 @@ window.Quarto = {
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose   =</span> <span class="cn">TRUE</span></span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For a panel this small the bootstrap is fast on CPU. For larger panels, this is where the GPU pays for itself — see <a href="../chapters/08-gpu-and-performance.html">Chapter 8 — GPU &amp; Performance</a>.</p>
+<p>To speed up a bootstrap of <code>didgpu()</code>, use several processes: <code>n_workers = 8</code>. See <a href="../chapters/08-gpu-and-performance.html">Chapter 8 — GPU &amp; Performance</a>.</p>
 </section>
 <section id="plot-the-event-study" class="level2" data-number="4.4">
 <h2 data-number="4.4" class="anchored" data-anchor-id="plot-the-event-study"><span class="header-section-number">4.4</span> Plot the event study</h2>
@@ -675,7 +675,7 @@ window.Quarto = {
 <h2 data-number="4.7" class="anchored" data-anchor-id="where-to-go-next"><span class="header-section-number">4.7</span> Where to go next</h2>
 <ul>
 <li><strong><a href="../chapters/03-dynamic-did.html">Chapter 3 — Dynamic DID</a></strong> — every option of <code>didgpu()</code> with worked examples.</li>
-<li><strong><a href="../chapters/08-gpu-and-performance.html">Chapter 8 — GPU &amp; Performance</a></strong> — how to make this 50× faster.</li>
+<li><strong><a href="../chapters/08-gpu-and-performance.html">Chapter 8 — GPU &amp; Performance</a></strong> — measured times, and where a GPU helps.</li>
 <li><strong><a href="../chapters/10-reproducibility-checkpointing.html">Chapter 10 — Reproducibility &amp; checkpointing</a></strong> — how to make a 12-hour bootstrap survive a crash.</li>
 </ul>
 
