@@ -367,6 +367,11 @@
   G <- length(unique(d$group_XX))
   gl <- d[, list(dsq = d_sq_XX[1L], Fg = F_g_XX[1L]), by = group_XX]
   data.table::setorder(gl, group_XX)
+  # A group without a single row of its own is in G, but not in the panel the
+  # reference sums over.
+  gone <- if ("no_wt_XX" %in% names(d)) {
+    d[, all(no_wt_XX), by = group_XX][order(group_XX)]$V1
+  } else rep(FALSE, G)
   w_reg <- if ("no_wt_XX" %in% names(d)) ifelse(d$no_wt_XX, NA_real_, d$N_gt_XX) else d$N_gt_XX
   out <- list()
   for (l in sort(unique(d$d_sq_XX[!is.na(d$d_sq_XX)]))) {
@@ -418,6 +423,7 @@
     inB <- (in_sum %*% t(inv_Denom)) * sel
     # The reference scales by the G it fixed before trends_lin dropped groups.
     inB <- sweep(inB, 2L, theta * G / (attr(d, "didgpu_G_ref") %||% G), "-")
+    inB[gone, ] <- 0
     out[[length(out) + 1L]] <- list(l = l, inB = inB)
   }
   out

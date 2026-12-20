@@ -225,3 +225,34 @@ test_that("didgpu: small clusters and last switchers match the reference", {
                as.matrix(do.call(ref, a)$predict_het[, i]),
                tolerance = 1e-7, ignore_attr = TRUE)
 })
+
+test_that("didgpu: trends_lin with switches up and down matches the reference", {
+  skip_if_no_reference()
+  both <- function(d, ...) {
+    x <- list(d, "Y", "id", "t", "D", ..., trends_lin = TRUE, graph_off = TRUE)
+    r <- suppressWarnings(suppressMessages(
+      do.call(DIDmultiplegtDYN::did_multiplegt_dyn, x)))$results
+    o <- suppressWarnings(do.call(didgpu, c(x, list(backend = "r", verbose = FALSE))))$results
+    i <- c("Estimate", "SE", "N", "Switchers.w")   # its Switchers are not reliable
+    f <- function(z) unname(rbind(z$Effects, z$Placebos)[, i])
+    expect_equal(f(o), f(r), tolerance = 1e-9)
+  }
+  # Up-switchers come late and down-switchers from period 4 on, so a control
+  # serves both directions, and only the down-switchers have a placebo.
+  set.seed(21)
+  first <- c(rep(0, 20), sample(4:6, 30, TRUE), rep(8, 10))
+  up <- rep(c(0, -1, 1), c(20, 30, 10))
+  d <- expand.grid(t = 1:8, id = 1:60)
+  d$D <- 1 + up[d$id] * (first[d$id] > 0 & d$t >= first[d$id])
+  d$x <- rnorm(nrow(d))
+  d$Y <- rnorm(60)[d$id] + rnorm(60, 0, 0.2)[d$id] * d$t + 0.5 * d$D + 0.3 * d$x +
+    rnorm(nrow(d), 0, 0.3)
+  both(d, effects = 1, placebo = 1)
+  # Units 61-63 start at 5: trends_lin leaves only the last one, without a row.
+  e <- expand.grid(t = 1:8, id = 61:63)
+  e$D <- 5 + (e$t >= c(2, 2, 3)[e$id - 60])
+  e$x <- rnorm(nrow(e))
+  e$Y <- rnorm(nrow(e))
+  e <- e[!(e$id == 63 & e$t == 2), ]
+  both(rbind(d, e[, names(d)]), effects = 1, controls = "x")
+})

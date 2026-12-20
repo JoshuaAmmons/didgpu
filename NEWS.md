@@ -59,6 +59,11 @@ missing, and any `didgpu_fect_placebo()`.
   of the standard errors. In 'DIDmultiplegtDYN' it counts.
 - `predict_het` left out of the placebo regressions the units that switch when no
   untreated unit is left.
+- With `trends_lin` and treatments that go both up and down, placebos could
+  include a direction that 'DIDmultiplegtDYN' leaves out, and `N` counted a
+  comparison twice if it served both directions.
+- With `trends_lin` and `controls`, a unit without any usable row had a small
+  share in the standard errors.
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
 

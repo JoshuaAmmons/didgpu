@@ -446,7 +446,7 @@
   d[!is.na(avg_post) & avg_post == d_sq_XX & F_g_XX != T_g_XX + 1L &
       !is.na(F_g_XX) & !is.na(T_g_XX),
     `:=`(outcome_XX = NA_real_, N_gt_XX = 0, avg_post = NA_real_,
-         F_g_XX = T_max1)]
+         F_g_XX = T_max1, present_XX = FALSE)]
   # A switcher with no observed treatment from its switch on -- its cohort has
   # no control left there, so those rows are gone -- averages over nothing. The
   # reference calls it a switcher-in (NaN is the largest number in polars). It
@@ -1686,6 +1686,13 @@
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G, ncol = placebo) else NULL
   se_vec <- rep(NA_real_, placebo)
 
+  # The last placebo of each direction: one less than without trends_lin, for
+  # the direction as a whole. The reference skips a direction beyond its own.
+  last <- vapply(c("1" = 1L, "0" = 0L), function(s) {
+    v <- prepped$L_g_placebo_XX[prepped$S_g_XX %in% s]
+    if (any(!is.na(v))) max(v, na.rm = TRUE) - 1 else 0
+  }, numeric(1))
+
   for (k in seq_len(placebo)) {
     # The reference runs each trends_lin placebo k as its own core call
     # with effects = placebo = k and both same_switchers and
@@ -1703,9 +1710,9 @@
     .compute_still_switcher_pl(prepped, placebo = k,
                                 only_never_switchers = only_never_switchers)
 
-    res_in  <- if (switchers != "out") .accumulate_u_g_placebo(prepped, k_max = k, direction = 1L, prefit = prefit, only_never_switchers = only_never_switchers, normalized = normalized, want_se = want_se, cluster_col = cluster_col)
+    res_in  <- if (switchers != "out" && k <= last[["1"]]) .accumulate_u_g_placebo(prepped, k_max = k, direction = 1L, prefit = prefit, only_never_switchers = only_never_switchers, normalized = normalized, want_se = want_se, cluster_col = cluster_col)
                else list(att = NA_real_, N_inc = 0L, N_eff = 0L, delta_norm = NA_real_)
-    res_out <- if (switchers != "in")  .accumulate_u_g_placebo(prepped, k_max = k, direction = 0L, prefit = prefit, only_never_switchers = only_never_switchers, normalized = normalized, want_se = want_se, cluster_col = cluster_col)
+    res_out <- if (switchers != "in" && k <= last[["0"]])  .accumulate_u_g_placebo(prepped, k_max = k, direction = 0L, prefit = prefit, only_never_switchers = only_never_switchers, normalized = normalized, want_se = want_se, cluster_col = cluster_col)
                else list(att = NA_real_, N_inc = 0L, N_eff = 0L, delta_norm = NA_real_)
 
     n_in  <- res_in$N_inc
@@ -2109,7 +2116,7 @@
 # The masks are the ones .core_one_event_time builds, so these counts
 # agree with the per-event-time N columns by construction.
 .dcdh_ate_extras <- function(prepped, l_eff, switchers = "",
-                             only_never_switchers = FALSE) {
+                             only_never_switchers = FALSE, trends_lin = FALSE) {
   out <- list(ate_N = NA_real_, ate_N_w = NA_real_,
               delta_D_avg_total = NA_real_,
               n_eff = integer(0), n_eff_w = numeric(0))
@@ -2132,6 +2139,11 @@
   n_eff <- integer(l_eff); n_eff_w <- numeric(l_eff)
   for (k in seq_len(l_eff)) {
     used_k <- logical(nrow(d))
+    if (trends_lin) {   # each event time has its own same_switchers sample
+      if ("still_switcher_XX" %in% names(d)) d[, still_switcher_XX := NULL]
+      .compute_still_switcher(d, effects = k,
+                              only_never_switchers = only_never_switchers)
+    }
     dy_ok <- !is.na(d$outcome_XX - data.table::shift(d$outcome_XX, k,
                                                      type = "lag")) &
              d$group_XX == data.table::shift(d$group_XX, k, type = "lag")
@@ -2329,12 +2341,13 @@
     } else NULL
 
     # The reference leaves the whole ATE row empty under trends_lin.
-    extras <- if (iter_seed == 0L && (!tl || isTRUE(args$save_sample))) {
+    extras <- if (iter_seed == 0L) {
       .dcdh_ate_extras(prepped, h$l_eff, switchers = sw,
-                       only_never_switchers = ons)
+                       only_never_switchers = ons, trends_lin = tl)
     } else NULL
-    if (tl && !is.null(extras)) extras[c("ate_N", "ate_N_w", "delta_D_avg_total",
-                                         "n_eff", "n_eff_w")] <- list(NULL)
+    if (tl && !is.null(extras)) {
+      extras[c("ate_N", "ate_N_w", "delta_D_avg_total")] <- list(NULL)
+    }
 
     list(
       effects        = ce$effects,
