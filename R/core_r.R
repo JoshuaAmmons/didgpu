@@ -492,7 +492,9 @@
     d[, S_g_het_XX := ifelse(is.na(S_g_XX), NA_integer_,
                               ifelse(S_g_XX == 0L, -1L, S_g_XX))]
     d[, treatment_XX_orig := treatment_XX]
-    d[, treatment_XX := ifelse(is.na(S_g_het_XX), NA_real_,
+    # A row that is not in the data has no treatment here either; a switcher
+    # without one at its switch date is a cell of its own in the variance.
+    d[, treatment_XX := ifelse(is.na(S_g_het_XX) | no_wt_XX, NA_real_,
                                 as.numeric((F_g_XX <= time_XX) * S_g_het_XX))]
     # Add time x baseline^k interaction controls.
     # Up to the NUMBER of periods, as in the reference: under trends_lin the

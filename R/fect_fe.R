@@ -103,6 +103,39 @@
 }
 
 
+# Are all the cells in `want` predicted from data that can be compared? `fit`
+# marks the cells the model is fitted on. Units and periods that no chain of such
+# cells links have levels of their own, and an estimate across them is whatever
+# the starting values give. 'fect' says nothing then.
+#' @keywords internal
+#' @noRd
+.fect_warn_unlinked <- function(fit, want) {
+  unit <- seq_len(nrow(fit))
+  n_t <- ncol(fit)
+  at <- which(fit, arr.ind = TRUE)
+  if (!nrow(at) || !any(want)) return(invisible(NULL))
+  repeat {
+    period <- rep(Inf, n_t)
+    m <- tapply(unit[at[, 1L]], at[, 2L], min)
+    period[as.integer(names(m))] <- m
+    new <- unit
+    m <- tapply(period[at[, 2L]], at[, 1L], min)
+    new[as.integer(names(m))] <- m
+    if (identical(as.numeric(new), as.numeric(unit))) break
+    unit <- new
+  }
+  w <- which(want, arr.ind = TRUE)
+  off <- sum(unit[w[, 1L]] != period[w[, 2L]])
+  if (off > 0L) {
+    warning("The untreated observations fall into groups of units and periods ",
+            "with nothing in common, so ", off, " of the ", nrow(w),
+            " effects that are averaged are not identified. The estimate is ",
+            "arbitrary.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+
 # Mean residual of the treated cells at event times 1..effects.
 #' @keywords internal
 #' @noRd

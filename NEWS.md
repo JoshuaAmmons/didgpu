@@ -17,6 +17,8 @@
   spell, as in 'fect', not only the first.
 - A missing treatment was taken as untreated. A treatment that is missing or not
   0/1 is now an error, and so is a panel with no treated unit left.
+- A warning if the untreated observations do not link all units and periods, so
+  that effects are not identified; 'fect' gives an arbitrary number there.
 - `didgpu_loo()` refits with the `min_T0`, `tol` and `max_iter` of the fit.
 
 Please rerun `didgpu_fect()` if every unit is treated in the end or outcomes are
@@ -57,6 +59,8 @@ missing, and any `didgpu_fect_placebo()`.
   panel differed from 'DIDmultiplegtDYN' by 0.11. They now agree.
 - With `cluster`, a switcher whose only control is in its own cluster dropped out
   of the standard errors. In 'DIDmultiplegtDYN' it counts.
+- With `continuous`, the standard errors were slightly off if a switcher's row at
+  its switch date was missing or dropped.
 - `predict_het` left out of the placebo regressions the units that switch when no
   untreated unit is left.
 - With `trends_lin` and treatments that go both up and down, placebos could

@@ -220,6 +220,9 @@ didgpu_fect <- function(
             call. = FALSE)
   }
 
+  .fect_warn_unlinked(.mats$M == 0L & !is.na(.mats$Y),
+                      .mats$M == 1L & !is.na(.mats$Y))
+
   ph <- .panel_hash(df, outcome, group, time, treatment)
 
   # ---- checkpoint init / load ----

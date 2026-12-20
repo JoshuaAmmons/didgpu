@@ -110,6 +110,7 @@ didgpu_fect_placebo <- function(
     held <- held[keep, , drop = FALSE]
     horizon <- horizon[keep, , drop = FALSE]
     out <- 1L * (held | mats$M[keep, , drop = FALSE] == 1L)
+    if (point) .fect_warn_unlinked(out == 0L & !is.na(Y), held & !is.na(Y))
     two_way <- function(f) f$alpha + matrix(f$xi, nrow(Y), ncol(Y), byrow = TRUE)
     Y_hat <- switch(method,
       fe  = two_way(.fect_fe_fit(Y, out, tol = tol, max_iter = max_iter)),

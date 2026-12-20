@@ -270,3 +270,33 @@ test_that("didgpu: a unit seen only in period 1 does not stop clustered errors",
               trends_lin = TRUE, graph_off = TRUE, backend = "r", verbose = FALSE)
   expect_true(is.finite(r$results$Effects[1, "SE"]))
 })
+
+test_that("didgpu: continuous with a dropped row at the switch date", {
+  skip_if_no_reference()
+  # Period 5 of unit 1, its switch date, is alone in its trend group there, so
+  # the row has no control and is dropped.
+  d <- .mn_panel(14, c(0, 4:6), n = 50L, np = 7L)
+  d$D <- d$D + d$id %% 2
+  d$tn <- d$id %% 3
+  one <- which(d$D[d$t == 5] > d$D[d$t == 4])[1]
+  d$tn[d$id == one & d$t == 5] <- 9
+  a <- list(d, "Y", "id", "t", "D", effects = 2, continuous = 1,
+            trends_nonparam = "tn", graph_off = TRUE)
+  r <- suppressWarnings(suppressMessages(
+    do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a)))$results$Effects
+  o <- suppressWarnings(do.call(didgpu, c(a, list(backend = "r", verbose = FALSE))))$results$Effects
+  expect_equal(unname(o[, 1:2]), unname(r[, 1:2]), tolerance = 1e-7)
+})
+
+test_that("fect: warns when units and periods are not linked", {
+  # Units 1-5 are untreated in periods 1-2 only, units 6-10 in periods 3-4 only.
+  d <- expand.grid(t = 1:4, id = 1:10)
+  d$D <- as.integer((d$id <= 5) == (d$t >= 3))
+  d$Y <- d$id + d$t + d$D
+  expect_warning(
+    didgpu_fect(d, "Y", "id", "t", "D", bootstrap_reps = 0L, verbose = FALSE),
+    "20 of the 20 effects")
+  d$D[d$id == 1] <- 0L
+  expect_warning(
+    didgpu_fect(d, "Y", "id", "t", "D", bootstrap_reps = 0L, verbose = FALSE), NA)
+})
