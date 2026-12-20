@@ -84,9 +84,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-70afcebbfc3a9573a6154d59fb1aa5b5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -657,7 +657,7 @@ Tip
 <section id="status" class="level2" data-number="0.6">
 <h2 data-number="0.6" class="anchored" data-anchor-id="status"><span class="header-section-number">0.6</span> Status</h2>
 <p>didgpu is actively maintained. Source and issue tracker: <a href="https://github.com/JoshuaAmmons/didgpu" class="uri">https://github.com/JoshuaAmmons/didgpu</a>.</p>
-<p>In December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and weights. Where both packages gave an answer the results agreed. The exceptions are known: <code>didgpu_twfe()</code> treats unknown leads and lags differently from <code>fixest</code> (see its help page), and <code>DIDmultiplegtDYN</code> 2.4.0 has an error in <code>by_path</code> that its version 2.4.1 corrects.</p>
+<p>In December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and missing values, and with or without never-treated units. This found errors, some of them large, which version 0.2.2 corrects: if you used an earlier version, please read <code>NEWS.md</code>. Since then the results agree where both packages give an answer. The known exceptions are on the help pages; for instance, <code>didgpu_twfe()</code> treats unknown leads and lags differently from <code>fixest</code>.</p>
 
 
 </section>

@@ -70,7 +70,7 @@
     "href": "index.html#status",
     "title": "didgpu",
     "section": "0.6 Status",
-    "text": "0.6 Status\ndidgpu is actively maintained. Source and issue tracker: https://github.com/JoshuaAmmons/didgpu.\nIn December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and weights. Where both packages gave an answer the results agreed. The exceptions are known: didgpu_twfe() treats unknown leads and lags differently from fixest (see its help page), and DIDmultiplegtDYN 2.4.0 has an error in by_path that its version 2.4.1 corrects.",
+    "text": "0.6 Status\ndidgpu is actively maintained. Source and issue tracker: https://github.com/JoshuaAmmons/didgpu.\nIn December 2026 every estimator with a reference package was compared with it on thousands of random panels, with random options, gaps and missing values, and with or without never-treated units. This found errors, some of them large, which version 0.2.2 corrects: if you used an earlier version, please read NEWS.md. Since then the results agree where both packages give an answer. The known exceptions are on the help pages; for instance, didgpu_twfe() treats unknown leads and lags differently from fixest.",
     "crumbs": [
       "Get Started",
       "<span class='chapter-number'>1</span>  <span class='chapter-title'>Welcome</span>"
@@ -981,7 +981,7 @@
     "href": "chapters/13-faq.html#does-didgpu-agree-with-didmultiplegtdyn-did-fect",
     "title": "14  FAQ",
     "section": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?",
-    "text": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?\nYes. In December 2026 each estimator was compared with its reference package on thousands of random panels, with random options, gaps and weights, and where both gave an answer they agreed. With the same seed the bootstrap standard errors of didgpu() are those of DIDmultiplegtDYN too. Differences are listed in NEWS.md and on the help pages.",
+    "text": "15.5 Does didgpu agree with DIDmultiplegtDYN / did / fect?\nYes, from version 0.2.2 on. In December 2026 each estimator was compared with its reference package on thousands of random panels, with random options, gaps and missing values, and with or without never-treated units. Earlier versions gave wrong results on some of these panels: see NEWS.md. With the same seed the bootstrap standard errors of didgpu() are those of DIDmultiplegtDYN too. Differences are listed in NEWS.md and on the help pages.",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -993,7 +993,7 @@
     "href": "chapters/13-faq.html#can-i-use-didgpu-with-weighted-panels",
     "title": "14  FAQ",
     "section": "15.6 Can I use didgpu with weighted panels?",
-    "text": "15.6 Can I use didgpu with weighted panels?\nYes. Every estimator family accepts a weight = \"wt_col\" argument. The four sample-size columns (N, Switchers, N.w, Switchers.w) report both unweighted counts and weighted sums explicitly, so you know exactly what you’re being shown.",
+    "text": "15.6 Can I use didgpu with weighted panels?\ndidgpu() and didgpu_did_static() take a weight = \"wt_col\" argument; the other estimators do not. In didgpu() the four sample-size columns (N, Switchers, N.w, Switchers.w) report both unweighted counts and weighted sums explicitly, so you know exactly what you’re being shown.",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1037,11 +1037,83 @@
     ]
   },
   {
+    "objectID": "chapters/14-changelog.html#wrong-results-from-didgpu_fect-without-never-treated-units",
+    "href": "chapters/14-changelog.html#wrong-results-from-didgpu_fect-without-never-treated-units",
+    "title": "15  Changelog",
+    "section": "17.1 Wrong results from didgpu_fect() without never-treated units",
+    "text": "17.1 Wrong results from didgpu_fect() without never-treated units\n\nA period in which no unit is untreated got a period effect of zero instead of being left out, as ‘fect’ does. If every unit is treated in the end, the last periods are like that, and the ATT was far off: 2.3 for a true effect of 1 in a simulated panel. It now agrees with ‘fect’, with a warning that names the periods.\ndidgpu_fect_placebo() kept units with no untreated period outside the ones under test, and their whole level became a placebo effect: about 4 where the truth was 0. Such units are now left out, and the numbers are those of fect(placeboTest = TRUE). It has a min_T0 argument.\nRows with a missing outcome counted as untreated periods for min_T0, so other units were kept than in ‘fect’.\nWith a treatment that switches on and off, Effect_k now covers every treated spell, as in ‘fect’, not only the first.\nA missing treatment was taken as untreated. A treatment that is missing or not 0/1 is now an error, and so is a panel with no treated unit left.\ndidgpu_loo() refits with the min_T0, tol and max_iter of the fit.\n\nPlease rerun didgpu_fect() if every unit is treated in the end or outcomes are missing, and any didgpu_fect_placebo().",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/14-changelog.html#didgpu_test_sharp_null-is-a-new-implementation",
+    "href": "chapters/14-changelog.html#didgpu_test_sharp_null-is-a-new-implementation",
+    "title": "15  Changelog",
+    "section": "17.2 didgpu_test_sharp_null() is a new implementation",
+    "text": "17.2 didgpu_test_sharp_null() is a new implementation\n\nThe old one never rejected full mediation, not even with a large direct effect, and ignored cluster and reg_formula. Please do not rely on its results. The new one gives the numbers of test_sharp_null(method = \"CS\") in the authors’ package ‘TestMechs’, for two or more levels of the mediator and with clustered data.\nmethod = \"ARP\" and \"FSST\", reg_formula, B, seed and backend are gone; for these methods and for covariates use ‘TestMechs’. num_Ybins is NULL by default, as there.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/14-changelog.html#didgpu_bacon-with-always-treated-units",
+    "href": "chapters/14-changelog.html#didgpu_bacon-with-always-treated-units",
+    "title": "15  Changelog",
+    "section": "17.3 didgpu_bacon() with always-treated units",
+    "text": "17.3 didgpu_bacon() with always-treated units\n\nIt dropped units treated from the first period on, so that the reported TWFE estimate was that of a smaller sample and the weight on already-treated controls was too low. They are now the controls of the “Later vs Always Treated” comparisons, as in ‘bacondecomp’, and count in forbidden_weight.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/14-changelog.html#didgpu_cs-without-never-treated-units",
+    "href": "chapters/14-changelog.html#didgpu_cs-without-never-treated-units",
+    "title": "15  Changelog",
+    "section": "17.4 didgpu_cs() without never-treated units",
+    "text": "17.4 didgpu_cs() without never-treated units\n\nThe last treated cohort now only serves as a comparison group, and the periods from its treatment on are left out, as in ‘did’. Before, control_group = \"never\" stopped, and \"notyet\" gave that cohort pre-treatment effects of its own, which changed the averages before treatment. With missing rows, others could change too, because other units were dropped to balance the panel.\ndidgpu_cs_continuous() warns that it uses only the first treated period if there are more; ‘contdid’ averages over all of them.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/14-changelog.html#small-differences-between-didgpu-and-didmultiplegtdyn",
+    "href": "chapters/14-changelog.html#small-differences-between-didgpu-and-didmultiplegtdyn",
+    "title": "15  Changelog",
+    "section": "17.5 Small differences between didgpu() and ‘DIDmultiplegtDYN’",
+    "text": "17.5 Small differences between didgpu() and ‘DIDmultiplegtDYN’\n\nWith a missing treatment just before a unit’s switch, the unit could be left out as a comparison when the last periods have no untreated unit. One random panel differed from ‘DIDmultiplegtDYN’ by 0.11. They now agree.\nWith cluster, a switcher whose only control is in its own cluster dropped out of the standard errors. In ‘DIDmultiplegtDYN’ it counts.\npredict_het left out of the placebo regressions the units that switch when no untreated unit is left.\nThe Switchers column left out switchers whose weight is 0 or missing; ‘DIDmultiplegtDYN’ counts them. Estimates and standard errors are unchanged.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/14-changelog.html#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous",
+    "href": "chapters/14-changelog.html#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous",
+    "title": "15  Changelog",
+    "section": "17.6 Missing outcomes in didgpu_twfe(), didgpu_did_static() and didgpu_did_continuous()",
+    "text": "17.6 Missing outcomes in didgpu_twfe(), didgpu_did_static() and didgpu_did_continuous()\n\ndidgpu_twfe() ignored the treatment in rows without an outcome, so that leads and lags pointing to them became 0. Rows without a cluster are now left out, as in ‘fixest’.\ndidgpu_did_static() compared the periods on both sides of a missing outcome. Like ‘DIDmultiplegt’, it now does that only when the row itself is absent. Rows with a missing weight are left out; they used to stop it.\ndidgpu_did_continuous() took the change of a unit without its first or last period over the shorter time, which mixed up the common trend. Such units are now left out, with a message.",
+    "crumbs": [
+      "Get Started",
+      "Reference",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Changelog</span>"
+    ]
+  },
+  {
     "objectID": "chapters/14-changelog.html#didgpu_fect-checkpoints-and-workers",
     "href": "chapters/14-changelog.html#didgpu_fect-checkpoints-and-workers",
     "title": "15  Changelog",
-    "section": "17.1 didgpu_fect() checkpoints and workers",
-    "text": "17.1 didgpu_fect() checkpoints and workers\n\nResuming from a checkpoint_dir did not check what was in it, so a folder written for other data or another method gave back the old results. It is now an error, and so is a checkpoint from an earlier version.\nn_workers was accepted but did nothing. It now runs the bootstrap in parallel, with the same results.",
+    "section": "17.7 didgpu_fect() checkpoints and workers",
+    "text": "17.7 didgpu_fect() checkpoints and workers\n\nResuming from a checkpoint_dir did not check what was in it, so a folder written for other data or another method gave back the old results. It is now an error, and so is a checkpoint from an earlier version.\nn_workers was accepted but did nothing. It now runs the bootstrap in parallel, with the same results.",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1052,8 +1124,8 @@
     "objectID": "chapters/14-changelog.html#a-bootstrap-now-gives-bootstrap-standard-errors",
     "href": "chapters/14-changelog.html#a-bootstrap-now-gives-bootstrap-standard-errors",
     "title": "15  Changelog",
-    "section": "17.2 A bootstrap now gives bootstrap standard errors",
-    "text": "17.2 A bootstrap now gives bootstrap standard errors\n\ndidgpu() with bootstrap or bootstrap_reps reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with continuous, where the analytic standard errors can be too small. For analytic standard errors leave bootstrap_reps at 0.\nCheckpoints of bootstrap runs from earlier versions cannot be resumed.",
+    "section": "17.8 A bootstrap now gives bootstrap standard errors",
+    "text": "17.8 A bootstrap now gives bootstrap standard errors\n\ndidgpu() with bootstrap or bootstrap_reps reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with continuous, where the analytic standard errors can be too small. For analytic standard errors leave bootstrap_reps at 0.\nCheckpoints of bootstrap runs from earlier versions cannot be resumed.",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1064,8 +1136,8 @@
     "objectID": "chapters/14-changelog.html#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit",
     "href": "chapters/14-changelog.html#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit",
     "title": "15  Changelog",
-    "section": "17.3 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit",
-    "text": "17.3 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit\n\nThe factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. \"fe\" and \"mc\" were right.\n\nPlease rerun anything that used method = \"ife\".",
+    "section": "17.9 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit",
+    "text": "17.9 didgpu_fect(method = \"ife\") was not the interactive-fixed-effects fit\n\nThe factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. \"fe\" and \"mc\" were right.\n\nPlease rerun anything that used method = \"ife\".",
     "crumbs": [
       "Get Started",
       "Reference",
@@ -1076,8 +1148,8 @@
     "objectID": "chapters/14-changelog.html#found-by-comparing-every-estimator-with-its-original-on-random-data",
     "href": "chapters/14-changelog.html#found-by-comparing-every-estimator-with-its-original-on-random-data",
     "title": "15  Changelog",
-    "section": "17.4 Found by comparing every estimator with its original on random data",
-    "text": "17.4 Found by comparing every estimator with its original on random data\n\ndidgpu() with trends_lin or trends_nonparam on a panel with missing rows gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With trends_nonparam, a lag could reach across a gap. With trends_lin and controls together the standard errors were slightly off on any panel.\ndidgpu() with continuous differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with trends_lin.\nThe joint tests of didgpu() were NA (or stopped, with effects_equal) when a single placebo or effect had no standard error.\nCollinear controls in didgpu(): the reference keeps one of them; didgpu shared the coefficient among them, which is a different adjustment.\npredict_het gave a group no weight if its first outcome was missing, and did not allow for trends_lin.\ndidgpu_honest_did() treated the estimates as uncorrelated. It now uses their covariance matrix. For a didgpu_cs() fit it also now requires base_period = \"universal\" and leaves out the period before treatment, as HonestDiD’s authors do for ‘did’. Intervals change.\ndidgpu_freyaldenhoven() took leads and lags by row, so on a panel with gaps it reached across them; they are now by period, as in ‘eventstudyr’. A row with a missing outcome still counts for the policy’s leads and lags.\ndidgpu_freyaldenhoven() and didgpu_twfe() could return meaningless numbers when the leads and lags were collinear, as in a very short panel. They now always stop and say so.\ndidgpu_cs() estimated some cells that did::att_gt() refuses to: where a covariate predicts treatment almost perfectly, or the covariates of the control units are collinear. Those cells are now NA, with did’s warning. It also warns about very small groups, and stops if the never-treated group is too small to be the comparison, as did does.",
+    "section": "17.10 Found by comparing every estimator with its original on random data",
+    "text": "17.10 Found by comparing every estimator with its original on random data\n\ndidgpu() with trends_lin or trends_nonparam on a panel with missing rows gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With trends_nonparam, a lag could reach across a gap. With trends_lin and controls together the standard errors were slightly off on any panel.\ndidgpu() with continuous differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with trends_lin.\nThe joint tests of didgpu() were NA (or stopped, with effects_equal) when a single placebo or effect had no standard error.\nCollinear controls in didgpu(): the reference keeps one of them; didgpu shared the coefficient among them, which is a different adjustment.\npredict_het gave a group no weight if its first outcome was missing, and did not allow for trends_lin.\ndidgpu_honest_did() treated the estimates as uncorrelated. It now uses their covariance matrix. For a didgpu_cs() fit it also now requires base_period = \"universal\" and leaves out the period before treatment, as HonestDiD’s authors do for ‘did’. Intervals change.\ndidgpu_freyaldenhoven() took leads and lags by row, so on a panel with gaps it reached across them; they are now by period, as in ‘eventstudyr’. A row with a missing outcome still counts for the policy’s leads and lags.\ndidgpu_freyaldenhoven() and didgpu_twfe() could return meaningless numbers when the leads and lags were collinear, as in a very short panel. They now always stop and say so.\ndidgpu_cs() estimated some cells that did::att_gt() refuses to: where a covariate predicts treatment almost perfectly, or the covariates of the control units are collinear. Those cells are now NA, with did’s warning. It also warns about very small groups, and stops if the never-treated group is too small to be the comparison, as did does.",
     "crumbs": [
       "Get Started",
       "Reference",
