@@ -149,6 +149,20 @@
   # weight_XX_input is kept until the sample restrictions below have run;
   # they blank rows, so N_gt is recomputed after them.
 
+  # When each group's treatment is first and last known, and when it first goes
+  # missing after the first outcome. The reference notes these before it drops
+  # anything (main.R:151-160), so a treatment seen only in a period that is
+  # dropped below still counts as known.
+  first_last <- function(x, f) if (length(x)) f(x) else NA_integer_
+  d[, `:=`(min_t_dnm_XX = first_last(time_XX[!is.na(treatment_XX)], min),
+           max_t_dnm_XX = first_last(time_XX[!is.na(treatment_XX)], max),
+           mty_XX = first_last(time_XX[present_XX & !is.na(outcome_XX)], min)),
+    by = group_XX]
+  d[, mtdm_XX := first_last(
+        time_XX[present_XX & is.na(treatment_XX) & !is.na(mty_XX) &
+                  time_XX >= mty_XX], min),
+    by = group_XX]
+
   # dont_drop_larger_lower: by default, drop rows from groups that have
   # had BOTH a strict increase AND a strict decrease in treatment
   # (non-monotone path). Reference: main.R:185-191. The drop is partial
@@ -305,30 +319,16 @@
   # group's treatment goes missing -- after its outcome is first seen --
   # before its first switch, its outcomes from then on are dropped.
   if (isTRUE(drop_if_d_miss_before_first_switch)) {
-    d[, mty_XX := {
-        x <- time_XX[present_XX & !is.na(outcome_XX)]
-        if (length(x)) min(x) else NA_integer_ }, by = group_XX]
-    d[, mtdm_XX := {
-        x <- time_XX[present_XX & is.na(treatment_XX) & !is.na(mty_XX) &
-                       time_XX >= mty_XX]
-        if (length(x)) min(x) else NA_integer_ }, by = group_XX]
     d[!is.na(mtdm_XX) & mtdm_XX < F_g_XX & time_XX >= mtdm_XX,
       outcome_XX := NA_real_]
-    d[, c("mty_XX", "mtdm_XX") := NULL]
   }
+  d[, c("mty_XX", "mtdm_XX") := NULL]
   # A group with no surviving row does not reach the reference's balanced
   # panel at all, though it still counts in G.
   d[, ghost_XX := !any(present_XX), by = group_XX]
 
   # (4) Outcomes before a group's first observed treatment are dropped
   #     (main.R:231).
-  d[, `:=`(min_t_dnm_XX = {
-             x <- time_XX[!is.na(treatment_XX)]
-             if (length(x)) min(x) else NA_integer_ },
-           max_t_dnm_XX = {
-             x <- time_XX[!is.na(treatment_XX)]
-             if (length(x)) max(x) else NA_integer_ }),
-    by = group_XX]
   d[!is.na(min_t_dnm_XX) & time_XX < min_t_dnm_XX, outcome_XX := NA_real_]
 
   # (5) Gappy switch dates (main.R:229-245). If the last period observed
@@ -555,7 +555,8 @@
 .zero_weight_switchers <- function(d, k, direction, diff_y, n_control,
                                    placebo = FALSE) {
   i <- which(d$N_gt_XX == 0 & d$time_XX == d$F_g_XX + k - 1L & k <= d$L_g_XX &
-               d$S_g_XX == direction & !is.na(diff_y) & n_control > 0)
+               d$S_g_XX == direction & !is.na(d$outcome_XX) &
+               !is.na(diff_y) & n_control > 0)
   if (length(i) && "still_switcher_XX" %in% names(d)) {
     i <- i[d$still_switcher_XX[i] %in% 1L]
   }

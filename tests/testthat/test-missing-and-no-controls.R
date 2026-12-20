@@ -175,3 +175,19 @@ test_that("didgpu: a switcher without a weight is counted, not used", {
   expect_equal(one_out[1, "Switchers"], all_in[1, "Switchers"])
   expect_equal(one_out[1, "Switchers.w"], all_in[1, "Switchers.w"] - 1)
 })
+
+test_that("didgpu: a treatment known only in a dropped period still counts", {
+  # Nobody is untreated in period 5, so it leaves the sample. Unit 1 is then
+  # never treated, and its missing treatment in period 4 lies between two known
+  # ones: it is a comparison in period 4, as in DIDmultiplegtDYN.
+  d <- expand.grid(t = 1:5, id = 1:4)
+  first <- c(5, 4, 5, 3)
+  d$D <- as.integer(d$t >= first[d$id])
+  d$D[d$id == 1 & d$t == 4] <- NA
+  d$Y <- c(0, 0, 0, 1, 9,  0, 0, 0, 5, 9,  0, 0, 0, 3, 9,  0, 0, 7, 8, 9)
+  e <- didgpu(d, "Y", "id", "t", "D", effects = 1, graph_off = TRUE,
+              backend = "r", verbose = FALSE)$results$Effects
+  # Unit 4 in period 3: 7 - 0. Unit 2 in period 4: 5 - mean(1, 3).
+  expect_equal(unname(e[1, "Estimate"]), (7 + 3) / 2)
+  expect_equal(unname(e[1, "N"]), 4 + 3)
+})

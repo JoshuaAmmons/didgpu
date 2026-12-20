@@ -45,8 +45,11 @@ missing, and any `didgpu_fect_placebo()`.
 - `didgpu_cs_continuous()` warns that it uses only the first treated period if
   there are more; 'contdid' averages over all of them.
 
-## Switcher counts in `didgpu()`
+## `didgpu()` without never-treated units
 
+- With a missing treatment just before a unit's switch, the unit could be left
+  out as a comparison when the last periods have no untreated unit. One random
+  panel differed from 'DIDmultiplegtDYN' by 0.11. They now agree.
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
 
