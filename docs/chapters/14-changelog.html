@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-70afcebbfc3a9573a6154d59fb1aa5b5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -576,6 +576,7 @@ ul.task-list li input[type="checkbox"] {
 <li><strong>Rows with a missing outcome</strong> counted as untreated periods for <code>min_T0</code>, so other units were kept than in ‘fect’.</li>
 <li>With a treatment that switches on and off, <code>Effect_k</code> now covers every treated spell, as in ‘fect’, not only the first.</li>
 <li>A missing treatment was taken as untreated. A treatment that is missing or not 0/1 is now an error, and so is a panel with no treated unit left.</li>
+<li>A warning if the untreated observations do not link all units and periods, so that effects are not identified; ‘fect’ gives an arbitrary number there.</li>
 <li><code>didgpu_loo()</code> refits with the <code>min_T0</code>, <code>tol</code> and <code>max_iter</code> of the fit.</li>
 </ul>
 <p>Please rerun <code>didgpu_fect()</code> if every unit is treated in the end or outcomes are missing, and any <code>didgpu_fect_placebo()</code>.</p>
@@ -605,6 +606,7 @@ ul.task-list li input[type="checkbox"] {
 <ul>
 <li>With a missing treatment just before a unit’s switch, the unit could be left out as a comparison when the last periods have no untreated unit. One random panel differed from ‘DIDmultiplegtDYN’ by 0.11. They now agree.</li>
 <li>With <code>cluster</code>, a switcher whose only control is in its own cluster dropped out of the standard errors. In ‘DIDmultiplegtDYN’ it counts.</li>
+<li>With <code>continuous</code>, the standard errors were slightly off if a switcher’s row at its switch date was missing or dropped.</li>
 <li><code>predict_het</code> left out of the placebo regressions the units that switch when no untreated unit is left.</li>
 <li>With <code>trends_lin</code> and treatments that go both up and down, placebos could include a direction that ‘DIDmultiplegtDYN’ leaves out, and <code>N</code> counted a comparison twice if it served both directions.</li>
 <li>With <code>trends_lin</code>, a unit without any usable row had a small share in the standard errors if there were <code>controls</code>, and stopped the command if there was a <code>cluster</code>.</li>
