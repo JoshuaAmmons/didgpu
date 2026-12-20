@@ -2,70 +2,74 @@
 % Please edit documentation in R/testmechs.R
 \name{didgpu_test_sharp_null}
 \alias{didgpu_test_sharp_null}
-\title{Sharp test of full mediation (withdrawn)}
+\title{Sharp test of full mediation}
 \usage{
 didgpu_test_sharp_null(
   df,
   d,
   m,
   y,
-  method = c("CS", "ARP", "FSST"),
-  B = 500L,
-  num_Ybins = 5L,
+  method = "CS",
+  num_Ybins = NULL,
   cluster = NULL,
-  reg_formula = NULL,
-  alpha = 0.05,
-  seed = 1L,
-  backend = "auto"
+  alpha = 0.05
 )
 }
 \arguments{
-\item{df}{A data.frame. Cross-sectional; one row per observation.}
+\item{df}{A data.frame. Cross-sectional; one row per observation. Rows with
+a missing \code{d}, \code{m} or \code{y} are left out.}
 
 \item{d}{Character. Column name of the binary treatment (0/1).}
 
-\item{m}{Character. Column name of the discrete mediator.}
+\item{m}{Character. Column name of the mediator: numeric, with at least two
+levels, in the order in which the treatment can move it.}
 
-\item{y}{Character. Column name of the outcome (continuous outcomes
-are binned to \code{num_Ybins} quantile bins).}
+\item{y}{Character. Column name of the outcome.}
 
-\item{method}{One of \code{"CS"} (Cox-Shi), \code{"ARP"} (Andrews-Roth-Pakes),
-or \code{"FSST"} (Fang-Santos-Shaikh-Torgovitsky). Default \code{"CS"}.}
+\item{method}{Only \code{"CS"} (Cox-Shi).}
 
-\item{B}{Integer. Number of bootstrap resamples for variance
-estimation. Default \code{500L}.}
+\item{num_Ybins}{Integer or NULL. The number of quantile bins for \code{y}. \code{NULL}
+(the default) uses \code{y} as it is, or 5 bins, with a message, if it has few
+observations per value.}
 
-\item{num_Ybins}{Integer or NULL. For continuous \code{y}, the number of
-quantile bins to use. Default \code{5L}. Ignored when \code{y} is already
-discrete.}
-
-\item{cluster}{Character or NULL. Column name for cluster bootstrap.}
-
-\item{reg_formula}{Optional one-sided formula for regression-adjusted
-partial densities.}
+\item{cluster}{Character or NULL. Column name to cluster the variance on.}
 
 \item{alpha}{Numeric. Test level. Default \code{0.05}.}
-
-\item{seed}{Integer. RNG seed.}
-
-\item{backend}{One of \code{"auto"}, \code{"r"}, \code{"cuda"}. \code{"auto"} picks
-\code{"cuda"} when available.}
 }
 \value{
-Nothing: it stops with an error.
+A list with \code{reject} (logical), \code{test_stat}, \code{cv} (critical value),
+\code{pval}, \code{df} (degrees of freedom), \code{method}, \code{K} (levels of the mediator),
+\code{d_y} (values of the outcome) and \code{n}.
 }
 \description{
-\strong{This function now always stops.} In simulations with a large direct
-effect it never rejected the null, with any of its three methods, so it
-could not tell full mediation from its absence. Use the authors'
-'TestMechs' package instead.
-
-It was meant to test whether a binary treatment \code{D} affects an outcome \code{Y} only
-through a discrete mediator \code{M}. The null hypothesis is sharp full
-mediation: \code{Y(1, m) = Y(0, m)} for every level \code{m}. Implemented via
-three moment-inequality testing procedures.
+Tests whether a randomly assigned binary treatment \code{D} affects an outcome
+\code{Y} only through a discrete mediator \code{M}: the null hypothesis is
+\code{Y(1, m) = Y(0, m)} for every person and every level \code{m}. It assumes that
+the treatment never lowers the mediator. A rejection means that the mediator
+is not the whole story; no rejection does not show that it is.
+}
+\details{
+The test is that of Kwon and Roth (2026) with the inference of Cox and Shi
+(2023), and gives the numbers of \code{TestMechs::test_sharp_null(method = "CS")}.
+That package has more: other inference methods (ARP and FSST), covariates
+and instruments, and bounds on how many people are affected directly.
+}
+\examples{
+if (requireNamespace("quadprog", quietly = TRUE)) {
+  set.seed(1)
+  n <- 1000
+  D <- rbinom(n, 1, 0.5)
+  M <- as.integer(runif(n) < 0.3 + 0.3 * D)
+  # D also acts directly on Y, so the null is false.
+  Y <- rbinom(n, 1, 0.3 + 0.2 * M + 0.3 * D)
+  didgpu_test_sharp_null(data.frame(D, M, Y), "D", "M", "Y")$pval
+}
 }
 \references{
 Kwon, S. and Roth, J. (2026). "Testing Mechanisms." \emph{Review of
 Economic Studies}, forthcoming.
+
+Cox, G. and Shi, X. (2023). "Simple Adaptive Size-Exact Testing for
+Full-Vector and Subvector Inference in Moment Inequality Models." \emph{Review of
+Economic Studies} 90 (1): 201-228.
 }

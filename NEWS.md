@@ -22,11 +22,16 @@
 Please rerun `didgpu_fect()` if every unit is treated in the end or outcomes are
 missing, and any `didgpu_fect_placebo()`.
 
-## `didgpu_test_sharp_null()` is withdrawn
+## `didgpu_test_sharp_null()` is a new implementation
 
-- It never rejected full mediation, not even with a large direct effect, and
-  ignored `cluster` and `reg_formula`. It now stops with an error. Please do not
-  rely on its earlier results; the authors' package is 'TestMechs'.
+- The old one never rejected full mediation, not even with a large direct
+  effect, and ignored `cluster` and `reg_formula`. **Please do not rely on its
+  results.** The new one gives the numbers of `test_sharp_null(method = "CS")` in
+  the authors' package 'TestMechs', for two or more levels of the mediator and
+  with clustered data.
+- `method = "ARP"` and `"FSST"`, `reg_formula`, `B`, `seed` and `backend` are gone;
+  for these methods and for covariates use 'TestMechs'. `num_Ybins` is `NULL` by
+  default, as there.
 
 ## `didgpu_bacon()` with always-treated units
 

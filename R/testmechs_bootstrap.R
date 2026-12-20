@@ -153,3 +153,40 @@
   }
   stats::cov(boot_matrix)
 }
+
+
+# Compute the empirical partial-density vector beta.obs from a data
+# frame, given d, m, y columns. The convention is the stacked vector:
+#   beta = [P(Y = y, M = m | D = 0) for all (y, m),
+#           P(Y = y, M = m | D = 1) for all (y, m)]
+# of length 2 * K * d_y, where K = #distinct values of m and d_y =
+# #distinct values of y.
+#
+# Returns the beta vector and the cell-count breakdown (useful for
+# the bootstrap reductions later).
+#' @keywords internal
+#' @noRd
+.testmechs_partial_density <- function(d_vec, m_vec, y_vec) {
+  stopifnot(length(d_vec) == length(m_vec),
+            length(m_vec) == length(y_vec))
+  d_vec <- as.integer(d_vec)
+  m_vec <- as.integer(m_vec)
+  y_vec <- as.integer(y_vec)
+  K   <- max(m_vec, na.rm = TRUE)
+  d_y <- max(y_vec, na.rm = TRUE)
+  beta <- numeric(2 * K * d_y)
+  n_per_d <- table(d_vec)
+  for (dd in c(0L, 1L)) {
+    if (is.na(n_per_d[as.character(dd)])) next
+    n_dd <- as.integer(n_per_d[as.character(dd)])
+    for (mm in seq_len(K)) {
+      for (yy in seq_len(d_y)) {
+        count <- sum(d_vec == dd & m_vec == mm & y_vec == yy, na.rm = TRUE)
+        # Index into beta: block dd of K * d_y, then position (m-1)*d_y + y.
+        pos <- dd * K * d_y + (mm - 1L) * d_y + yy
+        beta[pos] <- count / n_dd
+      }
+    }
+  }
+  list(beta = beta, K = K, d_y = d_y)
+}

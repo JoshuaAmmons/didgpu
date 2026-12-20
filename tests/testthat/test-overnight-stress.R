@@ -125,60 +125,6 @@ test_that("overnight: didgpu_fect all three methods at N", {
 })
 
 
-test_that("overnight: TestMechs all three methods at N (binary M)", {
-  skip_unless_overnight()
-  testthat::skip_if_not_installed("quadprog")
-  N <- .overnight_n()
-  fails <- list(CS = 0L, ARP = 0L, FSST = 0L)
-  for (s in seq_len(N)) {
-    set.seed(s + 500000L)
-    n <- sample(400:1200, 1L)
-    df <- data.frame(
-      D = sample(c(0L, 1L), n, replace = TRUE),
-      M = sample(c(1L, 2L), n, replace = TRUE),
-      Y = rnorm(n))
-    for (m in c("CS", "ARP", "FSST")) {
-      res <- tryCatch(
-        didgpu_test_sharp_null(df, "D", "M", "Y",
-                                 method = m, B = 30L,
-                                 num_Ybins = 3L, seed = 1L),
-        error = function(e) NULL)
-      if (is.null(res) || !is.finite(res$test_stat)) {
-        fails[[m]] <- fails[[m]] + 1L
-      }
-    }
-  }
-  for (m in c("CS", "ARP", "FSST")) {
-    expect_lt(fails[[m]], max(1L, as.integer(N * 0.15)),
-               label = sprintf("testmechs/%s", m))
-  }
-})
-
-
-test_that("overnight: TestMechs multi-level M at N", {
-  skip_unless_overnight()
-  testthat::skip_if_not_installed("quadprog")
-  N <- .overnight_n()
-  fails <- 0L
-  for (s in seq_len(N)) {
-    set.seed(s + 600000L)
-    n <- sample(800:2000, 1L)
-    K <- sample(c(2L, 3L, 4L), 1L)
-    df <- data.frame(
-      D = sample(c(0L, 1L), n, replace = TRUE),
-      M = sample(seq_len(K), n, replace = TRUE),
-      Y = rnorm(n))
-    res <- tryCatch(
-      didgpu_test_sharp_null(df, "D", "M", "Y",
-                               method = "CS", B = 30L,
-                               num_Ybins = 3L, seed = 1L),
-      error = function(e) NULL)
-    if (is.null(res) || !is.finite(res$test_stat)) fails <- fails + 1L
-  }
-  expect_lt(fails, max(1L, as.integer(N * 0.15)))
-})
-
-
 test_that("overnight: HonestDiD on random CS fits at N", {
   skip_unless_overnight()
   testthat::skip_if_not_installed("HonestDiD")

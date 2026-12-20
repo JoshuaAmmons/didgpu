@@ -19,6 +19,15 @@ Adapted, with modifications made in 2026:
                   and drdid_panel()
 
 
+TestMechs  (https://github.com/jonathandroth/TestMechs)
+--------------------------------------------------------
+Copyright (C) Soonwoo Kwon and Jonathan Roth. Licensed under GPL-3 or later.
+
+Adapted, with modifications made in 2026:
+  R/testmechs.R   test_sharp_null() for method = "CS", with
+                  analytic_variance(), cox_shi_nonuisance() and discretize_y()
+
+
 DIDmultiplegtDYN  (https://cran.r-project.org/package=DIDmultiplegtDYN)
 ------------------------------------------------------------------------
 Adapted, with modifications made in 2026:

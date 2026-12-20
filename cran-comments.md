@@ -11,7 +11,7 @@ pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
   those that run 'DIDmultiplegtDYN', now call `skip_on_cran()`. Timing is below.
 * **"Clean-room reimplementation".** The DESCRIPTION, and my reply, called the
   package this. It was written against the source of the reference packages
-  and contains code adapted from two of them, so the wording is gone and the
+  and contains code adapted from three of them, so the wording is gone and the
   credits are in place (next section).
 * **Possibly misspelled words.** `Chaisemartin`, `D'Haultfoeuille`, `Callaway`
   and `Sant'Anna` are the authors of the methods. `multivalued`,
@@ -21,7 +21,8 @@ pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
 ## Licence and code from other packages
 
 The package is now GPL-3 (0.1.2 was submitted as MIT). It contains code adapted
-from 'DRDID' (GPL-3) and 'DIDmultiplegtDYN' (MIT). Their authors are in
+from 'DRDID' (GPL-3), 'TestMechs' (GPL-3, on GitHub) and 'DIDmultiplegtDYN'
+(MIT). Their authors are in
 `Authors@R`, and `inst/COPYRIGHTS` lists the files and the MIT notice.
 
 ## Test environment
