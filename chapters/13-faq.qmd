@@ -36,16 +36,17 @@ the same call. didgpu picks up at the first missing cell. See
 
 ## Does didgpu agree with DIDmultiplegtDYN / did / fect?
 
-Yes. In December 2026 each estimator was compared with its reference package on
-thousands of random panels, with random options, gaps and weights, and where both
-gave an answer they agreed. With the same seed the bootstrap standard errors of
+Yes, from version 0.2.2 on. In December 2026 each estimator was compared with its
+reference package on thousands of random panels, with random options, gaps and
+missing values, and with or without never-treated units. Earlier versions gave
+wrong results on some of these panels: see `NEWS.md`. With the same seed the bootstrap standard errors of
 `didgpu()` are those of `DIDmultiplegtDYN` too. Differences are listed in
 `NEWS.md` and on the help pages.
 
 ## Can I use didgpu with weighted panels?
 
-Yes. Every estimator family accepts a `weight = "wt_col"` argument.
-The four sample-size columns (`N`, `Switchers`, `N.w`, `Switchers.w`)
+`didgpu()` and `didgpu_did_static()` take a `weight = "wt_col"` argument; the
+other estimators do not. In `didgpu()` the four sample-size columns (`N`, `Switchers`, `N.w`, `Switchers.w`)
 report both unweighted counts and weighted sums explicitly, so you
 know exactly what you're being shown.
 

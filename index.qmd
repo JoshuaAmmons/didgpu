@@ -86,8 +86,9 @@ didgpu is actively maintained. Source and issue tracker:
 <https://github.com/JoshuaAmmons/didgpu>.
 
 In December 2026 every estimator with a reference package was compared with it
-on thousands of random panels, with random options, gaps and weights. Where
-both packages gave an answer the results agreed. The exceptions are known:
-`didgpu_twfe()` treats unknown leads and lags differently from `fixest` (see its
-help page), and `DIDmultiplegtDYN` 2.4.0 has an error in `by_path` that its
-version 2.4.1 corrects.
+on thousands of random panels, with random options, gaps and missing values, and
+with or without never-treated units. This found errors, some of them large,
+which version 0.2.2 corrects: if you used an earlier version, please read
+`NEWS.md`. Since then the results agree where both packages give an answer. The
+known exceptions are on the help pages; for instance, `didgpu_twfe()` treats
+unknown leads and lags differently from `fixest`.
