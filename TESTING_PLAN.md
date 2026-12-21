@@ -11,6 +11,14 @@ own fix (on GitHub if it is not on CRAN yet), and NEWS says so.
 All heavy runs: inside a memory-capped job (24–30 GB), at most two R processes,
 below-normal priority.
 
+## Open items
+
+- **`didgpu()` SE with `controls` and a missing `trends_nonparam` value on a
+  switcher's switch row.** The SE differs from 'DIDmultiplegtDYN' by about 2e-5
+  relative, while the estimates are the same. Found 21 Dec in the covariance
+  audit (seed 21000796). It goes away without `controls`, and also when that one
+  value is filled in or its row is dropped.
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
