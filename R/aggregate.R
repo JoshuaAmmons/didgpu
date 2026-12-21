@@ -331,8 +331,12 @@
 
   # Test that the effects in [lb, ub] are equal (did_multiplegt_main.R:
   # 2125-2253): a chi-square on their deviations from their mean.
-  p_equal <- NULL
-  if (isTRUE(args$effects_equal) && n_e > 1L) {
+  # As 'DIDmultiplegtDYN' since its GitHub fix of 18 December 2026: the test is
+  # not computed (NA) if there is one effect, or the range starts past the last
+  # effect (2.4.1 stops there with "object 'p_equality_effects' not found").
+  p_equal <- if (isTRUE(args$effects_equal)) NA_real_ else NULL
+  if (isTRUE(args$effects_equal) &&
+      n_e > max(1L, args$effects_equal_lb %||% 1L)) {
     lb <- args$effects_equal_lb %||% 1L
     ub <- args$effects_equal_ub %||% n_e
     if (ub > n_e) {

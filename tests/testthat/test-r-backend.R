@@ -89,8 +89,10 @@ test_that("Effects/Placebos sample-size columns match reference", {
                as.numeric(ref$results$Effects[, 5]))
   expect_equal(as.numeric(us$results$Effects[, "Switchers"]),
                as.numeric(ref$results$Effects[, 6]))
-  expect_equal(as.numeric(us$results$Placebos[, "N"]),
-               as.numeric(ref$results$Placebos[, 5]))
+  if (dyn_placebo_n_fixed()) {
+    expect_equal(as.numeric(us$results$Placebos[, "N"]),
+                 as.numeric(ref$results$Placebos[, 5]))
+  }
   expect_equal(as.numeric(us$results$Placebos[, "Switchers"]),
                as.numeric(ref$results$Placebos[, 6]))
 })

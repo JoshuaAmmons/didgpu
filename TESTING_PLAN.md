@@ -1,0 +1,79 @@
+# Testing plan until CRAN reopens (21 Dec 2026 – 7 Jan 2027)
+
+Decided 21 Dec 2026: didgpu 0.2.2 is not submitted before CRAN's winter break
+(22 Dec – 7 Jan). We test until CRAN accepts submissions again, then submit the
+version that passed everything, with the maintainer's explicit go-ahead.
+
+The rule stays the same: a number that differs from the original package is a
+bug to fix, unless the original is wrong. Then didgpu follows the original's
+own fix (on GitHub if it is not on CRAN yet), and NEWS says so.
+
+All heavy runs: inside a memory-capped job (24–30 GB), at most two R processes,
+below-normal priority.
+
+## Week 1 (21–27 Dec): the new reference, and every function covered
+
+1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
+   things on 18 Dec (commit bbaa6d5): the covariance matrix `coef$vcov`, placebo
+   `N`, and `effects_equal` with a range. These fixes are not on CRAN yet.
+   - Rerun every earlier `didgpu()` audit against it. These audits used CRAN
+     2.4.1: missing values, panel designs, `continuous`, the less common options
+     (`by`, `by_path`, `design`, `date_first_switch`, `normalized_weights`,
+     `avg_time_periods`, `reset`), and the bootstrap with the same seed.
+   - Compare the full `coef$b` and `coef$vcov` in every audit from now on.
+     `$coef` was left out until 21 Dec, which is why the covariance was never
+     checked.
+2. **Every exported function compared or tested against a known truth.** Make a
+   table of the 39 exports, with what each was checked against, and fill the
+   gaps:
+   - `didgpu_fect_equivalence()` against fect's equivalence test;
+   - `didgpu_equivalence()` and `didgpu_joint_placebo()`;
+   - `didgpu_loo()`;
+   - `didgpu_cs_aggregate()` against `did::aggte()` with every option;
+   - `didgpu_by()` and `didgpu_by_path()`;
+   - `didgpu_honest_did()` on a `didgpu()` fit, which uses `coef$vcov`;
+   - `didgpu_bootstrap_more()` and `didgpu_resume()`: a resumed run must equal a
+     run done in one go;
+   - `didgpu_compare()`, `didgpu_tidy()` and `didgpu_glance()`;
+   - the S3 methods `coef()`, `vcov()` and `confint()`.
+3. **Vary the panel, not only the options:** no never-treated units,
+   always-treated units, one cohort, gaps in the calendar, text ids, and missing
+   values inside rows (outcome, treatment, covariate, weight, cluster).
+
+## Week 2 (28 Dec – 3 Jan): known truths and real data
+
+4. **Monte Carlo with a known answer**, for bias and 95% coverage:
+   - functions without a reference: `didgpu_fect_placebo()`, `didgpu_loo()`,
+     `didgpu_did_continuous()` (nonparametric edge), `didgpu_test_sharp_null()`
+     (size and power, done 20 Dec);
+   - one run per main estimator as a check on the check.
+5. **Real data from published papers.** These double as the JSS case study:
+   - `favara_imbs` with all options, against GitHub 'DIDmultiplegtDYN';
+   - mpdta;
+   - the fect example data;
+   - castle, divorce and math_reform;
+   - eventstudyr's example data;
+   - one new paper's replication files.
+6. **Installs and platforms:**
+   - an install without 'polars' and without any Suggests
+     (`_R_CHECK_DEPENDS_ONLY_`);
+   - R-devel on r-universe;
+   - the GPU build against the R build;
+   - memory on large panels.
+
+## Before submitting (4–7 Jan)
+
+7. **Check the reference packages for new versions:** 'DIDmultiplegtDYN' (CRAN
+   2.4.2?), 'did', 'fect', 'contdid', 'HonestDiD', 'eventstudyr'. If one changed,
+   rerun its audit.
+8. **5 Jan: code freeze.** Only fixes after this.
+9. **6 Jan: final checks:**
+   - full test suite and `R CMD check --as-cran` on a quiet machine;
+   - r-universe OK on all platforms;
+   - check time in `cran-comments.md`.
+10. **First day CRAN accepts submissions:** fill in the form, then wait for the
+    maintainer's explicit go-ahead on that exact tarball. The maintainer clicks
+    the confirmation e-mail. The 0.2.0 confirmation link must never be used.
+
+If an audit finds a wrong estimate that is in common use, it is fixed and the
+whole of step 9 is repeated, whatever the date.

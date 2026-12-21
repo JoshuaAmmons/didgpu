@@ -76,6 +76,17 @@ missing, and any `didgpu_fect_placebo()`.
   period; 'DIDmultiplegtDYN' lists it without a date (`NA`).
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
+- The `N` of a placebo counted the comparisons of switchers whose treatment goes
+  up, but not of those whose treatment goes down (with `switchers = "out"` it
+  was 0). It now counts both, as 'DIDmultiplegtDYN' does since its authors' fix
+  of 18 December 2026 on GitHub; 2.4.1 on CRAN still has the old count.
+  Estimates and standard errors are unchanged.
+- `coef$vcov`, the covariance of the estimates (used by `didgpu_honest_did()`),
+  agrees with that fixed version too. In 'DIDmultiplegtDYN' 2.4.1 on CRAN the
+  entries off the diagonal are wrong, so its matrix differs from didgpu's.
+- `effects_equal` reports `p_equality_effects = NA` when there is a single
+  effect, or the range given starts at or after the last effect, as in that
+  fixed version; 2.4.1 stops with an error there.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 

@@ -1,0 +1,57 @@
+# didgpu() against the fixes 'DIDmultiplegtDYN' made on GitHub on 18 December
+# 2026 (commit bbaa6d5), which are not yet on CRAN. The stored numbers come from
+# that version (commit c20b1d0). 2.4.1 on CRAN gives a smaller placebo N (0 with
+# switchers = "out"), and wrong off-diagonal entries in coef$vcov.
+
+dyn_gh_panel <- function() {
+  set.seed(11)
+  n <- 60; np <- 7
+  d <- expand.grid(id = 1:n, t = 1:np)
+  g <- sample(c(0, 3:6), n, TRUE)
+  s <- ifelse(seq_len(n) %% 3 == 0, -1, 1)   # every third unit switches down
+  d$D <- 1 + s[d$id] * as.numeric(g[d$id] > 0 & d$t >= g[d$id])
+  d$Y <- rnorm(n)[d$id] + 0.2 * d$t + 0.5 * d$D + rnorm(nrow(d))
+  d
+}
+
+dyn_gh_fit <- function(...) {
+  suppressMessages(didgpu(dyn_gh_panel(), "Y", "id", "t", "D",
+                          effects = 2, placebo = 2, graph_off = TRUE,
+                          backend = "r", ...))
+}
+
+test_that("placebo N counts comparisons for both directions", {
+  m <- dyn_gh_fit()
+  expect_equal(unname(m$results$Placebos[, "N"]), c(167, 82))
+  expect_equal(unname(m$results$Placebos[, "Switchers"]), c(50, 40))
+  o <- dyn_gh_fit(switchers = "out")
+  expect_equal(unname(o$results$Placebos[, "N"]), c(133, 56))
+  expect_equal(unname(o$results$Placebos[, "Switchers"]), c(16, 14))
+})
+
+test_that("coef$vcov is the covariance of the estimates", {
+  m <- dyn_gh_fit()
+  V <- unname(as.matrix(m$coef$vcov))
+  ref <- matrix(c(0.037380863, 0.0132730841, 0.0147063997, 0.017266856,
+                  0.0132730841, 0.0312883133, 0.0062736039, 0.0198339328,
+                  0.0147063997, 0.0062736039, 0.0290350219, 0.0237728826,
+                  0.017266856, 0.0198339328, 0.0237728826, 0.0582288894),
+                4L, 4L)
+  expect_equal(V, ref, tolerance = 1e-7)
+  expect_equal(rownames(m$coef$vcov),
+               c("Effect_1", "Effect_2", "Placebo_1", "Placebo_2"))
+  expect_true(all(eigen(V, only.values = TRUE)$values > 0))
+  se <- c(m$results$Effects[, "SE"], m$results$Placebos[, "SE"])
+  expect_equal(sqrt(diag(V)), unname(se), tolerance = 1e-10)
+})
+
+test_that("effects_equal gives NA when there is nothing to compare", {
+  one <- dyn_gh_fit(effects_equal = TRUE)
+  expect_true("p_equality_effects" %in% names(one$results))
+  m1 <- suppressMessages(didgpu(dyn_gh_panel(), "Y", "id", "t", "D",
+                                effects = 1, effects_equal = TRUE,
+                                graph_off = TRUE, backend = "r"))
+  expect_identical(m1$results$p_equality_effects, NA_real_)
+  m2 <- dyn_gh_fit(effects_equal = "2, 4")
+  expect_identical(m2$results$p_equality_effects, NA_real_)
+})

@@ -1239,6 +1239,8 @@
   d[is.na(contrib_pl_mask_XX), contrib_pl_mask_XX := 0L]
   N_eff   <- sum(d$contrib_pl_mask_XX, na.rm = TRUE)              # -> N (unweighted obs)
   N_eff_w <- sum(d$N_gt_XX * d$contrib_pl_mask_XX, na.rm = TRUE)  # -> N.w (weighted obs)
+  # The cells that count, so the two directions can be combined cell by cell.
+  pl_cells <- d[contrib_pl_mask_XX == 1L, list(group_XX, time_XX, N_gt_XX)]
 
   # delta_norm for placebos. Same formula as effects (reference: did_multiplegt_dyn_core.R
   # lines 1234-1260; main.R:1238-1242 does the corresponding division).
@@ -1284,7 +1286,20 @@
        N_eff_w  = N_eff_w,         # weighted   obs       -> N.w col
        U_g = U_g$U_g,
        u_var = u_var,
-       delta_norm = delta_norm)
+       delta_norm = delta_norm,
+       cells = pl_cells)
+}
+
+
+# Cells counted for a placebo: those that contribute in either direction.
+# Returns c(unweighted count, weighted count).
+#' @keywords internal
+#' @noRd
+.placebo_cell_count <- function(a, b) {
+  x <- data.table::rbindlist(list(a, b))
+  if (!nrow(x)) return(c(0, 0))
+  x <- unique(x, by = c("group_XX", "time_XX"))
+  c(nrow(x), sum(x$N_gt_XX, na.rm = TRUE))
 }
 
 
@@ -1350,18 +1365,14 @@
     w_in <- n_in / (n_in + n_out)
     out[k]   <- w_in * att_in + (1 - w_in) * att_out_pool
     n_inc[k] <- n_in + n_out
-    # Reported placebo N: DIDmultiplegtDYN 2.3.x combines the two directions
-    # with coalesce(count_plus=in, count_minus=out) per row, which at the
-    # aggregate equals the IN-direction count -- ALWAYS, including switchers=
-    # "out" (where the in count is 0, so the reference reports placebo N = 0
-    # while the Switchers column still counts the out switchers). Verified vs
-    # the reference across in>out, out>in, and switchers="out" panels. (max
-    # overcounts when out>in; sum double-counts shared controls; falling back
-    # to the out count for switchers="out" was also wrong -> N=0 there.)
-    # Switchers / Switchers.w sum BOTH directions (the reference's Switchers
-    # column counts switchers regardless of direction).
-    n_eff[k]    <- res_in$N_eff   %||% 0L
-    n_eff_w[k]  <- res_in$N_eff_w %||% 0
+    # Reported placebo N: a cell counts if it contributes in either
+    # direction, as in DIDmultiplegtDYN since its GitHub fix of 18 Dec 2026
+    # (max_horizontal of the two directions' counts, which is what Stata
+    # reports). 2.4.1 on CRAN takes the in-direction count only (coalesce).
+    # Switchers / Switchers.w sum BOTH directions.
+    pl_n <- .placebo_cell_count(res_in$cells, res_out$cells)
+    n_eff[k]    <- pl_n[[1L]]
+    n_eff_w[k]  <- pl_n[[2L]]
     n_sw_unw[k] <- (res_in$N_sw_unw %||% 0L) + (res_out$N_sw_unw %||% 0L)
     n_sw_w[k]   <- (res_in$N_sw_w   %||% 0)  + (res_out$N_sw_w   %||% 0)
     if (isTRUE(normalized)) {
@@ -1736,18 +1747,14 @@
     w_in <- n_in / (n_in + n_out)
     out[k]   <- w_in * att_in + (1 - w_in) * att_out_pool
     n_inc[k] <- n_in + n_out
-    # Reported placebo N: DIDmultiplegtDYN 2.3.x combines the two directions
-    # with coalesce(count_plus=in, count_minus=out) per row, which at the
-    # aggregate equals the IN-direction count -- ALWAYS, including switchers=
-    # "out" (where the in count is 0, so the reference reports placebo N = 0
-    # while the Switchers column still counts the out switchers). Verified vs
-    # the reference across in>out, out>in, and switchers="out" panels. (max
-    # overcounts when out>in; sum double-counts shared controls; falling back
-    # to the out count for switchers="out" was also wrong -> N=0 there.)
-    # Switchers / Switchers.w sum BOTH directions (the reference's Switchers
-    # column counts switchers regardless of direction).
-    n_eff[k]    <- res_in$N_eff   %||% 0L
-    n_eff_w[k]  <- res_in$N_eff_w %||% 0
+    # Reported placebo N: a cell counts if it contributes in either
+    # direction, as in DIDmultiplegtDYN since its GitHub fix of 18 Dec 2026
+    # (max_horizontal of the two directions' counts, which is what Stata
+    # reports). 2.4.1 on CRAN takes the in-direction count only (coalesce).
+    # Switchers / Switchers.w sum BOTH directions.
+    pl_n <- .placebo_cell_count(res_in$cells, res_out$cells)
+    n_eff[k]    <- pl_n[[1L]]
+    n_eff_w[k]  <- pl_n[[2L]]
     n_sw_unw[k] <- (res_in$N_sw_unw %||% 0L) + (res_out$N_sw_unw %||% 0L)
     n_sw_w[k]   <- (res_in$N_sw_w   %||% 0)  + (res_out$N_sw_w   %||% 0)
     if (isTRUE(normalized)) {
@@ -1806,6 +1813,7 @@
   last_N_eff_w  <- 0
   last_N_sw_unw <- 0L
   last_N_sw_w   <- 0
+  last_cells    <- NULL
   last_delta_norm <- NA_real_
   for (j in seq_len(k_max)) {
     r <- .core_one_placebo(prepped, k = j, direction = direction,
@@ -1824,6 +1832,7 @@
       last_N_eff_w  <- r$N_eff_w  %||% 0
       last_N_sw_unw <- r$N_sw_unw %||% 0L
       last_N_sw_w   <- r$N_sw_w   %||% 0
+      last_cells    <- r$cells
       if (isTRUE(normalized)) last_delta_norm <- r$delta_norm
     }
   }
@@ -1835,6 +1844,7 @@
   list(att = sum(cum_U) / G,
        N_inc = last_N_inc,                 # EXACT weighted mass (Neyman pooling); never truncate
        N_eff = as.integer(last_N_eff),
+       cells = last_cells,
        N_eff_w  = last_N_eff_w,
        N_sw_unw = last_N_sw_unw,
        N_sw_w   = last_N_sw_w,

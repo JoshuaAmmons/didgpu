@@ -234,8 +234,13 @@ test_that("didgpu: trends_lin with switches up and down matches the reference", 
       do.call(DIDmultiplegtDYN::did_multiplegt_dyn, x)))$results
     o <- suppressWarnings(do.call(didgpu, c(x, list(backend = "r", verbose = FALSE))))$results
     i <- c("Estimate", "SE", "N", "Switchers.w")   # its Switchers are not reliable
-    f <- function(z) unname(rbind(z$Effects, z$Placebos)[, i])
-    expect_equal(f(o), f(r), tolerance = 1e-9)
+    # Placebo N only where the reference counts both directions (see
+    # test-dyn-github-fixes.R).
+    j <- if (dyn_placebo_n_fixed()) i else setdiff(i, "N")
+    expect_equal(unname(o$Effects[, i]), unname(r$Effects[, i]), tolerance = 1e-9)
+    if (!is.null(r$Placebos) || !is.null(o$Placebos))
+      expect_equal(unname(o$Placebos[, j, drop = FALSE]),
+                   unname(r$Placebos[, j, drop = FALSE]), tolerance = 1e-9)
   }
   # Up-switchers come late and down-switchers from period 4 on, so a control
   # serves both directions, and only the down-switchers have a placebo.
