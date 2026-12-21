@@ -72,3 +72,20 @@ test_that("controls with a missing trends_nonparam value: standard errors", {
   expect_equal(fit(cluster = "st"), c(0.0680116031317, 0.107197740686),
                tolerance = 1e-10)
 })
+
+# HonestDiD run on the reference's own coef$b and coef$vcov (placebos oldest
+# first, then effects; the placebos are Y(F-1-l) - Y(F-1), as event-study
+# coefficients before treatment are) gives these bounds.
+test_that("didgpu_honest_did() on a didgpu() fit: HonestDiD on the reference", {
+  skip_if_not_installed("HonestDiD")
+  m <- dyn_gh_fit()
+  expect_equal(as.numeric(m$coef$b),
+               c(0.667215842, 0.2148713181, 0.1953388264, -0.2061528121),
+               tolerance = 1e-8)
+  rm <- didgpu_honest_did(m, event_post = 1, method = "RM", Mbar = c(0, 1))
+  expect_equal(rm$lb, c(0.2903022704, -0.2128883316), tolerance = 1e-6)
+  expect_equal(rm$ub, c(1.041217477, 1.513442503), tolerance = 1e-6)
+  sm <- didgpu_honest_did(m, event_post = 2, method = "M", Mbar = c(0, 0.1))
+  expect_equal(sm$lb, c(-0.5500468751, -0.6356090673), tolerance = 1e-6)
+  expect_equal(sm$ub, c(0.8380859482, 1.2552271879), tolerance = 1e-6)
+})
