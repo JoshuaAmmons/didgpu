@@ -24,6 +24,23 @@
 Please rerun `didgpu_fect()` if every unit is treated in the end or outcomes are
 missing, and any `didgpu_fect_placebo()`.
 
+## `didgpu_loo()` left out most options of the fit
+
+- Each leave-one-out fit used only some options of the full fit. For a
+  `didgpu()` fit it dropped, among others, `normalized`, `same_switchers`,
+  `trends_lin`, `trends_nonparam` and `continuous`, so the estimates without
+  each unit answered another question than the full-sample estimate they are
+  compared with. For a `didgpu_cs()` fit it dropped `base_period`,
+  `allow_unbalanced_panel` and `first_treat`. Every option of the fit is now
+  used, and each estimate is that of 'DIDmultiplegtDYN' on the same subset.
+- With `by = "cohort"`, the cohort of a unit in a `didgpu()` fit is the first
+  period its treatment differs from its first one. It was the first period with
+  a treatment of 1, so with other treatment values there were no cohorts, and a
+  unit treated from the start was a cohort of its own.
+- A unit whose `by` value is missing is kept; it gave rows of missing values.
+
+Please rerun `didgpu_loo()`.
+
 ## `didgpu_test_sharp_null()` is a new implementation
 
 - The old one never rejected full mediation, not even with a large direct

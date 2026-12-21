@@ -145,3 +145,79 @@ test_that("print.didgpu_loo_result runs without error", {
   expect_output(print(loo), "Leave-one-out")
   expect_output(print(loo), "full-sample estimate")
 })
+
+# Each leave-one-out fit must use every option of the full fit: here
+# normalized and same_switchers, which change the estimate. The reference
+# refit on the same subset gives the same ATE.
+loo_dyn_panel <- function() {
+  set.seed(3)
+  n <- 45; np <- 7
+  d <- expand.grid(id = 1:n, t = 1:np)
+  g <- sample(c(0, 3:6), n, TRUE)
+  d$D <- 1 + (g[d$id] > 0 & d$t >= g[d$id]) * (1 + (d$id %% 2))  # 1 -> 2 or 3
+  d$Y <- rnorm(n)[d$id] + 0.2 * d$t + 0.5 * d$D + rnorm(nrow(d))
+  d$region <- d$id %% 3
+  d$region[d$id == 7] <- NA
+  d
+}
+
+test_that("didgpu_loo on didgpu refits with all the options of the fit", {
+  skip_if_no_reference()
+  d <- loo_dyn_panel()
+  o <- list(effects = 2, placebo = 1, normalized = TRUE, same_switchers = TRUE)
+  fit <- suppressMessages(do.call(didgpu, c(list(d, "Y", "id", "t", "D",
+    graph_off = TRUE, backend = "r"), o)))
+  loo <- didgpu_loo(fit, by = "region", df = d, verbose = FALSE)
+  expect_setequal(loo$leave_out, c("0", "1", "2"))
+  for (k in 0:2) {
+    s <- d[!(d$region %in% k), ]
+    ref <- suppressMessages(do.call(DIDmultiplegtDYN::did_multiplegt_dyn,
+      c(list(s, "Y", "id", "t", "D", graph_off = TRUE), o)))
+    expect_equal(loo$estimate[loo$leave_out == k],
+                 unname(ref$results$ATE[1, 1]), tolerance = 1e-8)
+  }
+})
+
+test_that("didgpu_loo cohorts of a didgpu fit are first changes of treatment", {
+  d <- loo_dyn_panel()
+  fit <- suppressMessages(didgpu(d, "Y", "id", "t", "D", effects = 2,
+                                 graph_off = TRUE, backend = "r"))
+  loo <- didgpu_loo(fit, by = "cohort", df = d, verbose = FALSE)
+  first <- tapply(seq_len(nrow(d)), d$id, function(i) {
+    ch <- d$t[i][d$D[i] != d$D[i][1]]
+    if (length(ch)) min(ch) else Inf
+  })
+  expect_setequal(as.numeric(loo$leave_out), sort(unique(first[is.finite(first)])))
+  # Leaving out a cohort is the same as refitting without its units.
+  k <- as.numeric(loo$leave_out[1])
+  s <- d[d$id %in% names(first)[first != k], ]
+  m <- suppressMessages(didgpu(s, "Y", "id", "t", "D", effects = 2,
+                               graph_off = TRUE, backend = "r"))
+  expect_equal(loo$estimate[1], m$results$ATE[1, "Estimate"])
+})
+
+test_that("didgpu_loo keeps rows whose drop key is missing", {
+  d <- loo_dyn_panel()
+  fit <- suppressMessages(didgpu(d, "Y", "id", "t", "D", effects = 1,
+                                 graph_off = TRUE, backend = "r"))
+  loo <- didgpu_loo(fit, by = "region", df = d, verbose = FALSE)
+  s <- d[!(d$region %in% 0), ]
+  m <- suppressMessages(didgpu(s, "Y", "id", "t", "D", effects = 1,
+                               graph_off = TRUE, backend = "r"))
+  expect_equal(loo$estimate[loo$leave_out == "0"], m$results$ATE[1, "Estimate"])
+})
+
+test_that("didgpu_loo on didgpu_cs keeps the options of the fit", {
+  p <- didgpu_simulate_panel(n_units = 50L, n_periods = 8L,
+                             tau_profile = c(0.5, 1.0), seed = 17L)
+  p$D <- as.integer(p$D >= 0.5)
+  p$grp <- p$unit %% 4
+  set.seed(2); p <- p[-sample(nrow(p), 25), ]   # unbalanced
+  cs <- function(x) suppressWarnings(didgpu_cs(x, "Y", "unit", "period", "D",
+    est_method = "OR", control_group = "notyet", base_period = "universal",
+    allow_unbalanced_panel = TRUE, aggregation = "overall", backend = "r",
+    verbose = FALSE))
+  loo <- suppressWarnings(didgpu_loo(cs(p), by = "grp", df = p, verbose = FALSE))
+  expect_equal(loo$estimate[loo$leave_out == "2"],
+               cs(p[p$grp != 2, ])$aggregation$estimate[1])
+})

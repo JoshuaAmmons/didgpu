@@ -286,15 +286,25 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
 .loo_resolve_by <- function(fit, df, by, args, family) {
   if (identical(by, "cohort")) {
     # Cohort = first treatment period per unit. Build a per-unit map.
-    d <- data.table::as.data.table(df)
-    data.table::setnames(d,
-      c(args$outcome, args$group, args$time, args$treatment),
-      c("Y_XX", "G_XX", "T_XX", "D_XX"))
-    d[, F_g_XX := {
-        if (any(D_XX == 1L, na.rm = TRUE))
-          as.numeric(min(T_XX[D_XX == 1L], na.rm = TRUE))
-        else Inf
-      }, by = G_XX]
+    d <- data.table::data.table(G_XX = df[[args$group]], T_XX = df[[args$time]],
+                                D_XX = df[[args$treatment]])
+    if (identical(family, "didgpu")) {
+      # As in didgpu(): the first period whose treatment differs from the
+      # unit's first observed treatment. A unit treated from the start
+      # never switches, whatever its treatment level.
+      data.table::setorder(d, G_XX, T_XX)
+      d[, F_g_XX := {
+          k <- which(!is.na(D_XX))
+          ch <- if (length(k)) k[D_XX[k] != D_XX[k[1L]]] else integer(0)
+          if (length(ch)) as.numeric(T_XX[ch[1L]]) else Inf
+        }, by = G_XX]
+    } else {
+      d[, F_g_XX := {
+          if (any(D_XX == 1L, na.rm = TRUE))
+            as.numeric(min(T_XX[D_XX == 1L], na.rm = TRUE))
+          else Inf
+        }, by = G_XX]
+    }
     cohorts <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX)]))
     return(list(column = "cohort (F_g)",
                 values = cohorts,
@@ -338,7 +348,8 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
     keep_units <- um$G_XX[keep]
     return(df[df[[by_levels$group_col]] %in% keep_units, , drop = FALSE])
   }
-  df[df[[by_levels$target_col]] != lvl, , drop = FALSE]
+  # %in%, not !=: a row whose value is missing is not of the dropped level.
+  df[!(df[[by_levels$target_col]] %in% lvl), , drop = FALSE]
 }
 
 
@@ -346,44 +357,21 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
 #' @keywords internal
 #' @noRd
 .loo_refit <- function(df, args, family) {
-  switch(family,
-    "didgpu" = suppressMessages(didgpu(df,
-                      outcome = args$outcome, group = args$group,
-                      time = args$time, treatment = args$treatment,
-                      effects = args$effects %||% 1L,
-                      placebo = args$placebo %||% 0L,
-                      cluster = args$cluster,
-                      controls = args$controls,
-                      weight = args$weight,
-                      switchers = args$switchers %||% "",
-                      bootstrap_reps = 0L,
-                      backend = args$backend %||% "r",
-                      verbose = FALSE, graph_off = TRUE)),
-    "cs"     = didgpu_cs(df,
-                          outcome = args$outcome, group = args$group,
-                          time = args$time, treatment = args$treatment,
-                          est_method = args$est_method,
-                          control_group = args$control_group,
-                          aggregation = args$aggregation,
-                          covariates = args$covariates,
-                          bootstrap_reps = 0L,
-                          backend = args$backend %||% "r",
-                          verbose = FALSE),
-    "fect"   = didgpu_fect(df,
-                            outcome = args$outcome, group = args$group,
-                            time = args$time, treatment = args$treatment,
-                            method = args$method,
-                            effects = args$effects %||% 1L,
-                            r = args$r %||% 2L,
-                            lambda = args$lambda,
-                            min_T0 = args$min_T0,
-                            tol = args$tol %||% 1e-5,
-                            max_iter = args$max_iter %||% 500L,
-                            bootstrap_reps = 0L,
-                            backend = args$backend %||% "r",
-                            verbose = FALSE),
-    stop("unknown family: ", family)
-  )
+  fun <- switch(family, "didgpu" = didgpu, "cs" = didgpu_cs,
+                "fect" = didgpu_fect, stop("unknown family: ", family))
+  # Every option of the fit, so that each refit estimates what the full
+  # fit estimates, without its bootstrap and without console output.
+  a <- args[intersect(names(args), setdiff(names(formals(fun)), "df"))]
+  a <- a[!vapply(a, is.null, logical(1))]
+  a$bootstrap_reps <- 0L
+  a$verbose <- FALSE
+  a$backend <- args$backend %||% "r"
+  if (identical(family, "didgpu")) {
+    a$graph_off <- TRUE
+    a$design <- NULL
+    a$date_first_switch <- NULL
+  }
+  suppressMessages(do.call(fun, c(list(as.name("df")), a)))
 }
 
 
