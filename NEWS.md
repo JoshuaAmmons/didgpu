@@ -84,6 +84,10 @@ missing, and any `didgpu_fect_placebo()`.
 - `coef$vcov`, the covariance of the estimates (used by `didgpu_honest_did()`),
   agrees with that fixed version too. In 'DIDmultiplegtDYN' 2.4.1 on CRAN the
   entries off the diagonal are wrong, so its matrix differs from didgpu's.
+- With `controls`, a switcher whose `trends_nonparam` value is missing on the
+  row of its switch was left out of the standard errors; 'DIDmultiplegtDYN'
+  keeps it there (and, with `cluster`, in a cluster of its own). The standard
+  errors were off by about 2e-5 relative on a random panel.
 - `effects_equal` reports `p_equality_effects = NA` when there is a single
   effect, or the range given starts at or after the last effect, as in that
   fixed version; 2.4.1 stops with an error there.

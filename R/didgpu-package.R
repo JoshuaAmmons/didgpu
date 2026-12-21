@@ -48,7 +48,7 @@ utils::globalVariables(c(
   "outcome_XX", "treatment_XX", "group_XX", "time_XX", "N_gt_XX",
   "d_sq_XX", "F_g_XX", "S_g_XX", "T_g_XX", "L_g_XX", "L_g_placebo_XX",
   "avg_post", "never_change_d_XX", "diff_y_XX", "weight_XX_input",
-  "trends_np_XX",
+  "trends_np_XX", "ref_row_XX", "ref_real_XX", "gq_XX", "cx_XX", "inp_XX", "own_XX",
   # per-event-time / per-placebo scratch columns built inside the core
   "diff_y_k_XX", "dist_k_XX", "never_change_k_XX",
   "N_t_control", "N_t_switch", "ratio_XX", "kernel_XX", "contrib_mask_XX",

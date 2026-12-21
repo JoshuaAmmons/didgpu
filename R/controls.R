@@ -367,9 +367,11 @@
   G <- length(unique(d$group_XX))
   gl <- d[, list(dsq = d_sq_XX[1L], Fg = F_g_XX[1L]), by = group_XX]
   data.table::setorder(gl, group_XX)
-  # A group without a single row of its own is in G, but not in the panel the
-  # reference sums over.
-  gone <- if ("no_wt_XX" %in% names(d)) {
+  # A group with no row left in the reference's panel (see ref_row_XX in
+  # .prep_panel) is in G, but not in the panel the reference sums over.
+  gone <- if ("ref_row_XX" %in% names(d)) {
+    d[, !any(ref_row_XX), by = group_XX][order(group_XX)]$V1
+  } else if ("no_wt_XX" %in% names(d)) {
     d[, all(no_wt_XX), by = group_XX][order(group_XX)]$V1
   } else rep(FALSE, G)
   w_reg <- if ("no_wt_XX" %in% names(d)) ifelse(d$no_wt_XX, NA_real_, d$N_gt_XX) else d$N_gt_XX

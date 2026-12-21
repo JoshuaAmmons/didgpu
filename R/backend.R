@@ -469,8 +469,7 @@ didgpu_backend_info <- function() {
   G_all <- length(unique(prepped$group_XX))
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = effects) else NULL
   se_vec <- rep(NA_real_, effects)
@@ -768,8 +767,7 @@ didgpu_backend_info <- function() {
   G_all <- length(unique(prepped$group_XX))
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = effects) else NULL
   se_vec <- rep(NA_real_, effects)

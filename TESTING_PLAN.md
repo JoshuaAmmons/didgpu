@@ -13,11 +13,8 @@ below-normal priority.
 
 ## Open items
 
-- **`didgpu()` SE with `controls` and a missing `trends_nonparam` value on a
-  switcher's switch row.** The SE differs from 'DIDmultiplegtDYN' by about 2e-5
-  relative, while the estimates are the same. Found 21 Dec in the covariance
-  audit (seed 21000796). It goes away without `controls`, and also when that one
-  value is filled in or its row is dropped.
+None. (21 Dec: the SE with `controls` and a missing `trends_nonparam` value on
+a switcher's switch row is fixed; see NEWS.)
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 

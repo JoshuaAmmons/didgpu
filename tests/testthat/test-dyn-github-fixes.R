@@ -55,3 +55,20 @@ test_that("effects_equal gives NA when there is nothing to compare", {
   m2 <- dyn_gh_fit(effects_equal = "2, 4")
   expect_identical(m2$results$p_equality_effects, NA_real_)
 })
+
+# A switcher whose trends_nonparam value is missing on its switch row: the
+# reference drops that row, adds it back when it balances the panel, and keeps
+# the group through it in the controls part of the variance, in a cluster of
+# its own (missing) if there is a cluster. Standard errors from the reference.
+test_that("controls with a missing trends_nonparam value: standard errors", {
+  d <- readRDS(test_path("fixtures", "na-trends-nonparam.rds"))
+  fit <- function(...) {
+    r <- suppressWarnings(suppressMessages(didgpu(
+      d, "Y", "id", "t", "D", effects = 1, placebo = 2, controls = "x",
+      trends_nonparam = "tn", graph_off = TRUE, backend = "r", ...)))$results
+    unname(c(r$Effects[, "SE"], r$Placebos[, "SE"]))
+  }
+  expect_equal(fit(), c(0.0783802037102, 0.100571282771), tolerance = 1e-10)
+  expect_equal(fit(cluster = "st"), c(0.0680116031317, 0.107197740686),
+               tolerance = 1e-10)
+})

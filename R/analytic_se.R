@@ -365,3 +365,25 @@
 .first_cluster <- function(x) {
   x[!is.na(x)][1L]   # NA of x's own type if there is none
 }
+
+# Each group's cluster, as the reference has it when it sums by cluster
+# (did_multiplegt_main.R:862-868, the minimum over the group's rows in its
+# panel): taken from the group's own rows that are still in that panel. A
+# group left with only balancing fill-ins there has no cluster, and the
+# reference sums all such groups as one cluster of their own ("<NA>"). A group
+# with no row in the panel at all is not summed (NA).
+#' @keywords internal
+#' @noRd
+.group_clusters <- function(prepped, cluster_col) {
+  x <- prepped[[cluster_col]]
+  inp <- prepped[["ref_row_XX"]] %||% rep(TRUE, nrow(prepped))
+  own <- inp & (prepped[["ref_real_XX"]] %||% rep(TRUE, nrow(prepped)))
+  cl <- data.table::data.table(gq_XX = prepped$group_XX, cx_XX = x, inp_XX = inp, own_XX = own)[
+    , list(cl = {
+        v <- cx_XX[own_XX & !is.na(cx_XX)]
+        if (length(v)) as.character(v[1L])
+        else if (any(inp_XX) && "ref_real_XX" %in% names(prepped)) "<NA>"
+        else as.character(.first_cluster(cx_XX))
+      }), by = gq_XX]$cl
+  cl
+}

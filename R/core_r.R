@@ -449,10 +449,16 @@
   # never switched on net and is dropped entirely -- as a control too
   # (main.R:290-291). That is after G is fixed, so it is blanked, not
   # removed.
+  # Rows in the reference's panel from here on: those of groups that have any
+  # row, its balancing fill-ins included, less the rows this filter drops. A
+  # fill-in can outlive the filter (its trends_nonparam is missing, so its T_g
+  # is another cohort's), and then the group still counts in the reference.
+  d[, ref_row_XX := !ghost_XX]
+  d[, ref_real_XX := present_XX]   # a row of the group's own, not a fill-in
   d[!is.na(avg_post) & avg_post == d_sq_XX & F_g_XX != T_g_XX + 1L &
       !is.na(F_g_XX) & !is.na(T_g_XX),
     `:=`(outcome_XX = NA_real_, N_gt_XX = 0, avg_post = NA_real_,
-         F_g_XX = T_max1, present_XX = FALSE)]
+         F_g_XX = T_max1, present_XX = FALSE, ref_row_XX = FALSE)]
   # A switcher with no observed treatment from its switch on -- its cohort has
   # no control left there, so those rows are gone -- averages over nothing. The
   # reference calls it a switcher-in (NaN is the largest number in polars). It
@@ -1321,8 +1327,7 @@
   G_all <- length(unique(prepped$group_XX))
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = placebo) else NULL
   se_vec <- rep(NA_real_, placebo)
@@ -1437,8 +1442,7 @@
   # returns groups (the panel is sorted by group, so: sorted group order).
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   # Per-group influence contributions, one column per event-time. Kept
   # (not just reduced to an SE) because the joint nullity test needs the
@@ -1594,8 +1598,7 @@
   G <- length(unique(prepped$group_XX))
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G, ncol = effects) else NULL
   se_vec <- rep(NA_real_, effects)
@@ -1699,8 +1702,7 @@
   G <- length(unique(prepped$group_XX))
   cog <- if (!is.null(cluster_col) && nzchar(cluster_col) &&
                cluster_col %in% names(prepped)) {
-    prepped[, list(cl = .first_cluster(.SD[[1L]])), by = group_XX,
-            .SDcols = cluster_col]$cl
+    .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G, ncol = placebo) else NULL
   se_vec <- rep(NA_real_, placebo)
