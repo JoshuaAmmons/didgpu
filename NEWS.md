@@ -91,6 +91,9 @@ missing, and any `didgpu_fect_placebo()`.
 - `effects_equal` reports `p_equality_effects = NA` when there is a single
   effect, or the range given starts at or after the last effect, as in that
   fixed version; 2.4.1 stops with an error there.
+- When no effect can be estimated (every `Effect_k` is `NA`), `Av_tot_eff` is
+  `NA` as well. 'DIDmultiplegtDYN', 2.4.1 and its GitHub version alike, reports
+  an estimate of 0 with a standard error of 0 there, which is not an estimate.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 

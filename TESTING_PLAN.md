@@ -16,6 +16,17 @@ below-normal priority.
 None. (21 Dec: the SE with `controls` and a missing `trends_nonparam` value on
 a switcher's switch row is fixed; see NEWS.)
 
+## Results so far
+
+- 21 Dec, `didgpu()` vs GitHub 'DIDmultiplegtDYN', random panels with missing
+  values, comparing estimates, SEs, counts, p-values, `coef$b` and `coef$vcov`:
+  - Before the fix (3 h): 2,223 agree, 4 differ (1 fixed, see open items).
+  - After the fix (2 h, 3,250 panels): 2,849 agree, 292 stop in both, 108 stop
+    only in the reference, 1 stopped in didgpu for lack of memory under the
+    cap (it agrees when rerun alone). 5 differ, and every one of them, like the 3 left from the first run,
+    is a panel where no effect can be estimated: didgpu gives `NA`, the
+    reference 0 with an SE of 0 (in NEWS).
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
