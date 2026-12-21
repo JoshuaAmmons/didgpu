@@ -17,8 +17,12 @@
 #' @noRd
 .dcdh_desc_panel <- function(prepped) {
   d <- prepped
+  # A row the reference does not have is one of its balancing fill-ins there,
+  # without the user's labels.
+  gone <- if ("no_wt_XX" %in% names(d)) d$no_wt_XX else FALSE
   data.frame(group_XX = d$group_XX, time_XX = d$time_XX,
-             group = d$grp_orig_XX, time = d$time_orig_XX,
+             group = ifelse(gone, NA, d$grp_orig_XX),
+             time = ifelse(gone, NA, d$time_orig_XX),
              F_g_XX = d$F_g_XX, d_sq_XX = d$d_sq_XX,
              treatment_XX = d$treatment_XX,
              weight_XX = if ("wt_in_XX" %in% names(d)) d$wt_in_XX else 1,

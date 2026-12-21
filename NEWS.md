@@ -72,6 +72,8 @@ missing, and any `didgpu_fect_placebo()`.
 - Units without any outcome (or any treatment) are left out before the units are
   counted, as in 'DIDmultiplegtDYN'. With `controls` they made the standard
   errors slightly off: by up to 2e-6 on its own `favara_imbs` data.
+- `date_first_switch` filed a switch in a period that is dropped under that
+  period; 'DIDmultiplegtDYN' lists it without a date (`NA`).
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
 

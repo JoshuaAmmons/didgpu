@@ -314,3 +314,22 @@ test_that("didgpu: Favara and Imbs with controls, as in DIDmultiplegtDYN", {
   f <- function(z) unname(rbind(z$Effects, z$Placebos)[, 1:2])
   expect_equal(f(o), f(r), tolerance = 1e-10)
 })
+
+test_that("didgpu: date_first_switch for a switch in a period that is dropped", {
+  skip_if_no_reference()
+  # Units 1-4 start at 1 and all switch by period 4, so their period-4 row has
+  # no control and is dropped; unit 4 switches exactly then. Units 5-8 start at
+  # 0 and keep period 4.
+  d <- expand.grid(t = 1:5, id = 1:8)
+  first <- c(2, 3, 3, 4, 3, 4, 0, 0)
+  d$D <- (d$id <= 4) + (first[d$id] > 0 & d$t >= first[d$id])
+  set.seed(3)
+  d$Y <- rnorm(nrow(d))
+  a <- list(d, "Y", "id", "t", "D", effects = 1, graph_off = TRUE,
+            date_first_switch = list("", "console"))
+  r <- suppressWarnings(suppressMessages(capture.output(
+    v <- do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a))))
+  o <- suppressWarnings(do.call(didgpu, c(a, list(backend = "r", verbose = FALSE))))
+  expect_equal(unclass(o$date_first_switch$dfs_mat),
+               unclass(v$date_first_switch$dfs_mat), ignore_attr = TRUE)
+})
