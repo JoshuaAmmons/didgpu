@@ -10,7 +10,7 @@ if (length(a) == 2L) {
 } else {
   .libPaths(c(a[2], .libPaths())); Sys.setenv(NOT_CRAN = "true"); suppressMessages({library(testthat); library(polars); library(didgpu, lib.loc = a[2])})
   top <- parse(a[1]); is_t <- vapply(top, function(e) is.call(e) && identical(e[[1]], as.name("test_that")), NA); w <- which(is_t)[as.integer(a[3])]
-  src <- attr(top, "srcref"); tmp <- tempfile("one"); dir.create(tmp); file.copy(list.files(dirname(normalizePath(a[1])), "^helper", full.names = TRUE), tmp); f <- file.path(tmp, "test-one.R")
+  src <- attr(top, "srcref"); tmp <- tempfile("one"); dir.create(tmp); file.copy(list.files(dirname(normalizePath(a[1])), "^helper", full.names = TRUE), tmp); fx <- file.path(dirname(normalizePath(a[1])), "fixtures"); if (dir.exists(fx)) file.copy(fx, tmp, recursive = TRUE); f <- file.path(tmp, "test-one.R")
   writeLines(unlist(lapply(src[c(which(!is_t), w)], as.character)), f)
   r <- tryCatch(test_file(f, reporter = "silent", stop_on_failure = FALSE), finally = unlink(f)); x <- as.data.frame(r)
   cat("\nR", sum(x$passed), sum(x$failed), sum(x$error), sum(x$skipped), "\n")
