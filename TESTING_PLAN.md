@@ -23,9 +23,26 @@ a switcher's switch row is fixed; see NEWS.)
   - Before the fix (3 h): 2,223 agree, 4 differ (1 fixed, see open items).
   - After the fix (2 h, 3,250 panels): 2,849 agree, 292 stop in both, 108 stop
     only in the reference, 1 stopped in didgpu for lack of memory under the
-    cap (it agrees when rerun alone). 5 differ, and every one of them, like the 3 left from the first run,
-    is a panel where no effect can be estimated: didgpu gives `NA`, the
-    reference 0 with an SE of 0 (in NEWS).
+    cap (it agrees when rerun alone). 5 differ, and every one of them, like
+    the 3 left from the first run, is a panel where no effect can be
+    estimated: didgpu gives `NA`, the reference 0 with an SE of 0 (in NEWS).
+- 21 Dec, the less common options vs GitHub 'DIDmultiplegtDYN' (`by`,
+  `by_path` incl. `"all"`, `design`, `date_first_switch`,
+  `normalized_weights`, `reset`, `save_sample`, `avg_time_periods`), with
+  `coef`: 1,600 random panels, all agree.
+- 21 Dec, exports:
+  - `didgpu_honest_did()` on a `didgpu()` fit: same bounds as HonestDiD run on
+    the reference's own `coef` (new test). The placebos have the sign of
+    event-study coefficients before treatment, Y(F-1-l) - Y(F-1).
+  - `didgpu_fect_equivalence()`: the same TOST formula as fect's `diagtest()`.
+    `didgpu_equivalence()`: tested against the TOST formula;
+    `didgpu_joint_placebo()`: against the reference's `p_jointplacebo` (every
+    audit) and the Wald formula.
+  - `didgpu_loo()` was wrong: its refits dropped most options of the fit.
+    Fixed (NEWS); each estimate now equals the reference on the subset.
+  - `didgpu_resume()` and `didgpu_bootstrap_more()` dropped or refused the
+    options outside a fixed list, and resuming did not check `controls`,
+    `cluster`, `weight`, `trends_nonparam`, `continuous`. Fixed (NEWS).
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
