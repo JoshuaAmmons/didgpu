@@ -613,6 +613,10 @@ ul.task-list li input[type="checkbox"] {
 <li>Units without any outcome (or any treatment) are left out before the units are counted, as in ‘DIDmultiplegtDYN’. With <code>controls</code> they made the standard errors slightly off: by up to 2e-6 on its own <code>favara_imbs</code> data.</li>
 <li><code>date_first_switch</code> filed a switch in a period that is dropped under that period; ‘DIDmultiplegtDYN’ lists it without a date (<code>NA</code>).</li>
 <li>The <code>Switchers</code> column left out switchers whose weight is 0 or missing; ‘DIDmultiplegtDYN’ counts them. Estimates and standard errors are unchanged.</li>
+<li>The <code>N</code> of a placebo counted the comparisons of switchers whose treatment goes up, but not of those whose treatment goes down (with <code>switchers = "out"</code> it was 0). It now counts both, as ‘DIDmultiplegtDYN’ does since its authors’ fix of 18 December 2026 on GitHub; 2.4.1 on CRAN still has the old count. Estimates and standard errors are unchanged.</li>
+<li><code>coef$vcov</code>, the covariance of the estimates (used by <code>didgpu_honest_did()</code>), agrees with that fixed version too. In ‘DIDmultiplegtDYN’ 2.4.1 on CRAN the entries off the diagonal are wrong, so its matrix differs from didgpu’s.</li>
+<li>With <code>controls</code>, a switcher whose <code>trends_nonparam</code> value is missing on the row of its switch was left out of the standard errors; ‘DIDmultiplegtDYN’ keeps it there (and, with <code>cluster</code>, in a cluster of its own). The standard errors were off by about 2e-5 relative on a random panel.</li>
+<li><code>effects_equal</code> reports <code>p_equality_effects = NA</code> when there is a single effect, or the range given starts at or after the last effect, as in that fixed version; 2.4.1 stops with an error there.</li>
 </ul>
 </section>
 <section id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="level2" data-number="17.6">
