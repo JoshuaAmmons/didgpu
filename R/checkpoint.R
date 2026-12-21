@@ -121,8 +121,14 @@ didgpu_load_checkpoint <- function(checkpoint_dir) {
     stop("meta.json not found at ", meta_path,
          ". This does not look like a didgpu checkpoint directory.")
   }
-  meta <- jsonlite::fromJSON(paste(readLines(meta_path, warn = FALSE), collapse = "\n"),
-                              simplifyVector = TRUE)
+  meta_txt <- paste(readLines(meta_path, warn = FALSE), collapse = "\n")
+  meta <- jsonlite::fromJSON(meta_txt, simplifyVector = TRUE)
+  # predict_het is a list of covariates and effects, which simplifying
+  # would merge into one character vector.
+  if (!is.null(meta$predict_het)) {
+    ph <- jsonlite::fromJSON(meta_txt, simplifyVector = FALSE)$predict_het
+    meta$predict_het <- lapply(ph, unlist)
+  }
   manifest <- if (file.exists(manifest_path)) {
     # Robust to header-only file.
     info <- file.info(manifest_path)
@@ -340,34 +346,10 @@ didgpu_resume <- function(checkpoint_dir, df, ...) {
          "match the panel originally checkpointed.\n  expected: ",
          m$panel_hash, "\n  observed: ", observed_hash)
   }
-  # Build the call from the meta, then layer user overrides.
-  # `.empty_to_null` keeps JSON-restored "null"s as actual NULLs so
-  # they don't override defaults in didgpu().
-  args_from_meta <- list(
-    df              = df,
-    outcome         = m$outcome,
-    group           = m$group,
-    time            = m$time,
-    treatment       = m$treatment,
-    effects         = m$effects,
-    placebo         = m$placebo,
-    cluster         = .empty_to_null(m$cluster),
-    controls        = .empty_to_null(m$controls),
-    weight          = .empty_to_null(m$weight),
-    continuous      = .empty_to_null(m$continuous),
-    trends_nonparam = .empty_to_null(m$trends_nonparam),
-    only_never_switchers   = isTRUE(m$only_never_switchers),
-    same_switchers         = isTRUE(m$same_switchers),
-    dont_drop_larger_lower = isTRUE(m$dont_drop_larger_lower),
-    switchers       = m$switchers %||% "",
-    normalized      = isTRUE(m$normalized),
-    bootstrap_reps  = m$bootstrap_reps,
-    ci_level        = m$ci_level %||% 95,
-    seed            = m$seed,
-    checkpoint_dir  = checkpoint_dir,
-    resume          = TRUE,
-    backend         = m$backend %||% "auto"
-  )
+  # Every option recorded in the meta, then the user's overrides.
+  args_from_meta <- c(list(df = df), .didgpu_call_args(m),
+                      list(checkpoint_dir = checkpoint_dir, resume = TRUE))
+  args_from_meta$backend <- m$backend %||% "auto"
   overrides <- list(...)
   if (length(overrides) > 0L) {
     args_from_meta[names(overrides)] <- overrides
@@ -383,6 +365,22 @@ didgpu_resume <- function(checkpoint_dir, df, ...) {
   if (length(x) == 0L) return(NULL)
   if (is.list(x) && length(x) == 0L) return(NULL)
   x
+}
+
+
+# The arguments of a didgpu() call rebuilt from its stored options (a fit's
+# `args`, or a checkpoint's meta). `design` and `date_first_switch` only
+# print, so they are left out; a range given to `effects_equal` is stored
+# as TRUE with its bounds.
+.didgpu_call_args <- function(a) {
+  a <- lapply(a, .empty_to_null)
+  if (!is.null(a$effects_equal_lb) && !is.null(a$effects_equal_ub)) {
+    a$effects_equal <- paste0(a$effects_equal_lb, ", ", a$effects_equal_ub)
+  }
+  keep <- setdiff(names(formals(didgpu)),
+                  c("df", "design", "date_first_switch", "checkpoint_dir", "resume"))
+  a <- a[intersect(names(a), keep)]
+  a[!vapply(a, is.null, logical(1))]
 }
 
 

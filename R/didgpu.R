@@ -827,6 +827,17 @@ didgpu <- function(
            isTRUE(as.logical(meta[[k]])), ", call has ", isTRUE(args[[k]]), ".")
     }
   }
+  # Columns that change what a cell holds. A checkpoint without one had none.
+  for (k in c("controls", "cluster", "weight", "trends_nonparam", "continuous")) {
+    have <- as.character(unlist(meta[[k]]))
+    want <- as.character(unlist(args[[k]]))
+    if (!identical(have, want)) {
+      stop("Checkpoint config mismatch on `", k, "`: manifest has ",
+           if (length(have)) paste(have, collapse = ", ") else "none",
+           ", call has ", if (length(want)) paste(want, collapse = ", ") else "none",
+           ".")
+    }
+  }
   for (k in names(must_match)) {
     have <- meta[[k]]
     want <- must_match[[k]]

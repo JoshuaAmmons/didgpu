@@ -41,6 +41,18 @@ missing, and any `didgpu_fect_placebo()`.
 
 Please rerun `didgpu_loo()`.
 
+## `didgpu_resume()` and `didgpu_bootstrap_more()` with less common options
+
+- They rebuilt the call from a fixed list of options. With `trends_lin`,
+  `same_switchers_pl`, `less_conservative_se`, `more_granular_demeaning` or
+  `drop_if_d_miss_before_first_switch` they stopped with a "config mismatch";
+  `predict_het`, `effects_equal` and `normalized_weights` were dropped from
+  the result. Every option of the run is now used, and the result is that of
+  one run with the larger number of replications.
+- `didgpu(..., resume = TRUE)` now stops if `controls`, `cluster`, `weight`,
+  `trends_nonparam` or `continuous` differ from those of the checkpoint. Before,
+  it went on and mixed replications of two different models.
+
 ## `didgpu_test_sharp_null()` is a new implementation
 
 - The old one never rejected full mediation, not even with a large direct

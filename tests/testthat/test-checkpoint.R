@@ -136,3 +136,43 @@ test_that("didgpu_resume detects panel hash mismatch", {
   expect_error(didgpu_resume(cdir, p2),
                "Panel hash mismatch")
 })
+
+# didgpu_resume() and didgpu_bootstrap_more() rebuild the call from every
+# option recorded in the checkpoint, not from a fixed list of them.
+test_that("didgpu_bootstrap_more keeps every option of the run", {
+  p <- small_panel()
+  p$x <- stats::rnorm(60L)[p$unit]   # constant within a unit, for predict_het
+  run <- function(reps, dir) suppressMessages(didgpu(p, "Y", "unit", "period",
+    "D", effects = 3L, placebo = 1L, trends_lin = TRUE,
+    less_conservative_se = TRUE, effects_equal = "1, 2",
+    predict_het = list("x", -1), bootstrap_reps = reps, seed = 3L,
+    checkpoint_dir = dir, backend = "r", verbose = FALSE, graph_off = TRUE))
+  cdir <- tempfile("didgpu_more_all_")
+  on.exit(unlink(cdir, recursive = TRUE), add = TRUE)
+  run(3L, cdir)
+  more <- suppressMessages(didgpu_bootstrap_more(cdir, p, extra_reps = 3L))
+  cfull <- tempfile("didgpu_full_all_")
+  on.exit(unlink(cfull, recursive = TRUE), add = TRUE)
+  full <- run(6L, cfull)
+  expect_equal(more$results$Effects, full$results$Effects)
+  expect_equal(more$results$Placebos, full$results$Placebos)
+  expect_equal(more$results$p_equality_effects, full$results$p_equality_effects)
+  expect_false(is.null(more$results$predict_het))
+  expect_equal(more$results$predict_het, full$results$predict_het)
+})
+
+test_that("resuming with other controls or another cluster stops", {
+  p <- small_panel()
+  p$x <- stats::rnorm(nrow(p))
+  p$cl <- p$unit %% 7
+  cdir <- tempfile("didgpu_ctrl_")
+  on.exit(unlink(cdir, recursive = TRUE), add = TRUE)
+  go <- function(...) didgpu(p, "Y", "unit", "period", "D", effects = 1L,
+    bootstrap_reps = 2L, seed = 1L, checkpoint_dir = cdir, backend = "r",
+    verbose = FALSE, graph_off = TRUE, ...)
+  go(controls = "x")
+  expect_error(go(resume = TRUE), "mismatch on `controls`")
+  expect_error(go(controls = "x", cluster = "cl", resume = TRUE),
+               "mismatch on `cluster`")
+  expect_silent(suppressMessages(go(controls = "x", resume = TRUE)))
+})

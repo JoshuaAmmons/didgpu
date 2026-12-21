@@ -361,16 +361,13 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
                 "fect" = didgpu_fect, stop("unknown family: ", family))
   # Every option of the fit, so that each refit estimates what the full
   # fit estimates, without its bootstrap and without console output.
-  a <- args[intersect(names(args), setdiff(names(formals(fun)), "df"))]
+  a <- if (identical(family, "didgpu")) .didgpu_call_args(args) else
+    args[intersect(names(args), setdiff(names(formals(fun)), "df"))]
   a <- a[!vapply(a, is.null, logical(1))]
   a$bootstrap_reps <- 0L
   a$verbose <- FALSE
   a$backend <- args$backend %||% "r"
-  if (identical(family, "didgpu")) {
-    a$graph_off <- TRUE
-    a$design <- NULL
-    a$date_first_switch <- NULL
-  }
+  if (identical(family, "didgpu")) a$graph_off <- TRUE
   suppressMessages(do.call(fun, c(list(as.name("df")), a)))
 }
 
