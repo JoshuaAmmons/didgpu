@@ -69,6 +69,9 @@ missing, and any `didgpu_fect_placebo()`.
 - With `trends_lin`, a unit without any usable row had a small share in the
   standard errors if there were `controls`, and stopped the command if there was
   a `cluster`.
+- Units without any outcome (or any treatment) are left out before the units are
+  counted, as in 'DIDmultiplegtDYN'. With `controls` they made the standard
+  errors slightly off: by up to 2e-6 on its own `favara_imbs` data.
 - The `Switchers` column left out switchers whose weight is 0 or missing;
   'DIDmultiplegtDYN' counts them. Estimates and standard errors are unchanged.
 

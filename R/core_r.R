@@ -82,6 +82,12 @@
   data.table::setnames(d, c(outcome, group, time, treatment),
                        c("outcome_XX", "group_XX", "time_XX", "treatment_XX"),
                        skip_absent = FALSE)
+  # A group without a single outcome, or without a single treatment, leaves
+  # before anything is counted (did_multiplegt_main.R:94-96).
+  d[, seen_XX := any(!is.na(outcome_XX)) && any(!is.na(treatment_XX)),
+    by = group_XX]
+  if (!all(d$seen_XX)) d <- d[seen_XX == TRUE]
+  d[, seen_XX := NULL]
   # The user's own labels, for save_sample.
   d[, `:=`(grp_orig_XX = group_XX, time_orig_XX = time_XX)]
   # Recode group and time to consecutive integers so the U-statistic

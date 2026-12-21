@@ -300,3 +300,17 @@ test_that("fect: warns when units and periods are not linked", {
   expect_warning(
     didgpu_fect(d, "Y", "id", "t", "D", bootstrap_reps = 0L, verbose = FALSE), NA)
 })
+
+test_that("didgpu: Favara and Imbs with controls, as in DIDmultiplegtDYN", {
+  skip_if_no_reference()
+  # Two counties have no outcome at all; the reference does not count them.
+  data("favara_imbs", package = "DIDmultiplegtDYN", envir = environment())
+  a <- list(as.data.frame(favara_imbs), "Dl_vloans_b", "county", "year",
+            "inter_bra", effects = 5, placebo = 3, controls = "Dl_hpi",
+            graph_off = TRUE)
+  r <- suppressWarnings(suppressMessages(
+    do.call(DIDmultiplegtDYN::did_multiplegt_dyn, a)))$results
+  o <- do.call(didgpu, c(a, list(backend = "r", verbose = FALSE)))$results
+  f <- function(z) unname(rbind(z$Effects, z$Placebos)[, 1:2])
+  expect_equal(f(o), f(r), tolerance = 1e-10)
+})
