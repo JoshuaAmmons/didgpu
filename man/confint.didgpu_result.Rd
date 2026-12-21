@@ -11,8 +11,8 @@
 
 \item{parm}{Optional character vector of coefficient names to subset.}
 
-\item{level}{Confidence level. Must match the level used at fit time;
-otherwise a warning is issued and the stored CI is returned anyway.}
+\item{level}{Confidence level, as a proportion (0.9) or a percentage
+(90). \code{NULL} (default) gives the level of the fit (\code{ci_level}).}
 
 \item{...}{Unused.}
 }
@@ -20,8 +20,7 @@ otherwise a warning is issued and the stored CI is returned anyway.}
 A 2-column matrix with the lower and upper bounds.
 }
 \description{
-Returns the percentile-based CI matrix already computed during
-aggregation (from the bootstrap distribution). Re-computing at a
-different level requires a fresh run because the cell-level
-percentiles are not stored on disk.
+The intervals of the fit, estimate plus or minus a normal quantile times
+the standard error, as in 'DIDmultiplegtDYN'. At another \code{level} they are
+computed the same way from the stored estimates and standard errors.
 }

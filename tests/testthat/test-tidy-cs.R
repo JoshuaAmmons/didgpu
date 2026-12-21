@@ -24,13 +24,35 @@ test_that("didgpu_tidy accepts a didgpu_cs_result", {
   expect_setequal(unique(t$kind), c("aggregate", "att_gt"))
 })
 
-test_that("tidy works with bootstrap_reps = 0, where CIs are absent", {
+test_that("tidy works with bootstrap_reps = 0: intervals from the analytic SEs", {
   # att_gt only gains ci_low / ci_high on the bootstrap path; indexing the
   # missing columns previously produced a rows-mismatch in data.frame().
-  t <- didgpu_tidy(.cs_fit(0L))
+  f <- .cs_fit(0L)
+  t <- didgpu_tidy(f)
   cells <- t[t$kind == "att_gt", ]
   expect_gt(nrow(cells), 0L)
-  expect_true(all(is.na(cells$conf.low)))
+  ok <- is.finite(cells$std.error)
+  expect_true(any(ok))
+  z <- stats::qnorm(0.975)
+  expect_equal(cells$conf.low[ok], cells$estimate[ok] - z * cells$std.error[ok])
+  ag <- t[t$kind == "aggregate", ]
+  expect_equal(ag$conf.low, f$aggregation$ci_low)
+  expect_equal(ag$conf.high, f$aggregation$ci_high)
+})
+
+test_that("conf.level gives the intervals of a fit at that level", {
+  p <- as.data.frame(didgpu_simulate_panel(n_units = 60L, n_periods = 10L,
+                                           seed = 11L))
+  cs <- function(l) didgpu_cs(df = p, outcome = "Y", group = "unit",
+    time = "period", treatment = "D", ci_level = l, backend = "r",
+    verbose = FALSE)
+  a <- didgpu_tidy(cs(95), conf.level = 0.9); b <- didgpu_tidy(cs(90))
+  expect_equal(a$conf.low, b$conf.low); expect_equal(a$conf.high, b$conf.high)
+  d <- didgpu_simulate_panel(n_units = 60L, n_periods = 10L, seed = 11L)
+  dg <- function(l) didgpu(d, "Y", "unit", "period", "D", effects = 2L,
+    placebo = 1L, ci_level = l, backend = "r", verbose = FALSE)
+  a <- didgpu_tidy(dg(95), conf.level = 90); b <- didgpu_tidy(dg(90))
+  expect_equal(a$conf.low, b$conf.low); expect_equal(a$conf.high, b$conf.high)
 })
 
 test_that("bootstrap SEs and CIs reach the tidy frame", {

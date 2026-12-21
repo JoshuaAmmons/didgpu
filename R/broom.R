@@ -24,12 +24,13 @@
 #' @param x A `didgpu_result` or `didgpu_cs_result` object.
 #'   For a `didgpu_cs_result` the return has one row per entry of
 #'   the `aggregation` table (`kind = "aggregate"`) followed by one
-#'   row per ATT(g, t) cell (`kind = "att_gt"`). `.cs_aggregate()`
-#'   propagates point estimates only, so `std.error` and the CI
-#'   columns are `NA` on the aggregate rows; the cell rows carry the
-#'   real SEs and CIs.
+#'   row per ATT(g, t) cell (`kind = "att_gt"`), each with its standard
+#'   error and interval.
 #' @param conf.int Logical. Include confidence interval columns. Default TRUE.
-#' @param conf.level Confidence level. Defaults to whatever the fit used.
+#' @param conf.level Confidence level, as a proportion (0.9) or a percentage
+#'   (90). `NULL` (default) gives the level of the fit. The intervals are the
+#'   estimate plus or minus a normal quantile times the standard error, as
+#'   those of the fit are.
 #' @param ... Unused.
 #' @return A data.frame.
 #' @examples
@@ -47,7 +48,7 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
   # fell through to the stopifnot() below and failed with the opaque
   # message `inherits(x, "didgpu_result") is not TRUE`.
   if (inherits(x, "didgpu_cs_result")) {
-    return(.tidy_cs(x, conf.int = conf.int))
+    return(.tidy_level(.tidy_cs(x, conf.int = TRUE), x, conf.int, conf.level))
   }
   if (!inherits(x, "didgpu_result")) {
     stop("didgpu_tidy(): `x` must be a didgpu_result or a ",
@@ -91,6 +92,22 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  .tidy_level(out, x, conf.int, conf.level)
+}
+
+# Intervals at `conf.level` when it is not the fit's, then drop them if
+# conf.int = FALSE.
+.tidy_level <- function(out, x, conf.int, conf.level) {
+  if (!is.null(conf.level) && nrow(out)) {
+    stopifnot(is.numeric(conf.level), length(conf.level) == 1L,
+              conf.level > 0, conf.level < 100)
+    if (conf.level < 1) conf.level <- 100 * conf.level
+    if (abs(conf.level - (x$args$ci_level %||% 95)) > 1e-9) {
+      z <- stats::qnorm(0.5 + conf.level / 200)
+      out$conf.low  <- out$estimate - z * out$std.error
+      out$conf.high <- out$estimate + z * out$std.error
+    }
+  }
   if (!isTRUE(conf.int)) {
     out$conf.low <- NULL; out$conf.high <- NULL
   }
@@ -99,12 +116,11 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
 
 # Tidy a didgpu_cs_result.
 #
-# Two granularities are reported, because only one of them has SEs:
+# Two granularities are reported:
 #   * $aggregation -- the requested scheme (event / group / calendar /
-#     overall). .cs_aggregate() propagates POINT ESTIMATES ONLY, so
-#     std.error and the CI columns are NA here. We do not invent one.
-#   * $att_gt -- the per-(g, t) ATT cells, which do carry se / ci_low /
-#     ci_high (analytic, or bootstrap when bootstrap_reps > 0).
+#     overall), with its se / ci_low / ci_high;
+#   * $att_gt -- the per-(g, t) ATT cells, with theirs (analytic, or
+#     bootstrap when bootstrap_reps > 0).
 #' @keywords internal
 #' @noRd
 .tidy_cs <- function(x, conf.int = TRUE) {
@@ -120,8 +136,8 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
       term      = paste0(scheme, "_", lvl),
       estimate  = ag$estimate,
       std.error = if ("se" %in% names(ag)) ag$se else rep(NA_real_, nrow(ag)),
-      conf.low  = rep(NA_real_, nrow(ag)),
-      conf.high = rep(NA_real_, nrow(ag)),
+      conf.low  = if ("ci_low" %in% names(ag)) ag$ci_low else rep(NA_real_, nrow(ag)),
+      conf.high = if ("ci_high" %in% names(ag)) ag$ci_high else rep(NA_real_, nrow(ag)),
       kind      = "aggregate"
     )
   }
@@ -134,12 +150,15 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
     .col <- function(nm) {
       if (nm %in% names(gt)) gt[[nm]] else rep(NA_real_, nrow(gt))
     }
+    # Without them, the interval of the fit's level from the analytic SE.
+    z <- stats::qnorm(0.5 + (x$args$ci_level %||% 95) / 200)
+    se <- .col("se")
     rows[[length(rows) + 1L]] <- .row_block(
       term      = sprintf("ATT_g%s_t%s", gt$g, gt$t),
       estimate  = gt$att,
-      std.error = .col("se"),
-      conf.low  = .col("ci_low"),
-      conf.high = .col("ci_high"),
+      std.error = se,
+      conf.low  = if ("ci_low" %in% names(gt)) gt$ci_low else gt$att - z * se,
+      conf.high = if ("ci_high" %in% names(gt)) gt$ci_high else gt$att + z * se,
       kind      = "att_gt"
     )
   }

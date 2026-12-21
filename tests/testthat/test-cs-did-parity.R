@@ -94,6 +94,12 @@ test_that("ATT(g,t) and its SE match did::att_gt for every est_method", {
       lbl <- paste(em, "X =", with_X)
       expect_lt(max(abs(m$att - m$att_d)), 1e-10, label = paste("ATT", lbl))
       expect_lt(max(abs(m$se  - m$se_d)),  1e-10, label = paste("SE",  lbl))
+      # The fit reports the same SE (and NA where did reports NA).
+      a <- merge(data.frame(g = fp$ours$att_gt$g, t = fp$ours$att_gt$t,
+                            se = fp$ours$att_gt$se), d, by = c("g", "t"))
+      expect_identical(is.na(a$se), is.na(a$se_d), label = paste("NA SE", lbl))
+      expect_lt(max(abs(a$se - a$se_d), na.rm = TRUE), 1e-10,
+                label = paste("stored SE", lbl))
     }
   }
 })
@@ -153,4 +159,24 @@ test_that("multiplier and cluster bootstrap SEs now agree with each other", {
   expect_gt(nrow(m), 10L)
   # Both are noisy at B = 400, so this is a sanity band, not equality.
   expect_lt(abs(stats::median(m$se1 / m$se2) - 1), 0.15)
+})
+
+test_that("the pre-test is did's Wald pre-test, the placebos its event study", {
+  skip_if_no_did()
+  for (with_X in c(FALSE, TRUE)) {
+    p <- .parity_panel(with_X = with_X)
+    for (em in c("OR", "IPW", "DR")) {
+      fp <- .fit_pair(p, em, with_X)
+      lbl <- paste(em, "X =", with_X)
+      expect_equal(fp$ours$placebo$wald_stat, as.numeric(fp$ref$W),
+                   tolerance = 1e-10, label = paste("W", lbl))
+      ev <- suppressMessages(suppressWarnings(
+        did::aggte(fp$ref, type = "dynamic", bstrap = FALSE, cband = FALSE)))
+      m <- merge(fp$ours$placebo$per_event,
+                 data.frame(event_time = ev$egt, e = ev$att.egt, s = ev$se.egt))
+      expect_gt(nrow(m), 0L)
+      expect_equal(m$estimate, m$e, tolerance = 1e-10, label = paste("pre est", lbl))
+      expect_equal(m$se, m$s, tolerance = 1e-10, label = paste("pre SE", lbl))
+    }
+  }
 })

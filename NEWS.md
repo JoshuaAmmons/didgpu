@@ -53,6 +53,25 @@ Please rerun `didgpu_loo()`.
   `trends_nonparam` or `continuous` differ from those of the checkpoint. Before,
   it went on and mixed replications of two different models.
 
+## `didgpu_cs()` without a bootstrap: the SE of each ATT(g,t), and the pre-test
+
+- The `se` column of `att_gt` was `NA` unless `bootstrap_reps > 0`, where
+  `did::att_gt()` reports the analytic SE of each cell. It is now that SE,
+  with `ci_low` and `ci_high`, equal to `did`'s (and `NA` where `did` has `NA`).
+- `fit$placebo` was built assuming the cells independent. Its `joint_pval`
+  is now `did::att_gt()`'s Wald pre-test (`Wpval`, with the statistic in
+  `wald_stat`), and `per_event` the pre-treatment rows of
+  `did::aggte(type = "dynamic")`, with their analytic SEs.
+
+## Confidence levels in `confint()` and `didgpu_tidy()`
+
+- `confint()` on a `didgpu()` fit ignored `level` (with a warning advising a
+  wrong `ci_level`), and `didgpu_tidy()` ignored `conf.level`. Both now give
+  the intervals at that level, estimate plus or minus a normal quantile times
+  the SE, as a fit at that level would.
+- `didgpu_tidy()` on a `didgpu_cs()` fit gave no intervals for the aggregate
+  rows; it now gives those of the fit.
+
 ## `didgpu_test_sharp_null()` is a new implementation
 
 - The old one never rejected full mediation, not even with a large direct

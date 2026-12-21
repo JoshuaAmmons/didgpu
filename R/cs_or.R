@@ -845,49 +845,66 @@
 
 
 
-# Placebo joint test: pre-treatment cells should have ATT ~ 0 under
-# parallel trends. Returns a list with per-event-time placebo summary
-# and a joint chi-square p-value.
+# Pre-treatment test. `per_event`: the cells before treatment aggregated by
+# event time as did::aggte(type = "dynamic") does, with their analytic SEs.
+# `joint_pval`: did::att_gt's Wald pre-test (its W and Wpval), from the
+# analytic covariance of the pre-treatment cells whose SE is not NA.
 #' @keywords internal
 #' @noRd
 .cs_placebo_test <- function(att_gt, args) {
   # Unestimable (NA) cells are excluded here too, as in .cs_aggregate.
-  pre <- att_gt[att_gt$event_time < 0L & !is.na(att_gt$att), , drop = FALSE]
-  if (nrow(pre) == 0L) {
+  pre <- att_gt$event_time < 0L & !is.na(att_gt$att)
+  if (!any(pre)) {
     return(list(per_event = data.frame(), joint_pval = NA_real_,
                  message = "no pre-treatment cells available"))
   }
-  # Per-event-time aggregation of placebos.
-  events <- sort(unique(pre$event_time))
+  w <- if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort else att_gt$n_treated
+  IF <- attr(att_gt, "IF_per_cell"); units <- attr(att_gt, "units")
+  Fg <- attr(att_gt, "F_g_per_unit")
+  events <- sort(unique(att_gt$event_time[pre]))
   per_event <- data.frame(
     event_time = events,
     estimate = vapply(events, function(e) {
-      cells <- pre$event_time == e
-      sum(pre$att[cells] * pre$n_treated[cells]) / sum(pre$n_treated[cells])
+      k <- pre & att_gt$event_time == e
+      sum(att_gt$att[k] * w[k]) / sum(w[k])
     }, numeric(1)),
-    n_cells = vapply(events, function(e) sum(pre$event_time == e),
-                      integer(1)),
+    n_cells = vapply(events, function(e) sum(pre & att_gt$event_time == e),
+                     integer(1)),
     se = vapply(events, function(e) {
-      cells <- pre$event_time == e
-      ses <- pre$se[cells]
-      ok <- !is.na(ses)
-      if (!any(ok)) return(NA_real_)
-      # Conservative aggregated SE (assume independence): sqrt(mean(se^2)).
-      sqrt(mean(ses[ok]^2))
+      if (is.null(units)) return(NA_real_)
+      se <- .cs_level_se(pre & att_gt$event_time == e, att_gt, IF, units, Fg,
+                         length(units))
+      if (is.finite(se) && se > sqrt(.Machine$double.eps) * 10) se else NA_real_
     }, numeric(1)),
     stringsAsFactors = FALSE
   )
   per_event$pval <- 2 * stats::pnorm(-abs(per_event$estimate / per_event$se))
-  # Joint chi-square test: assume per-cell estimates are independent
-  # (conservative). For the cluster/multiplier bootstrap, the proper
-  # joint test uses the bootstrap covariance — extension TBD.
-  ok <- !is.na(per_event$estimate) & !is.na(per_event$se) & per_event$se > 0
-  if (sum(ok) >= 1L) {
-    z <- per_event$estimate[ok] / per_event$se[ok]
-    chi <- sum(z^2)
-    joint_pval <- stats::pchisq(chi, df = sum(ok), lower.tail = FALSE)
-  } else {
-    joint_pval <- NA_real_
+  W <- .cs_wald_pretest(att_gt, which(pre & !is.na(att_gt$se)))
+  list(per_event = per_event, joint_pval = W[["pval"]], wald_stat = W[["stat"]])
+}
+
+# did::att_gt's Wald pre-test on the cells `idx`: n * a' V^-1 a with V the
+# covariance of the cells' influence functions on the units.
+#' @keywords internal
+#' @noRd
+.cs_wald_pretest <- function(att_gt, idx) {
+  none <- c(stat = NA_real_, pval = NA_real_)
+  IF <- attr(att_gt, "IF_per_cell"); units <- attr(att_gt, "units")
+  if (!length(idx) || is.null(IF) || is.null(units)) return(none)
+  n <- length(units)
+  pos <- stats::setNames(seq_len(n), as.character(units))
+  infl <- matrix(0, nrow = n, ncol = length(idx))
+  for (k in seq_along(idx)) {
+    cl <- IF[[idx[k]]]
+    if (is.null(cl) || !length(cl$IF)) return(none)
+    u <- pos[as.character(cl$units)]
+    if (anyNA(u)) return(none)
+    infl[u, k] <- (n / length(cl$IF)) * cl$IF
   }
-  list(per_event = per_event, joint_pval = joint_pval)
+  V <- crossprod(infl) / n
+  a <- att_gt$att[idx]
+  stat <- tryCatch(as.numeric(n * t(a) %*% solve(V) %*% a),
+                   error = function(e) NA_real_)
+  c(stat = stat,
+    pval = if (is.finite(stat)) 1 - stats::pchisq(stat, length(idx)) else NA_real_)
 }

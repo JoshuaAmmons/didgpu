@@ -210,6 +210,8 @@ didgpu_cs <- function(
     } else {
       att_gt <- .cs_bootstrap_se(safe$df, safe$args, att_gt, verbose = verbose)
     }
+  } else {
+    att_gt <- .cs_analytic_cell_se(att_gt, args)
   }
   agg <- .cs_aggregate(att_gt, aggregation, args)
   placebo <- .cs_placebo_test(att_gt, args)
@@ -269,4 +271,32 @@ print.didgpu_cs_result <- function(x, ...) {
           "  4. control_group = 'notyet' (use not-yet-treated as controls)\n",
           "Reference: did package by Brantly Callaway."),
     est_method, control_group), call. = FALSE)
+}
+
+
+# Without a bootstrap, the analytic SE of each ATT(g,t) from its influence
+# function, as did::att_gt(bstrap = FALSE) reports it: that of an
+# aggregation of the one cell (whose weight correction is then zero), so
+# that unbalanced panels map the influence function onto units as the
+# aggregations do; NA when it is numerically zero.
+#' @keywords internal
+#' @noRd
+.cs_analytic_cell_se <- function(att_gt, args) {
+  IF <- attr(att_gt, "IF_per_cell")
+  units <- attr(att_gt, "units")
+  if (is.null(att_gt) || !nrow(att_gt) || length(IF) != nrow(att_gt) ||
+      is.null(units)) {
+    return(att_gt)
+  }
+  se <- vapply(seq_len(nrow(att_gt)), function(k) {
+    if (is.na(att_gt$att[k])) return(NA_real_)
+    .cs_level_se(seq_len(nrow(att_gt)) == k, att_gt, IF, units,
+                 attr(att_gt, "F_g_per_unit"), length(units))
+  }, numeric(1))
+  se[!is.na(se) & se <= sqrt(.Machine$double.eps) * 10] <- NA_real_
+  z <- stats::qnorm(0.5 + (args$ci_level %||% 95) / 200)
+  att_gt$se <- se
+  att_gt$ci_low  <- att_gt$att - z * se
+  att_gt$ci_high <- att_gt$att + z * se
+  att_gt
 }

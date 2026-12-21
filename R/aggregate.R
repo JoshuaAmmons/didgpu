@@ -806,33 +806,38 @@ coef.didgpu_result <- function(object, which = "all", ...) {
 
 #' Confidence intervals for didgpu_result
 #'
-#' Returns the percentile-based CI matrix already computed during
-#' aggregation (from the bootstrap distribution). Re-computing at a
-#' different level requires a fresh run because the cell-level
-#' percentiles are not stored on disk.
+#' The intervals of the fit, estimate plus or minus a normal quantile times
+#' the standard error, as in 'DIDmultiplegtDYN'. At another `level` they are
+#' computed the same way from the stored estimates and standard errors.
 #'
 #' @param object A `didgpu_result` object.
 #' @param parm Optional character vector of coefficient names to subset.
-#' @param level Confidence level. Must match the level used at fit time;
-#'   otherwise a warning is issued and the stored CI is returned anyway.
+#' @param level Confidence level, as a proportion (0.9) or a percentage
+#'   (90). `NULL` (default) gives the level of the fit (`ci_level`).
 #' @param ... Unused.
 #' @return A 2-column matrix with the lower and upper bounds.
 #' @export
 confint.didgpu_result <- function(object, parm = NULL, level = NULL, ...) {
   fit_level <- object$args$ci_level %||% 95
-  if (!is.null(level) && abs(level * 100 - fit_level) > 1e-9 &&
-      abs(level     - fit_level) > 1e-9) {
-    warning(sprintf("Stored CIs are at level %.1f%% (from the fit); ",
-                    fit_level),
-            "requested level=", level, " is ignored. Re-run didgpu() ",
-            "with ci_level = ", level, " to change.")
+  if (!is.null(level)) {
+    stopifnot(is.numeric(level), length(level) == 1L, level > 0, level < 100)
+    if (level < 1) level <- 100 * level
   }
-  # Pick lower/upper-bound columns from the printed tables.
+  other <- !is.null(level) && abs(level - fit_level) > 1e-9
+  out_level <- if (other) level else fit_level
+  z <- stats::qnorm(0.5 + out_level / 200)
+  # The lower/upper-bound columns of the printed tables, or at another level
+  # the estimate plus or minus z times the standard error.
   lo_hi_from <- function(m) {
     if (is.null(m) || nrow(m) == 0L) return(NULL)
     cn <- colnames(m)
-    lo <- grep("^LB", cn)[1L]; hi <- grep("^UB", cn)[1L]
-    out <- cbind(as.numeric(m[, lo]), as.numeric(m[, hi]))
+    out <- if (other) {
+      e <- as.numeric(m[, "Estimate"]); se <- as.numeric(m[, "SE"])
+      cbind(e - z * se, e + z * se)
+    } else {
+      lo <- grep("^LB", cn)[1L]; hi <- grep("^UB", cn)[1L]
+      cbind(as.numeric(m[, lo]), as.numeric(m[, hi]))
+    }
     rownames(out) <- trimws(rownames(m))
     out
   }
@@ -849,8 +854,8 @@ confint.didgpu_result <- function(object, parm = NULL, level = NULL, ...) {
                                            dimnames = list(NULL,
                                                             c("LB", "UB"))))
   out <- do.call(rbind, pieces)
-  colnames(out) <- c(sprintf("%g%% LB", fit_level),
-                     sprintf("%g%% UB", fit_level))
+  colnames(out) <- c(sprintf("%g%% LB", out_level),
+                     sprintf("%g%% UB", out_level))
   if (!is.null(parm)) {
     miss <- setdiff(parm, rownames(out))
     if (length(miss)) {

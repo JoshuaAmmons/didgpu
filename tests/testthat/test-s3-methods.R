@@ -44,6 +44,18 @@ test_that("confint() returns 2-column matrix with stored CI level", {
   expect_true(all(v[, 1L] <= v[, 2L]))
 })
 
+test_that("confint() at another level equals a fit at that level", {
+  p <- small_panel()
+  fit <- function(l) didgpu(p, "Y", "unit", "period", "D", effects = 2L,
+    placebo = 1L, ci_level = l, backend = "r", verbose = FALSE)
+  f95 <- fit(95); f80 <- fit(80)
+  expect_equal(unname(confint(f95, level = 0.8)), unname(confint(f80)))
+  expect_equal(unname(confint(f95, level = 80)), unname(confint(f80)))
+  expect_equal(colnames(confint(f95, level = 0.8)), c("80% LB", "80% UB"))
+  expect_silent(confint(f95, level = 0.95))
+  expect_equal(confint(f95, level = 0.95), confint(f95))
+})
+
 test_that("confint(parm = ...) subsets correctly", {
   p <- small_panel()
   fit <- didgpu(p, "Y", "unit", "period", "D",
