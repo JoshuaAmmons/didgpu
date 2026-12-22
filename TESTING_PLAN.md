@@ -103,15 +103,49 @@ a switcher's switch row is fixed; see NEWS.)
     the largest step is `compute_placebo_effects_polars`, the rest accumulates
     statement by statement) and fails under the cap, with or without
     `trends_lin`. The same panels with `continuous = 1` agree with didgpu to
-    1.5e-16. Not compared at degree 2 yet: the user allowed (22 Dec) one
-    rerun of these three, one at a time, under a 40 GB commit cap with
-    nothing else heavy running.
+    1.5e-16. Rerun once at degree 2 under a 40 GB cap (allowed by the user,
+    22 Dec): 25005548 agrees to 2e-15; 25002859 agrees (only the
+    `trends_lin` Switchers column of the reference differs, as in NEWS);
+    25001300 ran out of memory in the reference even at 40 GB.
   - Decision (user, 22 Dec): where the reference stops on its own bug,
     didgpu keeps returning numbers, and NEWS lists those errors.
   - Along the way: under `trends_lin` DYN's `Switchers` column for effects 2
     to L repeats the last effect's count (each per-effect run overwrites the
     earlier counts); its `Switchers.w` and `N` are right, as are didgpu's.
     NEWS already said so for placebos; it now says it for effects too.
+
+- 22 Dec, `continuous` audit on a 0.25 grid (90 min, GitHub DYN): 283
+  panels, 226 compared (157 with `continuous`), none differ; 46 stop in
+  both; 11 stop only in the reference. 8 of those are the known
+  `coefs_sq`/`delta_D` errors; the other 3:
+  - 26000820: the reference's "No treatment effect can be estimated", after
+    it drops a status-quo level without a comparison row (main.R:531) and
+    no switcher is left. didgpu returned `NA` effects. **Fixed**: the
+    groups of such levels are left out of the horizon count, and didgpu
+    stops with the same message (NEWS).
+  - 26002489: reference error, missing column `distance_to_switch_3_XX`
+    with `trends_lin` (NEWS).
+  - 26002702: reference error, `predict_het` formula ending in "+" when no
+    heterogeneity term varies (NEWS).
+- 22 Dec, bootstrap with a seed vs GitHub DYN (60 min, 2–4 reps, cluster,
+  controls, weight, trends_lin, normalized, ...): 127 panels, 114
+  compared. Two didgpu bugs, both **fixed** (NEWS):
+  - a resample reaching fewer horizons than the full sample was dropped for
+    every horizon, and an SE needed min(30, reps/2) draws; DYN pads with NA
+    and needs 2 (seed 27000004: SE 1.34 -> 1.16, DYN's);
+  - `Av_tot_eff` when one direction's dose changes sum to 0 (seed
+    27000074): DYN leaves that direction out (its own output shows 0 / SE 0
+    from 0 * NaN); didgpu now reports the other direction's ATE and SE,
+    checked against DYN's own sums (-0.194364, SE 1.034137).
+  After the fixes all 114 agree to 1e-15. The rest: 13 reference-only
+  stops (out of memory under the 8 GB cap in its bootstrap subprocesses,
+  one `coefs_sq`), 4 stop in both.
+- 22 Dec, `didgpu_did_static()`: DIDmultiplegt 2.1.0's old mode imports
+  `lag()` from stats, so every first difference is 0 and it returns NaN,
+  on its own `wagepan_mgt` example too; the cross-check test had been
+  skipping itself. With dplyr's `lag()` put in its place, it equals
+  didgpu exactly (wagepan: 0.0261226, 508 switchers). The test now does
+  that.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
@@ -157,7 +191,7 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
    | `didgpu_twfe()` | fixest | 4 |
    | `didgpu_test_sharp_null()` | TestMechs (not installed now); size and power 20 Dec | 1 |
-   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"`: one panel, point estimate only. **Gap**: audit on random panels | 2 |
+   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: two panels; random-panel audit next | 2 |
    | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
    | `didgpu_compare()`, `didgpu_tidy()`, `didgpu_glance()`, `tidy`/`glance` methods, `coef()`, `vcov()`, `confint()` | the result they summarise; `confint(level=)` equals a fit at that level | 3, 3, 1 |
    | `didgpu_event_study_data()`, `didgpu_summarize_panel()`, `didgpu_estimate_runtime()` | the result / panel they describe | 1, 2, 1 |
