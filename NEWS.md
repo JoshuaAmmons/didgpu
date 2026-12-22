@@ -170,6 +170,14 @@ Please rerun `didgpu_loo()`.
   17 and an effect by 0.09. Multiplying such a treatment by 10 (0.7 becomes 7)
   removes the rounding: 'DIDmultiplegtDYN' then gives didgpu's switchers and
   effects.
+- With a bootstrap, a resample that reaches fewer effects or placebos than
+  the full sample was left out of every standard error, and an estimate
+  found in fewer than min(30, reps / 2) resamples had no standard error.
+  'DIDmultiplegtDYN' uses each resample for the estimates it has, and needs
+  two. didgpu now does the same; on a random panel with 3 replications an
+  SE went from 1.34 to 1.16, the value of 'DIDmultiplegtDYN'. A resample in
+  which no effect can be estimated is still left out, with a warning;
+  'DIDmultiplegtDYN' stops with an error when a resample has no switcher.
 - didgpu gives results on some panels where 'DIDmultiplegtDYN' (2.4.1 and
   GitHub) stops with an error from its own code:
   - With `controls`, when a level of the status quo is not adjusted for the

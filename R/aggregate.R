@@ -55,19 +55,27 @@
   # Dropping failed resamples is standard bootstrap practice; SEs and the
   # bootstrap covariance are computed from the surviving iterations, and a
   # warning reports how many were dropped.
+  # A resample that reaches fewer horizons than the full sample gives a
+  # shorter vector: its first horizons go in the first columns and the rest
+  # are NA, as DIDmultiplegtDYN's bootstrap fills its replicate matrix
+  # (did_multiplegt_bootstrap). Only a resample with no estimable effect at
+  # all is dropped; there DIDmultiplegtDYN stops with an error.
+  .pad <- function(v, n) {
+    v <- as.numeric(v %||% numeric(0))
+    if (length(v) >= n) v[seq_len(n)] else c(v, rep(NA_real_, n - length(v)))
+  }
   n_boot_dropped <- 0L
   if (length(boot_iters) > 0L) {
     ok <- vapply(as.character(boot_iters), function(i) {
       ce <- cells[[i]]$effects
-      cp <- cells[[i]]$placebos
-      length(ce) == n_e && (n_p == 0L || length(cp) == n_p) && !all(is.na(ce))
+      length(ce) > 0L && !all(is.na(ce))
     }, logical(1))
     if (any(!ok)) {
       n_boot_dropped <- sum(!ok)
       warning(sprintf(
         paste0("didgpu: dropped %d of %d bootstrap iteration(s) whose resample ",
-               "produced degenerate cells (no valid switchers at some horizon); ",
-               "SEs/covariance use the remaining %d iterations."),
+               "produced degenerate cells (no effect could be estimated); ",
+               "SEs use the remaining %d iterations."),
         n_boot_dropped, length(boot_iters), sum(ok)), call. = FALSE)
       boot_iters <- boot_iters[ok]
     }
@@ -75,7 +83,7 @@
 
   e_mat <- if (length(boot_iters) > 0L) {
     m <- vapply(as.character(boot_iters),
-                function(i) cells[[i]]$effects,
+                function(i) .pad(cells[[i]]$effects, n_e),
                 numeric(n_e))
     if (is.null(dim(m))) matrix(m, nrow = n_e, ncol = length(boot_iters))
     else m
@@ -84,7 +92,7 @@
 
   p_mat <- if (length(boot_iters) > 0L && n_p > 0L) {
     m <- vapply(as.character(boot_iters),
-                function(i) cells[[i]]$placebos,
+                function(i) .pad(cells[[i]]$placebos, n_p),
                 numeric(n_p))
     if (is.null(dim(m))) matrix(m, nrow = n_p, ncol = length(boot_iters))
     else m
@@ -102,23 +110,17 @@
            numeric(1))
   } else numeric(0)
 
-  # SEs and CIs. A kept bootstrap iteration can still carry NA at SOME
-  # horizons (its resample has switchers overall but none reaching horizon
-  # j). Plain sd()/cov() would then return NA for every affected column --
-  # with few switchers this wiped out ALL SEs. Compute per-horizon SEs
-  # from the finite draws, requiring a minimum bootstrap support of
-  # MIN_BOOT_SUPPORT finite draws per horizon (below that the SE is
-  # genuinely not estimable and stays NA).
-  # The support floor scales with the requested rep count: users running
-  # quick small-rep fits (e.g. 16 reps, all finite) still get SEs; large
-  # runs require at least 30 finite draws per horizon.
+  # SEs and CIs. A kept bootstrap iteration can still carry NA at some
+  # horizons (its resample has switchers, but none reaching horizon j).
+  # Each horizon's SE is the sd of its non-missing draws, NA with fewer
+  # than two, as DIDmultiplegtDYN's bootstrap_compute_sd_cpp() computes it.
+  .boot_sd <- function(v) {
+    v <- v[!is.na(v)]
+    if (length(v) >= 2L) stats::sd(v) else NA_real_
+  }
   .col_sd <- function(m) {
     if (nrow(m) < 2L) return(rep(NA_real_, ncol(m)))
-    floor_n <- max(2L, min(30L, as.integer(nrow(m) %/% 2L)))
-    apply(m, 2L, function(col) {
-      v <- col[is.finite(col)]
-      if (length(v) >= floor_n) stats::sd(v) else NA_real_
-    })
+    apply(m, 2L, .boot_sd)
   }
   z <- stats::qnorm(0.5 + (args$ci_level %||% 95) / 200)
   # SEs are analytic (R/analytic_se.R) unless a bootstrap was asked for. Then
@@ -136,9 +138,7 @@
   }
   e_se_an <- pick(se_an_e, e_se); p_se_an <- pick(se_an_p, p_se)
   if (!boot_asked) { e_se <- e_se_an; p_se <- p_se_an }
-  ate_ok <- ate_vec[is.finite(ate_vec)]
-  ate_floor <- max(2L, min(30L, as.integer(length(ate_vec) %/% 2L)))
-  ate_se <- if (length(ate_ok) >= ate_floor) stats::sd(ate_ok) else NA_real_
+  ate_se <- .boot_sd(ate_vec)
   se_an_ate <- cell0$se_ate %||% NA_real_
   if (is.finite(se_an_ate) && !boot_asked) ate_se <- se_an_ate
 
