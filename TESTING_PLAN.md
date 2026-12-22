@@ -152,8 +152,16 @@ a switcher's switch row is fixed; see NEWS.)
   binary panels agree (largest difference 2.6e-15, switcher counts
   identical). On the 2,254 with a multi-valued treatment didgpu stops
   ("requires a binary 0/1 treatment") where DIDmultiplegt estimates DID_M
-  by baseline level: a missing feature, not a wrong number. Open: whether
-  to add it.
+  by baseline level: a missing feature, not a wrong number. Decision
+  (user, 22 Dec): add it. Done (NEWS), and a rerun (20 min, 1,640 panels,
+  644 of them with a three- or multi-valued treatment) agrees on every
+  panel (largest difference 2.6e-15, switcher counts identical). Found
+  along the way: with several rows per unit and period, didgpu took the
+  change between rows inside a period (0.435 vs DIDmultiplegt's 0.450 on a
+  random panel); fixed, and matched on plain cells, cells whose treatment
+  varies, and a cell with a missing outcome. `didgpu()` (vs DYN, with and
+  without controls, weight, placebos) and `didgpu_twfe()` (vs fixest)
+  already handled such data.
 
 - 22 Dec, panel variations vs GitHub DYN (90 min): text ids, factor ids,
   unsorted rows, a single cohort, plus no never-treated, always-treated
@@ -209,7 +217,7 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
    | `didgpu_twfe()` | fixest | 4 |
    | `didgpu_test_sharp_null()` | TestMechs (not installed now); size and power 20 Dec | 1 |
-   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: 3,355 random binary panels agree; multi-valued treatments not supported | 2 |
+   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: 3,355 binary and 1,640 mixed random panels agree, also with several rows per cell | 2 |
    | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
    | `didgpu_compare()`, `didgpu_tidy()`, `didgpu_glance()`, `tidy`/`glance` methods, `coef()`, `vcov()`, `confint()` | the result they summarise; `confint(level=)` equals a fit at that level | 3, 3, 1 |
    | `didgpu_event_study_data()`, `didgpu_summarize_panel()`, `didgpu_estimate_runtime()` | the result / panel they describe | 1, 2, 1 |
