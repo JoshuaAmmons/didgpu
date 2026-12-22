@@ -189,8 +189,11 @@ a switcher's switch row is fixed; see NEWS.)
     same fixed point. didgpu now runs fect's own iterations (ported from
     its MIT C++, credited in inst/COPYRIGHTS), fect's rolling 20-fold CV
     with the 1-SE rule from the session RNG, and fect's defaults (tol
-    1e-3, max_iter 1000). Random-panel audit (3 min, 120 panels): every
-    method agrees to 4e-8, the CV lambda on every panel.
+    1e-3, max_iter 1000). Random-panel audit at default settings (60
+    min, 2,476 panels with 0-2 factors, 30-100 units, 12-30 periods,
+    missing cells): "fe", "ife" (r = 2), "mc" with cross-validation and
+    "mc" at three fixed lambdas all agree to 1.5e-7, the CV lambda on
+    every panel.
   - `didgpu_fect_placebo()` vs `fect(placeboTest = TRUE)`: "fe" already
     agreed; "mc" was off because of the lambda scale. Ported to the same
     fits; agrees to 2e-8; "mc" without lambda now stops as fect does.
