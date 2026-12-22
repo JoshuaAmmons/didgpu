@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-8739823ce1d2a7eab04e1925ee00857f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -662,6 +662,18 @@ ul.task-list li input[type="checkbox"] {
 <li>With <code>controls</code>, a switcher whose <code>trends_nonparam</code> value is missing on the row of its switch was left out of the standard errors; ‘DIDmultiplegtDYN’ keeps it there (and, with <code>cluster</code>, in a cluster of its own). The standard errors were off by about 2e-5 relative on a random panel.</li>
 <li><code>effects_equal</code> reports <code>p_equality_effects = NA</code> when there is a single effect, or the range given starts at or after the last effect, as in that fixed version; 2.4.1 stops with an error there.</li>
 <li>When no effect can be estimated (every <code>Effect_k</code> is <code>NA</code>), <code>Av_tot_eff</code> is <code>NA</code> as well. ‘DIDmultiplegtDYN’, 2.4.1 and its GitHub version alike, reports an estimate of 0 with a standard error of 0 there, which is not an estimate.</li>
+<li>With a treatment that takes decimal values a computer does not store exactly (0.1, 0.7, …), on a panel with missing periods, ‘DIDmultiplegtDYN’ (2.4.1 and GitHub) can count fewer switchers than didgpu. After filling the gaps it recomputes each unit’s status quo as an average over the unit’s rows. That average is off by a rounding error that depends on the number of rows, so units with a missing period no longer match the rest of their status-quo cohort and lose their controls. didgpu compares the status quo as read from the data. On a random panel this changed the switchers from 21 to 17 and an effect by 0.09. Multiplying such a treatment by 10 (0.7 becomes 7) removes the rounding: ‘DIDmultiplegtDYN’ then gives didgpu’s switchers and effects.</li>
+<li>With a bootstrap, a resample that reaches fewer effects or placebos than the full sample was left out of every standard error, and an estimate found in fewer than min(30, reps / 2) resamples had no standard error. ‘DIDmultiplegtDYN’ uses each resample for the estimates it has, and needs two. didgpu now does the same; on a random panel with 3 replications an SE went from 1.34 to 1.16, the value of ‘DIDmultiplegtDYN’. A resample in which no effect can be estimated is still left out, with a warning; ‘DIDmultiplegtDYN’ stops with an error when a resample has no switcher.</li>
+<li><code>Av_tot_eff</code> with a treatment that goes up and down, when the treatment changes of one direction’s switchers sum to 0 over the event-times. ‘DIDmultiplegtDYN’ then gives that direction no weight, and the average total effect is the other direction’s; didgpu still counted both. On a random panel didgpu reported 0.472; it now reports -0.194 with SE 1.034, the other direction’s estimate and standard error as ‘DIDmultiplegtDYN’ computes them. ‘DIDmultiplegtDYN’ itself shows 0 with a standard error of 0 there: the direction it leaves out is NaN, 0 times NaN makes its sum NaN, and it reports a NaN sum as 0.</li>
+<li>With <code>controls</code>, a status-quo level with more than one switch date but no comparison row for the control regression is taken out of the panel by ‘DIDmultiplegtDYN’ before it counts the switchers. When no other switcher is left (with <code>switchers = "out"</code>, say) it stops with “No treatment effect can be estimated”; didgpu returned a table of <code>NA</code> effects. It now stops with the same message, and the number of effects it can estimate is counted without those groups.</li>
+<li>didgpu gives results on some panels where ‘DIDmultiplegtDYN’ (2.4.1 and GitHub) stops with an error from its own code:
+<ul>
+<li>With <code>controls</code>, when a level of the status quo is not adjusted for the controls (a single switch date, or no comparison row): “object ’coefs_sq_<level>_XX’ not found”, or, once that is fixed, a missing column <code>E_y_hat_gt_int_&lt;level&gt;_XX</code>. didgpu leaves that level unadjusted, which is what ‘DIDmultiplegtDYN’ does further on. Patched to get past the first error, it gave didgpu’s estimates on a random panel, with standard errors within 1e-4.</level></li>
+<li>With <code>normalized</code> and an effect that has no switcher: “object ’delta_D_<effect>_global_XX’ not found”. Patched to treat that effect as <code>NA</code>, it gave didgpu’s estimates, standard errors, covariances and p-values.</effect></li>
+<li>With <code>predict_het</code>, when a heterogeneity regression has as many coefficients as units: “residual df = 0”. didgpu reports the coefficients, with standard error <code>NaN</code> and p-value <code>NA</code>.</li>
+<li>With <code>predict_het</code>, when none of the switch date, the status quo and the direction of switching varies among the units of an effect, its regression formula ends in “+” (“unexpected end of input”).</li>
+<li>With <code>trends_lin</code> (seen on a random panel that also had <code>controls</code> and <code>continuous</code>): a missing column <code>distance_to_switch_3_XX</code>.</li>
+</ul></li>
 </ul>
 </section>
 <section id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="level2" data-number="17.11">
@@ -794,7 +806,7 @@ CPU-only build  Status: OK</code></pre>
 </ul>
 <p>Two places where <code>didgpu</code> deliberately does not copy the reference:</p>
 <ul>
-<li>Under <code>trends_lin</code>, the reference’s (unweighted) <code>Switchers</code> column for placebos repeats the last placebo’s count in every row, a value left over from its last per-placebo run; its <code>Switchers.w</code> column, equal to <code>Switchers</code> without weights, has the right counts. didgpu reports those.</li>
+<li>Under <code>trends_lin</code>, the reference runs its estimation once per effect (and per placebo), and each run overwrites the switcher counts of the earlier ones. Its (unweighted) <code>Switchers</code> column then repeats the last placebo’s count in every placebo row, and the last effect’s count in the rows of effects 2 and up (with 3 effects of 39, 17 and 7 switchers it shows 39, 7, 7; with a 4th effect that has none, 39, 0, 0, 0). Its <code>Switchers.w</code> column, equal to <code>Switchers</code> without weights, and its <code>N</code> column have the right counts. didgpu reports those.</li>
 <li>A character <code>by</code> variable makes the reference’s time-invariance check fail (“missing value where TRUE/FALSE needed”); didgpu runs it.</li>
 </ul>
 </section>
