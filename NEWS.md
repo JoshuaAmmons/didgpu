@@ -159,6 +159,17 @@ Please rerun `didgpu_loo()`.
 - When no effect can be estimated (every `Effect_k` is `NA`), `Av_tot_eff` is
   `NA` as well. 'DIDmultiplegtDYN', 2.4.1 and its GitHub version alike, reports
   an estimate of 0 with a standard error of 0 there, which is not an estimate.
+- With a treatment that takes decimal values a computer does not store
+  exactly (0.1, 0.7, ...), on a panel with missing periods, 'DIDmultiplegtDYN'
+  (2.4.1 and GitHub) can count fewer switchers than didgpu. After filling the
+  gaps it recomputes each unit's status quo as an average over the unit's
+  rows. That average is off by a rounding error that depends on the number of
+  rows, so units with a missing period no longer match the rest of their
+  status-quo cohort and lose their controls. didgpu compares the status quo as
+  read from the data. On a random panel this changed the switchers from 21 to
+  17 and an effect by 0.09. Multiplying such a treatment by 10 (0.7 becomes 7)
+  removes the rounding: 'DIDmultiplegtDYN' then gives didgpu's switchers and
+  effects.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 

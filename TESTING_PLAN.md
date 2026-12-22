@@ -72,7 +72,8 @@ a switcher's switch row is fixed; see NEWS.)
   - The same panel with D × 10 (integers), or with exact binary decimals,
     gives DYN the result didgpu gives on the original (2e-16). CRAN 2.4.1 is
     the same as GitHub. The cause depends on polars' internal summation, so it
-    cannot be matched in general. Decision pending with the user.
+    cannot be matched in general. Decision (user, 21 Dec): keep didgpu's answer
+    and document it in NEWS.
   - The next audit draws real-valued treatments on a 0.25 grid, so this
     effect doesn't hide other differences.
 
