@@ -47,7 +47,8 @@
   enter the influence function (to that of Sant'Anna and Zhao 2020,
   Appendix B); didgpu had the old sign. On 6,120 random panels with DR the
   SEs of 1,031 differed from did 2.5.1 with 'DRDID' 1.4.1 by up to 2.4;
-  they now agree to 1e-13. Point estimates do not change, nor do OR, IPW,
+  on 4,085 new DR panels they now agree to 1e-10 (one cell, with an SE of
+  2,480, to 2e-9 of its size). Point estimates do not change, nor do OR, IPW,
   DR without covariates and balanced panels. With 'DRDID' 1.3.0 or older
   installed, did reports the old standard errors in this case.
 
