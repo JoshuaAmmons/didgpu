@@ -52,6 +52,29 @@ a switcher's switch row is fixed; see NEWS.)
     cell SEs, the pre-test Wald statistic and the pre-period event study now
     equal did's (largest difference 5.6e-16). On unbalanced panels this needs
     `first_treat = "G"`, as did reads the cohort from G, not from D.
+- 21 Dec, `didgpu_cs_aggregate()` vs `did::aggte()`: 2,592 comparisons (4
+  types, 7 windows, spaced periods, overall summaries) agree to 7e-16 after
+  adding `min_e`/`max_e`/`balance_e` and the overall summary (NEWS). did counts
+  `max_e` in periods for group/overall and in calendar units for the event
+  study; didgpu does the same.
+- 21 Dec, `continuous` and real-valued treatments vs GitHub DYN, with `coef`
+  (90 min): 341 panels, 276 compared (208 with `continuous`), 57 stop in both,
+  8 stop only in the reference. 1 differs (seed 25001027), and the cause is
+  in the reference:
+  - DYN recomputes each unit's status quo as a polars `mean()` over its rows
+    after filling the panel's gaps (main.R, after the cross join). For a
+    decimal such as 0.7 that mean is off by a few ULPs, by an amount that
+    depends on the unit's number of rows, and DYN groups cohorts by exact
+    equality. Units with a missing row are split from their cohort and lose
+    their controls; a unit left with T_g < F_g gets a 0/0 = NaN post-switch
+    average, which polars ranks above every number, so it is called a
+    switcher-in.
+  - The same panel with D × 10 (integers), or with exact binary decimals,
+    gives DYN the result didgpu gives on the original (2e-16). CRAN 2.4.1 is
+    the same as GitHub. The cause depends on polars' internal summation, so it
+    cannot be matched in general. Decision pending with the user.
+  - The next audit draws real-valued treatments on a 0.25 grid, so this
+    effect doesn't hide other differences.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
