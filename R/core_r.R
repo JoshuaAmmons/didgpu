@@ -967,19 +967,59 @@
 # the plain N-weighted average that didgpu used to report unconditionally.
 # That is why the two agreed exactly on absorbing binary designs and
 # diverged by the average dose on every other design.
+#
+# The collapse needs each arm's own denominator, sum_k N^s_k Delta^s_k, to
+# be non-zero. Where it is 0 (with a treatment that goes up and down, the
+# dose changes of an arm's event-times can cancel), the reference's U_Gg^s
+# is 0/0 and its weight w_plus puts nothing on that arm (w_plus = 0 for the
+# arm in, 1 for the arm out); the ATE is the other arm's. Its arithmetic,
+# 0 * NaN, then turns the whole sum into NaN, which it reports as 0 with a
+# standard error of 0. didgpu reports the other arm's ATE. So the sums are
+# kept per arm: .ate_acc() starts them, .ate_acc_add() adds an event-time
+# (only one whose pooled effect and dose change exist), and .ate_from_acc()
+# gives the estimate and its analytic SE.
 #' @keywords internal
 #' @noRd
-.ate_weighted <- function(effects_raw, n_inc, delta_D) {
-  if (length(effects_raw) == 0L) return(NA_real_)
-  if (is.null(delta_D) || length(delta_D) != length(effects_raw)) {
-    return(NA_real_)
+.ate_acc <- function(G = 0L, want_se = FALSE) {
+  list(num = c(0, 0), den = c(0, 0), mag = c(0, 0), n = c(0, 0),
+       u = if (isTRUE(want_se)) list(numeric(G), numeric(G)) else NULL)
+}
+
+# att_out is the out-arm effect with the pooling sign (-att), and uv_out
+# its influence vector as the kernels return it (it enters negated).
+#' @keywords internal
+#' @noRd
+.ate_acc_add <- function(acc, n_in, att_in, da_in, uv_in,
+                         n_out, att_out, da_out, uv_out) {
+  if (n_in > 0) {
+    acc$num[1L] <- acc$num[1L] + n_in * att_in
+    acc$den[1L] <- acc$den[1L] + n_in * da_in
+    acc$mag[1L] <- acc$mag[1L] + abs(n_in * da_in)
+    acc$n[1L]   <- acc$n[1L] + n_in
+    if (!is.null(acc$u) && !is.null(uv_in)) acc$u[[1L]] <- acc$u[[1L]] + n_in * uv_in
   }
-  valid <- !is.na(effects_raw) & !is.na(delta_D) &
-           is.finite(n_inc) & n_inc > 0
-  if (!any(valid)) return(NA_real_)
-  den <- sum(n_inc[valid] * delta_D[valid])
-  if (!is.finite(den) || den == 0) return(NA_real_)
-  sum(n_inc[valid] * effects_raw[valid]) / den
+  if (n_out > 0) {
+    acc$num[2L] <- acc$num[2L] + n_out * att_out
+    acc$den[2L] <- acc$den[2L] + n_out * da_out
+    acc$mag[2L] <- acc$mag[2L] + abs(n_out * da_out)
+    acc$n[2L]   <- acc$n[2L] + n_out
+    if (!is.null(acc$u) && !is.null(uv_out)) acc$u[[2L]] <- acc$u[[2L]] - n_out * uv_out
+  }
+  acc
+}
+
+#' @keywords internal
+#' @noRd
+.ate_from_acc <- function(acc, G, cluster_of_group = NULL) {
+  none <- list(ate = NA_real_, se = NA_real_)
+  if (is.null(acc)) return(none)
+  keep <- acc$n > 0 & is.finite(acc$den) & abs(acc$den) > 1e-12 * acc$mag
+  if (!any(keep)) return(none)
+  den <- sum(acc$den[keep])
+  if (!is.finite(den) || den == 0) return(none)
+  se <- if (is.null(acc$u)) NA_real_ else
+    .se_from_u(Reduce(`+`, acc$u[keep]) / den, G, cluster_of_group)
+  list(ate = sum(acc$num[keep]) / den, se = se)
 }
 
 
@@ -1448,6 +1488,7 @@
   # (not just reduced to an SE) because the joint nullity test needs the
   # full covariance, which comes from these by polarisation.
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = effects) else NULL
+  ate_acc <- .ate_acc(G_all, want_se)
   se_vec <- rep(NA_real_, effects)
   n_inc <- numeric(effects)        # EXACT weighted mass (pooling/ATE); fractional when weighted
   n_eff <- integer(effects)        # unweighted obs -> N
@@ -1529,7 +1570,7 @@
     # the SAME Neyman weights, so that
     #   n_inc[k] * delta_ate[k] = N_in_k * Delta_in_k + N_out_k * Delta_out_k,
     # which is what Av_tot_eff's denominator sums over k. Built whether or
-    # not `normalized` is set -- see .ate_weighted.
+    # not `normalized` is set -- see .ate_acc.
     da_in  <- if (n_in  > 0L) res_in$delta_ate  else NA_real_
     da_out <- if (n_out > 0L) res_out$delta_ate else NA_real_
     delta_ate[k] <- if (n_in == 0L) da_out
@@ -1540,9 +1581,13 @@
     # SAME Neyman weights as the estimate, and the out-direction enters
     # negated, exactly as the reference stores it
     # (did_multiplegt_main.R:806, :1011-1014).
+    uv_in  <- if (n_in  > 0L) res_in$u_var  else NULL
+    uv_out <- if (n_out > 0L) res_out$u_var else NULL
+    if (!is.na(out_raw[k]) && !is.na(delta_ate[k])) {
+      ate_acc <- .ate_acc_add(ate_acc, n_in, att_in, da_in, uv_in,
+                              n_out, att_out_pool, da_out, uv_out)
+    }
     if (isTRUE(want_se)) {
-      uv_in  <- if (n_in  > 0L) res_in$u_var  else NULL
-      uv_out <- if (n_out > 0L) res_out$u_var else NULL
       ucol <- numeric(G_all)
       if (!is.null(uv_in))  ucol <- ucol + w_in * uv_in
       if (!is.null(uv_out)) ucol <- ucol - (1 - w_in) * uv_out
@@ -1561,7 +1606,8 @@
        n_eff_w = n_eff_w, n_sw_unw = n_sw_unw, n_sw_w = n_sw_w,
        delta_D = delta_D, delta_ate = delta_ate,
        se = se_vec, u_mat = u_mat, G = G_all, cluster_of_group = cog,
-       u_scale = if (isTRUE(normalized)) delta_D else rep(1, effects))
+       u_scale = if (isTRUE(normalized)) delta_D else rep(1, effects),
+       ate_acc = ate_acc)
 }
 
 
@@ -2314,30 +2360,15 @@
     wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
     # ATE (= the reference's Av_tot_eff): the average total effect PER UNIT
-    # OF TREATMENT. See .ate_weighted for the derivation and for why the
-    # denominator is sum_k N_k * delta_D_k rather than sum_k N_k.
-    ate <- if (tl) {
-      # Reference suppresses ATE under trends_lin (the linear-trends
-      # identification doesn't pin down a single cumulative average).
-      NA_real_
-    } else {
-      .ate_weighted(ce$effects_raw, ce$n_inc, ce$delta_ate)
-    }
-    # The ATE's influence function collapses the same way its point
-    # estimate does (see .ate_weighted): the per-arm normalisations
-    # cancel, leaving one ratio over event-times. The per-event-time
-    # columns of ce$u_mat are already Neyman-pooled with weight n_inc,
-    # so sum_k n_inc[k] * u_mat[, k] is the numerator and the ATE's own
-    # denominator sum_k n_inc[k] * delta_ate[k] divides it.
-    se_ate <- if (tl || is.null(ce$u_mat)) NA_real_ else {
-      ok <- !is.na(ce$effects_raw) & !is.na(ce$delta_ate) &
-            is.finite(ce$n_inc) & ce$n_inc > 0
-      den <- if (any(ok)) sum(ce$n_inc[ok] * ce$delta_ate[ok]) else 0
-      if (!any(ok) || !is.finite(den) || den == 0) NA_real_ else {
-        u_ate <- as.numeric(ce$u_mat[, ok, drop = FALSE] %*% ce$n_inc[ok]) / den
-        .se_from_u(u_ate, ce$G, ce$cluster_of_group)
-      }
-    }
+    # OF TREATMENT, and its analytic SE; see .ate_acc for the derivation
+    # and for why the denominator is sum_k N_k * delta_D_k rather than
+    # sum_k N_k. The reference suppresses it under trends_lin (the
+    # linear-trends identification doesn't pin down a single cumulative
+    # average).
+    ate_res <- if (tl) .ate_from_acc(NULL) else
+      .ate_from_acc(ce$ate_acc, ce$G, ce$cluster_of_group)
+    ate <- ate_res$ate
+    se_ate <- if (is.null(ce$u_mat)) NA_real_ else ate_res$se
 
     # predict_het: post-fit heterogeneity regression. Only run on the
     # point-estimate iter (iter_seed == 0); bootstrap iters skip it to

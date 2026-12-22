@@ -407,18 +407,11 @@ didgpu_backend_info <- function() {
     wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     extras <- if (iter_seed == 0L) .dcdh_ate_extras(prepped, h$l_eff, switchers = sw) else NULL
 
-    # Av_tot_eff -- see .ate_weighted in core_r.R. Neither kernel backend
+    # Av_tot_eff -- see .ate_acc in core_r.R. Neither kernel backend
     # accepts `normalized`, so ce$effects is already the raw DID here.
-    ate <- .ate_weighted(ce$effects, ce$n_inc, ce$delta_ate)
-    se_ate <- if (is.null(ce$u_mat)) NA_real_ else {
-      ok <- !is.na(ce$effects) & !is.na(ce$delta_ate) &
-            is.finite(ce$n_inc) & ce$n_inc > 0
-      den <- if (any(ok)) sum(ce$n_inc[ok] * ce$delta_ate[ok]) else 0
-      if (!any(ok) || !is.finite(den) || den == 0) NA_real_ else {
-        .se_from_u(as.numeric(ce$u_mat[, ok, drop = FALSE] %*% ce$n_inc[ok]) / den,
-                   ce$G, ce$cluster_of_group)
-      }
-    }
+    ate_res <- .ate_from_acc(ce$ate_acc, ce$G, ce$cluster_of_group)
+    ate <- ate_res$ate
+    se_ate <- if (is.null(ce$u_mat)) NA_real_ else ate_res$se
 
     list(
       effects        = ce$effects,
@@ -472,6 +465,7 @@ didgpu_backend_info <- function() {
     .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = effects) else NULL
+  ate_acc <- .ate_acc(G_all, want_se)
   se_vec <- rep(NA_real_, effects)
   for (k in seq_len(effects)) {
     res_in  <- if (switchers != "out") .cpu_one_event_time(prepped, k = k, direction = 1L)
@@ -501,6 +495,10 @@ didgpu_backend_info <- function() {
     delta_ate[k] <- if (n_in == 0L) da_out
                     else if (n_out == 0L) da_in
                     else w_in * da_in + (1 - w_in) * da_out
+    if (!is.na(out[k]) && !is.na(delta_ate[k])) {
+      ate_acc <- .ate_acc_add(ate_acc, n_in, att_in, da_in, ex_in$u_var,
+                              n_out, att_out_pool, da_out, ex_out$u_var)
+    }
     if (isTRUE(want_se)) {
       ucol <- numeric(G_all)
       if (!is.null(ex_in)  && !is.null(ex_in$u_var))  ucol <- ucol + w_in * ex_in$u_var
@@ -510,7 +508,8 @@ didgpu_backend_info <- function() {
     }
   }
   list(effects = out, n_inc = n_inc, n_eff = n_eff, delta_ate = delta_ate,
-       se = se_vec, u_mat = u_mat, G = G_all, cluster_of_group = cog)
+       se = se_vec, u_mat = u_mat, G = G_all, cluster_of_group = cog,
+       ate_acc = ate_acc)
 }
 
 # Placebos still use the R backend (the C++ port is only the effects
@@ -710,18 +709,11 @@ didgpu_backend_info <- function() {
     # switcher-weighted mean, which is Av_tot_eff only for binary
     # absorbing treatment. Both were default-path bugs, because
     # backend = "auto" resolves to "cuda" on any machine with a GPU.
-    # There is now one definition, in .ate_weighted() (core_r.R). This
+    # There is now one definition, in .ate_acc() (core_r.R). This
     # backend rejects `normalized`, so ce$effects is already the raw DID.
-    ate <- .ate_weighted(ce$effects, ce$n_inc, ce$delta_ate)
-    se_ate <- if (is.null(ce$u_mat)) NA_real_ else {
-      ok <- !is.na(ce$effects) & !is.na(ce$delta_ate) &
-            is.finite(ce$n_inc) & ce$n_inc > 0
-      den <- if (any(ok)) sum(ce$n_inc[ok] * ce$delta_ate[ok]) else 0
-      if (!any(ok) || !is.finite(den) || den == 0) NA_real_ else {
-        .se_from_u(as.numeric(ce$u_mat[, ok, drop = FALSE] %*% ce$n_inc[ok]) / den,
-                   ce$G, ce$cluster_of_group)
-      }
-    }
+    ate_res <- .ate_from_acc(ce$ate_acc, ce$G, ce$cluster_of_group)
+    ate <- ate_res$ate
+    se_ate <- if (is.null(ce$u_mat)) NA_real_ else ate_res$se
     list(
       effects        = ce$effects,
       ate            = ate,
@@ -770,6 +762,7 @@ didgpu_backend_info <- function() {
     .group_clusters(prepped, cluster_col)
   } else NULL
   u_mat <- if (isTRUE(want_se)) matrix(0, nrow = G_all, ncol = effects) else NULL
+  ate_acc <- .ate_acc(G_all, want_se)
   se_vec <- rep(NA_real_, effects)
   for (k in seq_len(effects)) {
     res_in <- if (switchers != "out") .cuda_one_event_time(prepped, k = k, direction = 1L, want_se = want_se, cluster_col = cluster_col)
@@ -791,6 +784,10 @@ didgpu_backend_info <- function() {
     delta_ate[k] <- if (n_in == 0L) da_out
                     else if (n_out == 0L) da_in
                     else w_in * da_in + (1 - w_in) * da_out
+    if (!is.na(out[k]) && !is.na(delta_ate[k])) {
+      ate_acc <- .ate_acc_add(ate_acc, n_in, att_in, da_in, res_in$u_var,
+                              n_out, att_out_pool, da_out, res_out$u_var)
+    }
     if (isTRUE(want_se)) {
       ucol <- numeric(G_all)
       if (n_in  > 0L && !is.null(res_in$u_var))  ucol <- ucol + w_in * res_in$u_var
@@ -800,7 +797,8 @@ didgpu_backend_info <- function() {
     }
   }
   list(effects = out, n_inc = n_inc, delta_ate = delta_ate,
-       se = se_vec, u_mat = u_mat, G = G_all, cluster_of_group = cog)
+       se = se_vec, u_mat = u_mat, G = G_all, cluster_of_group = cog,
+       ate_acc = ate_acc)
 }
 
 

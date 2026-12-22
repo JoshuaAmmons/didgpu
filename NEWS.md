@@ -178,6 +178,15 @@ Please rerun `didgpu_loo()`.
   SE went from 1.34 to 1.16, the value of 'DIDmultiplegtDYN'. A resample in
   which no effect can be estimated is still left out, with a warning;
   'DIDmultiplegtDYN' stops with an error when a resample has no switcher.
+- `Av_tot_eff` with a treatment that goes up and down, when the treatment
+  changes of one direction's switchers sum to 0 over the event-times.
+  'DIDmultiplegtDYN' then gives that direction no weight, and the average
+  total effect is the other direction's; didgpu still counted both. On a
+  random panel didgpu reported 0.472; it now reports -0.194 with SE 1.034,
+  the other direction's estimate and standard error as 'DIDmultiplegtDYN'
+  computes them. 'DIDmultiplegtDYN' itself shows 0 with a standard error
+  of 0 there: the direction it leaves out is NaN, 0 times NaN makes its
+  sum NaN, and it reports a NaN sum as 0.
 - didgpu gives results on some panels where 'DIDmultiplegtDYN' (2.4.1 and
   GitHub) stops with an error from its own code:
   - With `controls`, when a level of the status quo is not adjusted for the
