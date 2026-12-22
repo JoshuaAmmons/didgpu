@@ -24,7 +24,9 @@ Authors@R: c(
     person("Soonwoo", "Kwon", role = c("ctb", "cph"),
            comment = "Author of 'TestMechs' code adapted here"),
     person("Jonathan", "Roth", role = c("ctb", "cph"),
-           comment = "Author of 'TestMechs' code adapted here"))
+           comment = "Author of 'TestMechs' code adapted here"),
+    person("Yiqing", "Xu", role = c("ctb", "cph"),
+           comment = "Copyright holder of 'fect' code adapted here"))
 Description:
     Heterogeneity-robust difference-in-differences for long-running
     econometric work. Reimplements the dynamic estimator of de Chaisemartin
@@ -35,7 +37,7 @@ Description:
     cluster bootstrap, and a choice of backends (pure R, 'Rcpp', and
     optionally 'CUDA'). Results are tested against the reference packages
     'DIDmultiplegtDYN' and 'did'. Some code is adapted from
-    'DIDmultiplegtDYN', 'DRDID' and 'TestMechs'.
+    'DIDmultiplegtDYN', 'DRDID', 'TestMechs' and 'fect'.
 License: GPL-3
 Copyright: See the file inst/COPYRIGHTS
 URL: https://github.com/JoshuaAmmons/didgpu
