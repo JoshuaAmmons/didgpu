@@ -187,6 +187,13 @@ Please rerun `didgpu_loo()`.
   computes them. 'DIDmultiplegtDYN' itself shows 0 with a standard error
   of 0 there: the direction it leaves out is NaN, 0 times NaN makes its
   sum NaN, and it reports a NaN sum as 0.
+- With `controls`, a status-quo level with more than one switch date but
+  no comparison row for the control regression is taken out of the panel
+  by 'DIDmultiplegtDYN' before it counts the switchers. When no other
+  switcher is left (with `switchers = "out"`, say) it stops with "No
+  treatment effect can be estimated"; didgpu returned a table of `NA`
+  effects. It now stops with the same message, and the number of effects
+  it can estimate is counted without those groups.
 - didgpu gives results on some panels where 'DIDmultiplegtDYN' (2.4.1 and
   GitHub) stops with an error from its own code:
   - With `controls`, when a level of the status quo is not adjusted for the
@@ -203,6 +210,11 @@ Please rerun `didgpu_loo()`.
   - With `predict_het`, when a heterogeneity regression has as many
     coefficients as units: "residual df = 0". didgpu reports the
     coefficients, with standard error `NaN` and p-value `NA`.
+  - With `predict_het`, when none of the switch date, the status quo and
+    the direction of switching varies among the units of an effect, its
+    regression formula ends in "+" ("unexpected end of input").
+  - With `trends_lin`, when the last effects have no switcher: a missing
+    column `distance_to_switch_<effect>_XX`.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 

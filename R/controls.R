@@ -197,6 +197,40 @@
 # leaves on `prepped`.
 #' @keywords internal
 #' @noRd
+.controls_dropped_groups <- function(prepped, controls) {
+  # The groups whose status-quo level the reference takes out of its panel
+  # (main.R:455-480, 531-537): a level with more than one switch date but
+  # no comparison row for the control regression, or an NA in that
+  # regression's cross-products. It drops those rows before it counts the
+  # switchers and the horizons (main.R:560-614), so with no other switcher
+  # left it stops with "No treatment effect can be estimated". didgpu
+  # keeps the rows (their effects are not estimable anyway) and leaves the
+  # groups out of the count. A level with a single switch date stays.
+  K <- length(controls)
+  d <- prepped
+  rx_cols <- paste0("resid_X_", seq_len(K), "_XX")
+  if (K == 0L || !all(c(rx_cols, "ever_change_d_XX", "fd_X_all_non_missing_XX",
+                        "diff_y_XX") %in% names(d))) {
+    return(integer(0))
+  }
+  out <- integer(0)
+  for (l in sort(unique(d$d_sq_XX[!is.na(d$d_sq_XX)]))) {
+    in_l <- !is.na(d$d_sq_XX) & d$d_sq_XX == l
+    if (length(unique(d$F_g_XX[in_l])) <= 1L) next
+    ctl <- in_l & d$ever_change_d_XX == 0L & !is.na(d$diff_y_XX) &
+           d$fd_X_all_non_missing_XX == 1L
+    drop <- !any(ctl) || {
+      X <- as.matrix(d[ctl, rx_cols, with = FALSE])
+      yw <- sqrt(d$N_gt_XX[ctl]) * d$diff_y_XX[ctl]
+      is.na(sum(crossprod(cbind(yw, X, 1))))
+    }
+    if (drop) out <- c(out, unique(d$group_XX[in_l]))
+  }
+  out
+}
+
+#' @keywords internal
+#' @noRd
 .controls_na_notes <- function(prepped, controls) {
   K <- length(controls)
   none <- list(notes = character(0), error = NULL)

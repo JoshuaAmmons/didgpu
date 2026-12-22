@@ -1982,9 +1982,12 @@
 #' @keywords internal
 #' @noRd
 .clamp_horizons <- function(prepped, effects, placebo, switchers = "",
-                            trends_lin = FALSE) {
-  # One row per group for the group-level quantities.
+                            trends_lin = FALSE, exclude_groups = NULL) {
+  # One row per group for the group-level quantities. `exclude_groups`:
+  # groups the reference has taken out of its panel by this point (see
+  # .controls_dropped_groups).
   g <- unique(prepped[, list(group_XX, S_g_XX, F_g_XX, L_g_XX, L_g_placebo_XX)])
+  if (length(exclude_groups)) g <- g[!g$group_XX %in% exclude_groups]
   is_in  <- !is.na(g$S_g_XX) & g$S_g_XX == 1L
   is_out <- !is.na(g$S_g_XX) & g$S_g_XX == 0L
   .mx <- function(v) {
@@ -2315,7 +2318,9 @@
     sspl <- isTRUE(args$same_switchers_pl)
     nrm  <- isTRUE(args$normalized)
     h <- .clamp_horizons(prepped, args$effects, args$placebo, switchers = sw,
-                         trends_lin = tl)
+                         trends_lin = tl,
+                         exclude_groups = if (!is.null(prefit))
+                           .controls_dropped_groups(prepped, eff_controls))
     .dcdh_stop_if_none(h, iter_seed)
     # Analytic SEs on the point estimate. With `controls` (and with
     # `continuous`, which adds polynomial controls of its own) the

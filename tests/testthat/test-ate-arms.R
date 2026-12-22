@@ -32,3 +32,21 @@ test_that("no direction with a non-zero dose change gives NA", {
   expect_true(is.na(didgpu:::.ate_from_acc(a, 2L)$ate))
   expect_true(is.na(didgpu:::.ate_from_acc(NULL)$ate))
 })
+
+# The groups of a status-quo level that DIDmultiplegtDYN takes out of its
+# panel (no comparison row for the control regression, main.R:455-537) are
+# not counted when the horizons are set; with no other switcher left it
+# stops with "No treatment effect can be estimated", and so does didgpu.
+test_that("groups the reference drops are left out of the horizon count", {
+  p <- data.table::data.table(group_XX = 1:3, S_g_XX = c(0L, 1L, NA),
+                              F_g_XX = c(3L, 4L, 7L), L_g_XX = c(4L, 3L, 0L),
+                              L_g_placebo_XX = c(1L, 2L, 0L))
+  h <- didgpu:::.clamp_horizons(p, effects = 2, placebo = 0, switchers = "out")
+  expect_false(h$none_estimable)
+  h <- didgpu:::.clamp_horizons(p, effects = 2, placebo = 0, switchers = "out",
+                                exclude_groups = 1L)
+  expect_true(h$none_estimable)
+  h <- didgpu:::.clamp_horizons(p, effects = 4, placebo = 0, switchers = "",
+                                exclude_groups = 1L)
+  expect_identical(as.numeric(h$l_eff), 3)
+})
