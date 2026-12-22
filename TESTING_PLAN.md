@@ -147,6 +147,13 @@ a switcher's switch row is fixed; see NEWS.)
   skipping itself. With dplyr's `lag()` put in its place, it equals
   didgpu exactly (wagepan: 0.0261226, 508 switchers). The test now does
   that.
+  Random-panel audit (30 min, 5,609 panels: absorbing, on/off, i.i.d.
+  switching, row gaps, calendar gaps, text ids, unsorted rows): 3,355
+  binary panels agree (largest difference 2.6e-15, switcher counts
+  identical). On the 2,254 with a multi-valued treatment didgpu stops
+  ("requires a binary 0/1 treatment") where DIDmultiplegt estimates DID_M
+  by baseline level: a missing feature, not a wrong number. Open: whether
+  to add it.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
@@ -192,7 +199,7 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
    | `didgpu_twfe()` | fixest | 4 |
    | `didgpu_test_sharp_null()` | TestMechs (not installed now); size and power 20 Dec | 1 |
-   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: two panels; random-panel audit next | 2 |
+   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: 3,355 random binary panels agree; multi-valued treatments not supported | 2 |
    | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
    | `didgpu_compare()`, `didgpu_tidy()`, `didgpu_glance()`, `tidy`/`glance` methods, `coef()`, `vcov()`, `confint()` | the result they summarise; `confint(level=)` equals a fit at that level | 3, 3, 1 |
    | `didgpu_event_study_data()`, `didgpu_summarize_panel()`, `didgpu_estimate_runtime()` | the result / panel they describe | 1, 2, 1 |
