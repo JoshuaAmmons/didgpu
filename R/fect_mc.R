@@ -1,6 +1,10 @@
 # ============================================================================
 # fect_mc: matrix completion (Athey et al. 2021).
 #
+# Parts adapted from 'fect' (MIT licence, (c) 2022 Yiqing Xu), ported to R
+# in 2026: .fect_mc_iter, .fect_fe_iter, .fect_ife_iter, .fect_initial_fit
+# and .fect_mc_cv_fect. See inst/COPYRIGHTS.
+#
 # Algorithm: iterative soft-thresholded SVD.
 #
 #   Y_complete = Y on control cells; Y_hat_old on treated cells.
