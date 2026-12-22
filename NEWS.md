@@ -4,12 +4,13 @@
 
 - Every method now runs fect's own fitting algorithm (fect 2.4.5, ported
   from its C++), from fect's starting fit, so that at the same `tol` the
-  estimates are fect's: on random panels, and on fect's `simdata` and
-  `turnout` data, `"fe"`, `"ife"` and `"mc"` agree to 1e-7 or better. The
-  starting fit comes from 'fixest', as in fect, when 'fixest' is installed
-  (it always is with fect): fixest stops short of the exact least-squares
-  fit, and at fect's tolerance that shows in the estimate (by up to 2e-7
-  in a placebo test). Without 'fixest' the start is the exact fit. Before, didgpu fitted the same model with
+  estimates are fect's: on 1,684 random panels `"fe"`, `"ife"` and `"mc"`
+  (fixed or cross-validated `lambda`) agree with fect 2.4.5 to 2e-13, and
+  the placebo tests to 4e-10. The starting fit comes from 'fixest', as in
+  fect, when 'fixest' is installed (it always is with fect): fixest stops
+  short of the exact least-squares fit, and at fect's tolerance that
+  shows in the estimate (by up to 1e-7, 2e-4 in a placebo test with
+  `"ife"`). Without 'fixest' the start is the exact fit. Before, didgpu fitted the same model with
   its own algorithm, which stops at a different point: with `ife` at
   fect's tolerance the estimates differed by up to 0.42.
 - The default `max_iter` is now fect's, 5000 (was 500); `tol` stays

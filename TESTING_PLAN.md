@@ -212,6 +212,24 @@ a switcher's switch row is fixed; see NEWS.)
     control groups, degree 1-3, 0-3 knots). The 38 with more periods stop
     in didgpu ("supports a single treated cohort"); contdid estimates them
     through ptetools. Open, for the user: whether to add staggered timing.
+- 22 Dec, new reference versions on CRAN: fect 2.4.5, DIDmultiplegtDYN
+  2.4.2, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1 (found when
+  r-universe failed the fect placebo test on all 13 platforms).
+  - DIDmultiplegtDYN 2.4.2 is the GitHub commit didgpu already follows
+    (same code, only line endings differ).
+  - fect 2.4.5 changed its defaults to `tol = 1e-5`, `max.iteration =
+    5000`; didgpu_fect() follows. Audit against 2.4.5 (1,676 panels): main
+    fits to 1e-7, placebos off by up to 2e-5 (fe), 9e-6 (mc), 2e-4 (ife),
+    all from the starting fit: fect's comes from fixest, which stops short
+    of the exact least-squares fit. With fixest's start (1,684 new
+    panels): every fit and placebo agrees to 2e-13 (ife placebo 4e-10),
+    the CV lambda on every panel.
+  - eventstudyr 1.2.1 changes only plot helpers; DRDID 1.4.x changes the
+    improved DR and its bootstrap, which didgpu does not use; fixest
+    0.14.2 fixes vcov's class. The test suite against all of them: 82
+    files, 0 failures; 6 blocks that call DYN ran out of memory under the
+    12 GB cap and run in the gate (30 GB).
+  - The gate now checks against these versions (R_LIBS).
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
@@ -291,9 +309,10 @@ a switcher's switch row is fixed; see NEWS.)
 
 ## Before submitting (4–7 Jan)
 
-7. **Check the reference packages for new versions:** 'DIDmultiplegtDYN' (CRAN
-   2.4.2?), 'did', 'fect', 'contdid', 'HonestDiD', 'eventstudyr'. If one changed,
-   rerun its audit.
+7. **Check the reference packages for new versions** (last check 22 Dec:
+   fect 2.4.5, DIDmultiplegtDYN 2.4.2, DRDID 1.4.1, fixest 0.14.2,
+   eventstudyr 1.2.1): every reference in Suggests. If one changed, rerun
+   its audit.
 8. **5 Jan: code freeze.** Only fixes after this.
 9. **6 Jan: final checks:**
    - full test suite and `R CMD check --as-cran` on a quiet machine;
