@@ -43,6 +43,15 @@ a switcher's switch row is fixed; see NEWS.)
   - `didgpu_resume()` and `didgpu_bootstrap_more()` dropped or refused the
     options outside a fixed list, and resuming did not check `controls`,
     `cluster`, `weight`, `trends_nonparam`, `continuous`. Fixed (NEWS).
+  - `confint()` at a level other than the fit's gave the fit's intervals with
+    a warning, and `didgpu_tidy(conf.level=)` was ignored. Fixed (NEWS): the
+    intervals are now those of a fit at that level.
+- 21 Dec, `didgpu_cs()` without a bootstrap vs did 2.5.1, 72 configurations
+  (control group, base period, OR/IPW/DR, covariates, unbalanced panels):
+  - Each cell's SE was NA; the pre-test was not did's. Fixed (NEWS): the
+    cell SEs, the pre-test Wald statistic and the pre-period event study now
+    equal did's (largest difference 5.6e-16). On unbalanced panels this needs
+    `first_treat = "G"`, as did reads the cohort from G, not from D.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
