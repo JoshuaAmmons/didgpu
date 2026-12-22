@@ -173,6 +173,30 @@ a switcher's switch row is fixed; see NEWS.)
   with SE 0, didgpu NA). r-universe built the push of 22 Dec on every
   platform.
 
+- 22 Dec, real data and fect:
+  - `didgpu_cs()` on did's `mpdta`: 48 configurations (balanced or not,
+    never/not-yet controls, both base periods, OR/IPW/DR, with or without
+    `lpop`), cells and all four aggregations: 240 comparisons agree to
+    1e-14.
+  - `didgpu_fect()` on fect's `simdata` and `turnout`: "fe" and "ife"
+    agreed to 1e-7 at a tight tolerance, but "mc" did not, for three
+    reasons, all **fixed** (NEWS): `lambda` was on another scale (times
+    N T); the default cross-validation was didgpu's own, so it picked
+    another `lambda` (5.56 vs fect's 6.37 on simdata); the CV lambda stuck
+    to the caller's data frame and was reused by the next call. At
+    fect's default tolerance "fe" and "ife" also differed (ife by up to
+    0.42 on random panels): didgpu's solvers take another path to the
+    same fixed point. didgpu now runs fect's own iterations (ported from
+    its MIT C++, credited in inst/COPYRIGHTS), fect's rolling 20-fold CV
+    with the 1-SE rule from the session RNG, and fect's defaults (tol
+    1e-3, max_iter 1000). Random-panel audit (3 min, 120 panels): every
+    method agrees to 4e-8, the CV lambda on every panel.
+  - `didgpu_fect_placebo()` vs `fect(placeboTest = TRUE)`: "fe" already
+    agreed; "mc" was off because of the lambda scale. Ported to the same
+    fits; agrees to 2e-8; "mc" without lambda now stops as fect does.
+  - Open, for the user: fect's default for "ife" is r = 0 (that is, the
+    "fe" fit); didgpu's is r = 2.
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
@@ -211,8 +235,8 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_cs()` | did 2.5.1 `att_gt()`, 72 configurations | 18 |
    | `didgpu_cs_aggregate()` | `did::aggte()`, 2,592 comparisons | 3 |
    | `didgpu_cs_continuous()` | contdid `cont_did()` | 2 |
-   | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1, fect's `diagtest()` TOST | 16, 1 |
-   | `didgpu_fect_placebo()` | no reference; Monte Carlo in week 2 | 2 |
+   | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1 (its own algorithms and CV, seeded; random panels, simdata, turnout), fect's `diagtest()` TOST | 16, 1 |
+   | `didgpu_fect_placebo()` | `fect(placeboTest = TRUE)` | 2 |
    | `didgpu_bacon()` | bacondecomp | 2 |
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
    | `didgpu_twfe()` | fixest | 4 |
