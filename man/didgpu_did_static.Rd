@@ -12,7 +12,8 @@ didgpu_did_static(df, outcome, group, time, treatment, weight = NULL,
 \item{df}{A data.frame / data.table panel.}
 
 \item{outcome, group, time, treatment}{Character column names: outcome, unit
-id, time id, and a binary 0/1 (possibly non-absorbing) treatment.}
+id, time id, and a numeric treatment (binary 0/1 or taking a few
+values; possibly non-absorbing).}
 
 \item{weight}{Optional character column name of observation weights.}
 
@@ -34,10 +35,14 @@ estimate), \code{se}, \code{ci}, \code{n_switchers}, \code{per_period}
 (per-period switcher counts and directional DiDs), and \code{args}.
 }
 \description{
-The DID_M estimator for a binary treatment that may switch on AND off
+The DID_M estimator for a treatment that may switch on AND off
 (non-absorbing). It compares each switching unit's period-over-period
 outcome change to that of stayers with the same prior-period treatment, and
-averages over all switch events. Consistent for the ATT among switchers
+averages over all switch events. With a treatment that takes more
+than two values, units whose treatment goes up (or down) from a level are
+compared with those that stay at it, and the estimate is per unit of
+treatment change: the sum of the switchers' DiDs over the sum of their
+treatment changes, as in 'DIDmultiplegt' (\code{mode = "old"}). Consistent for the ATT among switchers
 under common trends + no anticipation, even with heterogeneous and dynamic
 treatment effects (where TWFE is biased). Standard errors are from a cluster
 (by default unit) bootstrap, matching the package's other estimators.

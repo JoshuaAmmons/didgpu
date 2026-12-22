@@ -26,13 +26,21 @@
 # ============================================================================
 
 
-# Point estimator on a prepped data.table (cols G, T, D in {0,1}, Y, W).
+# Point estimator on a prepped data.table (cols G, T, D numeric, Y, W).
 # Returns list(did, n_switchers, per_period). Uses the previous OBSERVED
 # period within each unit as t-1 (exact for panels with consecutive-integer
 # periods; the standard DID_M setting).
 #' @keywords internal
 #' @noRd
 .didm_point <- function(d) {
+  # Several rows per (group, period) -- individuals within a group -- form
+  # one cell: its outcome and treatment are their (weighted) means, NA if
+  # any is NA, and its weight is their total, as DIDmultiplegt does
+  # (did_multiplegt_transform: summarize_all(mean), counter = n()).
+  if (anyDuplicated(d, by = c("G", "T"))) {
+    d <- d[, list(Y = sum(W * Y) / sum(W), D = sum(W * D) / sum(W),
+                  W = sum(W)), by = c("G", "T")]
+  }
   data.table::setkey(d, G, T)
   d[, `:=`(D_lag = data.table::shift(D, 1L),
            Y_lag = data.table::shift(Y, 1L)), by = G]
@@ -40,42 +48,62 @@
   # next one; only periods with no row at all are bridged.
   dd <- d[!is.na(D_lag) & !is.na(D) & !is.na(Y) & !is.na(Y_lag) & !is.na(W)]
   if (nrow(dd) == 0L) return(list(did = NA_real_, n_switchers = 0, per_period = NULL))
-  dd[, dY := Y - Y_lag]
-  dd[, trans := data.table::fcase(
-        D_lag == 0 & D == 1, "in",
-        D_lag == 1 & D == 0, "out",
-        D_lag == 0 & D == 0, "stay0",
-        default = "stay1")]
+  dd[, `:=`(dY = Y - Y_lag, dD = D - D_lag)]
 
-  wmean <- function(x, w) if (length(x) == 0L || sum(w) == 0) NA_real_ else sum(x * w) / sum(w)
-  num <- 0; den <- 0; per <- list()
+  # Within each period and each previous-period treatment level d, units
+  # whose treatment goes up are compared with those that stay at d, and
+  # units whose treatment goes down likewise (DIDmultiplegt's old mode,
+  # did_multiplegt_once with threshold_stable_treatment = 0). The
+  # numerator adds N * (dY of the movers - dY of the stayers), with the
+  # sign of the move; the denominator adds N * the movers' mean dD, so
+  # DID_M is per unit of treatment. With a 0/1 treatment dD is +-1 and the
+  # denominator is the number of switchers.
+  wmean <- function(x, w) sum(x * w) / sum(w)
+  num <- 0; den <- 0; nsw <- 0; per <- list()
   for (tt in sort(unique(dd$T))) {
     sub <- dd[T == tt]
-    s_in  <- sub[trans == "in"];    s_out <- sub[trans == "out"]
-    st0   <- sub[trans == "stay0"]; st1   <- sub[trans == "stay1"]
-    n_in  <- sum(s_in$W);  n_out <- sum(s_out$W)
-    didp <- if (n_in  > 0 && nrow(st0) > 0)
-              wmean(s_in$dY,  s_in$W)  - wmean(st0$dY, st0$W) else NA_real_
-    didm <- if (n_out > 0 && nrow(st1) > 0)
-              wmean(st1$dY, st1$W) - wmean(s_out$dY, s_out$W) else NA_real_
-    if (!is.na(didp)) { num <- num + n_in  * didp; den <- den + n_in }
-    if (!is.na(didm)) { num <- num + n_out * didm; den <- den + n_out }
+    n_in <- n_out <- 0; e_in <- e_out <- 0
+    for (lv in sort(unique(sub$D_lag))) {
+      s  <- sub[D_lag == lv]
+      up <- s[dD > 0]; dn <- s[dD < 0]; st <- s[dD == 0]
+      if (nrow(st) == 0L || sum(st$W) == 0) next
+      m_st <- wmean(st$dY, st$W)
+      if (nrow(up) > 0L && sum(up$W) > 0) {
+        w <- sum(up$W)
+        num <- num + w * (wmean(up$dY, up$W) - m_st)
+        den <- den + w * wmean(up$dD, up$W)
+        n_in <- n_in + w; e_in <- e_in + w * (wmean(up$dY, up$W) - m_st)
+      }
+      if (nrow(dn) > 0L && sum(dn$W) > 0) {
+        w <- sum(dn$W)
+        num <- num - w * (wmean(dn$dY, dn$W) - m_st)
+        den <- den - w * wmean(dn$dD, dn$W)
+        n_out <- n_out + w; e_out <- e_out + w * (m_st - wmean(dn$dY, dn$W))
+      }
+    }
+    nsw <- nsw + n_in + n_out
     per[[length(per) + 1L]] <- data.frame(
       time = tt, n_switch_in = n_in, n_switch_out = n_out,
-      did_in = didp, did_out = didm, stringsAsFactors = FALSE)
+      did_in = if (n_in > 0) e_in / n_in else NA_real_,
+      did_out = if (n_out > 0) e_out / n_out else NA_real_,
+      stringsAsFactors = FALSE)
   }
-  list(did = if (den > 0) num / den else NA_real_,
-       n_switchers = den,
+  list(did = if (nsw > 0 && den != 0) num / den else NA_real_,
+       n_switchers = nsw,
        per_period = do.call(rbind, per))
 }
 
 
 #' de Chaisemartin-D'Haultfoeuille (2020) DID_M instantaneous estimator
 #'
-#' The DID_M estimator for a binary treatment that may switch on AND off
+#' The DID_M estimator for a treatment that may switch on AND off
 #' (non-absorbing). It compares each switching unit's period-over-period
 #' outcome change to that of stayers with the same prior-period treatment,
-#' and averages over all switch events. Consistent for the ATT among
+#' and averages over all switch events. With a treatment that takes more
+#' than two values, units whose treatment goes up (or down) from a level are
+#' compared with those that stay at it, and the estimate is per unit of
+#' treatment change: the sum of the switchers' DiDs over the sum of their
+#' treatment changes, as in 'DIDmultiplegt' (`mode = "old"`). Consistent for the ATT among
 #' switchers under common trends + no anticipation, even with heterogeneous
 #' and dynamic treatment effects (where TWFE is biased). Standard errors are
 #' from a cluster (by default unit) bootstrap, matching the package's other
@@ -83,7 +111,8 @@
 #'
 #' @param df A data.frame / data.table panel.
 #' @param outcome,group,time,treatment Character column names: outcome, unit
-#'   id, time id, and a binary 0/1 (possibly non-absorbing) treatment.
+#'   id, time id, and a numeric treatment (binary 0/1 or taking a few
+#'   values; possibly non-absorbing).
 #' @param weight Optional character column name of observation weights.
 #' @param bootstrap_reps Integer; cluster-bootstrap replicates for the SE
 #'   (0 to skip and return only the point estimate). Default 100.
@@ -132,8 +161,8 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
     W  = if (is.null(weight)) 1.0 else as.numeric(src[[weight]]),
     CL = src[[cluster_col]])
   d <- d[!is.na(G) & !is.na(T)]
-  if (!all(d$D %in% c(0, 1, NA)))
-    stop("didgpu_did_static requires a binary 0/1 treatment.")
+  if (any(!is.finite(d$D) & !is.na(d$D)))
+    stop("didgpu_did_static requires a finite numeric treatment.")
 
   pt <- .didm_point(data.table::copy(d))
   if (is.na(pt$did))

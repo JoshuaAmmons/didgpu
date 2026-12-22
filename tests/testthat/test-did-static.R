@@ -59,11 +59,24 @@ test_that("weighted DID_M respects observation weights", {
   expect_equal(r$did, 3, tolerance = 1e-10)
 })
 
-test_that("errors on non-binary treatment", {
+test_that("a multi-valued treatment: DiDs over treatment changes", {
+  # From level 0: unit 1 goes to 2 (dY 3), unit 2 stays (dY 1).
+  # From level 1: unit 3 goes to 0 (dY -2), unit 4 stays (dY 0).
+  # numerator 1 * (3 - 1) + 1 * (0 - (-2)) = 4; denominator 2 + 1 = 3.
+  d <- data.frame(unit = rep(1:4, each = 2), period = rep(1:2, 4),
+                  D = c(0, 2, 0, 0, 1, 0, 1, 1),
+                  Y = c(0, 3, 0, 1, 0, -2, 0, 0))
+  r <- didgpu_did_static(d, "Y", "unit", "period", "D",
+                         bootstrap_reps = 0L, verbose = FALSE)
+  expect_equal(r$did, 4 / 3)
+  expect_equal(r$n_switchers, 2)
+})
+
+test_that("errors on a non-finite treatment", {
   d <- data.frame(Y = 1:4, unit = c(1, 1, 2, 2), period = c(1, 2, 1, 2),
-                  D = c(0, 2, 0, 1))
+                  D = c(0, Inf, 0, 1))
   expect_error(didgpu_did_static(d, "Y", "unit", "period", "D", verbose = FALSE),
-               "binary")
+               "finite")
 })
 
 test_that("print runs and returns invisibly", {
@@ -113,5 +126,28 @@ test_that("matches DIDmultiplegt::did_multiplegt DID_M when available", {
                             bootstrap_reps = 0L, verbose = FALSE)
   ref <- .ref_did_m(wp, "lwage", "nr", "year", "union")
   expect_equal(ours$did, as.numeric(ref$effect), tolerance = 1e-12)
+  expect_equal(ours$n_switchers, as.numeric(ref$N_switchers_effect))  # a treatment taking three values, switching both ways
+  d$D <- sample(0:2, nrow(d), TRUE)
+  ours <- didgpu_did_static(d, "Y", "unit", "period", "D",
+                            bootstrap_reps = 0L, verbose = FALSE)
+  ref <- .ref_did_m(d, "Y", "unit", "period", "D")
+  expect_equal(ours$did, as.numeric(ref$effect), tolerance = 1e-12)
+  expect_equal(ours$n_switchers, as.numeric(ref$N_switchers_effect))  # several rows (individuals) per unit and period
+  ind <- d[rep(seq_len(nrow(d)), sample(1:3, nrow(d), TRUE)), ]
+  ind$Y <- ind$Y + rnorm(nrow(ind))
+  ours <- didgpu_did_static(ind, "Y", "unit", "period", "D",
+                            bootstrap_reps = 0L, verbose = FALSE)
+  ref <- .ref_did_m(ind, "Y", "unit", "period", "D")
+  expect_equal(ours$did, as.numeric(ref$effect), tolerance = 1e-12)
   expect_equal(ours$n_switchers, as.numeric(ref$N_switchers_effect))
+})
+
+test_that("several rows per unit and period form one cell", {
+  # unit 1: two rows in period 2 with Y 2 and 4 (cell mean 3, weight 2)
+  d <- data.frame(unit = c(1, 1, 1, 2, 2), period = c(1, 2, 2, 1, 2),
+                  D = c(0, 1, 1, 0, 0), Y = c(0, 2, 4, 0, 1))
+  r <- didgpu_did_static(d, "Y", "unit", "period", "D",
+                         bootstrap_reps = 0L, verbose = FALSE)
+  expect_equal(r$did, 3 - 1)
+  expect_equal(r$n_switchers, 2)
 })

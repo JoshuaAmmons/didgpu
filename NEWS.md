@@ -1,5 +1,26 @@
 # didgpu 0.2.2
 
+## `didgpu_did_static()` takes a treatment with more than two values
+
+- It stopped unless the treatment was 0/1. It now estimates DID_M for any
+  numeric treatment as 'DIDmultiplegt' does (`mode = "old"`): in each
+  period, units whose treatment goes up from a level, or down, are
+  compared with the units that stay at that level, and the estimate is the
+  sum of these differences over the sum of the treatment changes. With a
+  0/1 treatment nothing changes.
+- With several rows per unit and period (individuals within a group), it
+  took the change between consecutive rows, within a period too. Each
+  (unit, period) is now one cell, with the mean outcome and treatment of
+  its rows and their number (or total weight) as its weight, as in
+  'DIDmultiplegt'. On a random panel of 30 groups the estimate went from
+  0.435 (53 switchers) to 0.450 (130), the value of 'DIDmultiplegt'.
+- 'DIDmultiplegt' 2.1.0 (on CRAN) returns `NaN` from this mode, on its own
+  `wagepan_mgt` example too: it imports `lag()` from 'stats' instead of
+  'dplyr', so every first difference it takes is 0. With 'dplyr''s `lag()`
+  in its place it gives didgpu's estimates and switcher counts exactly, on
+  binary and multi-valued treatments; the package's test compares them
+  that way.
+
 ## `didgpu_cs_aggregate()` has the options and the summary of `did::aggte()`
 
 - **`min_e`, `max_e` and `balance_e`** are new arguments and work as in
