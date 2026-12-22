@@ -46,7 +46,9 @@
 #'   per unit. Default `3L`. Equivalent to the `placebo` option in the
 #'   fect package.
 #' @param r,lambda,tol,max_iter Method-specific args forwarded to the
-#'   underlying fit (see [didgpu_fect()]).
+#'   underlying fit (see [didgpu_fect()]); defaults are fect's. As in
+#'   `fect(placeboTest = TRUE)`, `"mc"` needs a `lambda`: there is no
+#'   cross-validation in a placebo test.
 #' @param bootstrap_reps Integer. Number of bootstrap replicates for
 #'   SE estimation. Default `0L` = no bootstrap, SEs are NA.
 #' @param seed Integer. Bootstrap seed.
@@ -72,7 +74,7 @@ didgpu_fect_placebo <- function(
     method = c("fe", "ife", "mc"),
     n_placebos = 3L,
     r = 2L, lambda = NULL,
-    tol = 1e-5, max_iter = 500L,
+    tol = 1e-3, max_iter = 1000L,
     bootstrap_reps = 0L, seed = 1L,
     backend = "auto", min_T0 = NULL) {
 
@@ -87,6 +89,11 @@ didgpu_fect_placebo <- function(
   # before treatment leave the fit together with the treated ones, and their
   # residuals are the placebo effects. A unit left with fewer than min_T0
   # periods goes too; its level could only come from the periods under test.
+  # fect(placeboTest = TRUE) has no cross-validation: "mc" needs a lambda.
+  if (method == "mc" && is.null(lambda)) {
+    stop("Placebo test cannot be performed while doing cross-validation.",
+         call. = FALSE)
+  }
   placebo_fit <- function(data, point = FALSE) {
     none <- list(estimate = rep(NA_real_, n_placebos),
                  n_cells = integer(n_placebos))
@@ -111,15 +118,17 @@ didgpu_fect_placebo <- function(
     horizon <- horizon[keep, , drop = FALSE]
     out <- 1L * (held | mats$M[keep, , drop = FALSE] == 1L)
     if (point) .fect_warn_unlinked(out == 0L & !is.na(Y), held & !is.na(Y))
-    two_way <- function(f) f$alpha + matrix(f$xi, nrow(Y), ncol(Y), byrow = TRUE)
-    Y_hat <- switch(method,
-      fe  = two_way(.fect_fe_fit(Y, out, tol = tol, max_iter = max_iter)),
-      ife = {
-        f <- .fect_ife_fit(Y, out, r = r, tol = tol, max_iter = max_iter)
-        two_way(f) + f$L %*% f$F
-      },
-      mc  = .fect_mc_fit(Y, out, lambda = lambda, tol = tol,
-                         max_iter = max_iter)$Y_hat)
+    # fect's own fits from fect's starting fit (see .fect_fe_iter), with
+    # `lambda` on fect's scale.
+    y <- t(Y); II <- t(out == 0L & !is.na(Y)) * 1L
+    y[is.na(y)] <- 0
+    Y0 <- .fect_initial_fit(y, II)
+    fit <- switch(method,
+      fe  = .fect_fe_iter(y, Y0, II, tol = tol)$fit,
+      ife = .fect_ife_iter(y, Y0, II, r = r, tol = tol, max_iter = max_iter)$fit,
+      mc  = .fect_mc_iter(y, Y0, II, lambda, tol = tol,
+                          max_iter = max_iter)$fit)
+    Y_hat <- t(fit)
     for (h in seq_len(n_placebos)) {
       cells <- which(held & horizon == -h & !is.na(Y))
       none$n_cells[h] <- length(cells)

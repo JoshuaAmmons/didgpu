@@ -14,8 +14,8 @@ didgpu_fect_placebo(
   n_placebos = 3L,
   r = 2L,
   lambda = NULL,
-  tol = 1e-05,
-  max_iter = 500L,
+  tol = 0.001,
+  max_iter = 1000L,
   bootstrap_reps = 0L,
   seed = 1L,
   backend = "auto",
@@ -34,7 +34,9 @@ per unit. Default \code{3L}. Equivalent to the \code{placebo} option in the
 fect package.}
 
 \item{r, lambda, tol, max_iter}{Method-specific args forwarded to the
-underlying fit (see \code{\link[=didgpu_fect]{didgpu_fect()}}).}
+underlying fit (see \code{\link[=didgpu_fect]{didgpu_fect()}}); defaults are fect's. As in
+\code{fect(placeboTest = TRUE)}, \code{"mc"} needs a \code{lambda}: there is no
+cross-validation in a placebo test.}
 
 \item{bootstrap_reps}{Integer. Number of bootstrap replicates for
 SE estimation. Default \code{0L} = no bootstrap, SEs are NA.}

@@ -17,9 +17,32 @@ test_that("didgpu_fect_placebo works for all three methods", {
                               tau_profile = c(0.5, 1.0), seed = 17L)
   for (method in c("fe", "ife", "mc")) {
     pl <- didgpu_fect_placebo(p, "Y", "unit", "period", "D",
-                                method = method, n_placebos = 1L)
+                                method = method, n_placebos = 1L,
+                                lambda = if (method == "mc") 0.01)
     expect_s3_class(pl, "didgpu_fect_placebo")
     expect_true(is.finite(pl$estimate[1]))
+  }
+  # as in fect, there is no cross-validation in a placebo test
+  expect_error(didgpu_fect_placebo(p, "Y", "unit", "period", "D", method = "mc"),
+               "cross-validation")
+})
+
+test_that("didgpu_fect_placebo gives fect's placebo effects", {
+  skip_if_not_installed("fect")
+  p <- as.data.frame(didgpu_simulate_panel(n_units = 60L, n_periods = 14L,
+                                           tau_profile = c(0.5, 1.0), seed = 17L))
+  for (cfg in list(list(m = "fe"), list(m = "ife", r = 2L),
+                   list(m = "mc", lambda = 0.01))) {
+    ours <- didgpu_fect_placebo(p, "Y", "unit", "period", "D", method = cfg$m,
+                                r = cfg$r %||% 2L, lambda = cfg$lambda,
+                                n_placebos = 3L)
+    ref <- suppressMessages(suppressWarnings(fect::fect(
+      Y ~ D, data = p, index = c("unit", "period"), method = cfg$m,
+      r = cfg$r %||% 0, lambda = cfg$lambda, CV = FALSE, force = "two-way",
+      se = FALSE, placeboTest = TRUE, placebo.period = c(-2, 0))))
+    # didgpu's horizons -1, -2, -3 are fect's event times 0, -1, -2
+    expect_equal(rev(ours$estimate), ref$att[match(c(-2, -1, 0), ref$time)],
+                 tolerance = 1e-6, label = cfg$m)   # fect starts from fixest
   }
 })
 

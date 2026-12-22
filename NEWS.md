@@ -26,6 +26,13 @@
 - The cross-validated `lambda` was kept on the data frame passed in, and a
   later call on the same data reused it without cross-validating again,
   whatever its options. It is now kept for one call only.
+- `didgpu_fect_placebo()` fits with the same algorithms and defaults, so its
+  placebo effects are those of `fect(placeboTest = TRUE)` (to 2e-8 on
+  random panels and on `simdata`). Its `lambda` is on fect's scale too: it
+  was passed on unscaled, so `"mc"` fitted with almost no penalty (on
+  `simdata` at `lambda = 0.01`, placebo effects near 4.6 where fect's are
+  near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
+  without one it stops with fect's message.
 
 ## `didgpu_did_static()` takes a treatment with more than two values
 
