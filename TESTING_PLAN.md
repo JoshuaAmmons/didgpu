@@ -138,6 +138,32 @@ a switcher's switch row is fixed; see NEWS.)
      run done in one go;
    - `didgpu_compare()`, `didgpu_tidy()` and `didgpu_glance()`;
    - the S3 methods `coef()`, `vcov()` and `confint()`.
+   Coverage table (22 Dec; "files" = test files that call it):
+
+   | Export | Checked against | Files |
+   |---|---|---|
+   | `didgpu()` | GitHub DYN: random-panel audits (missing values, designs, `continuous`, rare options, bootstrap with seed), `coef` | 43 |
+   | `didgpu_by()`, `didgpu_by_path()`, `didgpu_compute_paths()` | DYN `by`/`by_path` (1,600 panels, 21 Dec) | 2, 1, 1 |
+   | `didgpu_bootstrap_more()`, `didgpu_resume()`, `didgpu_init_checkpoint()`, `didgpu_load_checkpoint()`, `didgpu_aggregate_cells()` | a resumed run equals one run (fixed 21 Dec); checkpoint round trip | 1, 2, 1, 1, 1 |
+   | `didgpu_loo()` | DYN on each subset (fixed 21 Dec) | 4 |
+   | `didgpu_honest_did()` | HonestDiD on DYN's own `coef` | 4 |
+   | `didgpu_equivalence()`, `didgpu_joint_placebo()` | TOST formula; DYN's `p_jointplacebo` and the Wald formula | 1, 2 |
+   | `didgpu_cs()` | did 2.5.1 `att_gt()`, 72 configurations | 18 |
+   | `didgpu_cs_aggregate()` | `did::aggte()`, 2,592 comparisons | 3 |
+   | `didgpu_cs_continuous()` | contdid `cont_did()` | 2 |
+   | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1, fect's `diagtest()` TOST | 16, 1 |
+   | `didgpu_fect_placebo()` | no reference; Monte Carlo in week 2 | 2 |
+   | `didgpu_bacon()` | bacondecomp | 2 |
+   | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
+   | `didgpu_twfe()` | fixest | 4 |
+   | `didgpu_test_sharp_null()` | TestMechs (not installed now); size and power 20 Dec | 1 |
+   | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"`: one panel, point estimate only. **Gap**: audit on random panels | 2 |
+   | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
+   | `didgpu_compare()`, `didgpu_tidy()`, `didgpu_glance()`, `tidy`/`glance` methods, `coef()`, `vcov()`, `confint()` | the result they summarise; `confint(level=)` equals a fit at that level | 3, 3, 1 |
+   | `didgpu_event_study_data()`, `didgpu_summarize_panel()`, `didgpu_estimate_runtime()` | the result / panel they describe | 1, 2, 1 |
+   | `didgpu_simulate_panel()`, `didgpu_simulate_panel_bidir()` | generators (seeded) | 38, 5 |
+   | `didgpu_backend_info()`, `didgpu_has_cuda_support()`, `didgpu_cpu_hello()`, `didgpu_run_saxpy()` | backend utilities; GPU vs R in week 2 | 1, 8, 0, 1 |
+
 3. **Vary the panel, not only the options:** no never-treated units,
    always-treated units, one cohort, gaps in the calendar, text ids, and missing
    values inside rows (outcome, treatment, covariate, weight, cluster).

@@ -77,6 +77,24 @@ test_that("print runs and returns invisibly", {
 
 # Cross-check against the reference DID_M when DIDmultiplegt is installed
 # (skipped in CI / on machines without it).
+#
+# DIDmultiplegt 2.1.0 imports lag() from stats rather than dplyr, so every
+# first difference x - lag(x) it takes is 0: its old mode finds no switcher
+# and returns NaN, on its own wagepan_mgt example too. The test points that
+# import at dplyr's lag() -- dplyr's namespace is where DIDmultiplegt's
+# lead() comes from -- for the duration of the call.
+.ref_did_m <- function(...) {
+  ie <- parent.env(asNamespace("DIDmultiplegt"))
+  lag_ok <- get("lag", envir = environment(get("lead", envir = ie)))
+  if (!identical(get("lag", envir = ie), lag_ok)) {
+    old <- get("lag", envir = ie)
+    unlockBinding("lag", ie)
+    assign("lag", lag_ok, envir = ie)
+    on.exit({ assign("lag", old, envir = ie); lockBinding("lag", ie) })
+  }
+  suppressMessages(DIDmultiplegt::did_multiplegt(mode = "old", ...))
+}
+
 test_that("matches DIDmultiplegt::did_multiplegt DID_M when available", {
   skip_if_not_installed("DIDmultiplegt")
   set.seed(11); nU <- 100L; Tn <- 6L
@@ -84,13 +102,16 @@ test_that("matches DIDmultiplegt::did_multiplegt DID_M when available", {
   d$D <- as.integer(stats::runif(nrow(d)) < 0.45)
   d$Y <- rnorm(nU)[d$unit] + 0.1 * d$period + 0.8 * d$D + rnorm(nrow(d), 0, 0.4)
   ours <- didgpu_did_static(d, "Y", "unit", "period", "D",
-                            bootstrap_reps = 0L, verbose = FALSE)$did
-  # Modern DIDmultiplegt: did_multiplegt(mode = "old", df, Y, G, T, D);
-  # the DID_M point estimate is $effect.
-  ref <- tryCatch(
-    as.numeric(DIDmultiplegt::did_multiplegt(
-      mode = "old", df = d, Y = "Y", G = "unit", T = "period", D = "D")$effect),
-    error = function(e) NA_real_)
-  skip_if(length(ref) != 1L || is.na(ref), "did_multiplegt return shape not recognized")
-  expect_equal(ours, ref, tolerance = 1e-6)
+                            bootstrap_reps = 0L, verbose = FALSE)
+  ref <- .ref_did_m(d, "Y", "unit", "period", "D")
+  expect_equal(ours$did, as.numeric(ref$effect), tolerance = 1e-12)
+  expect_equal(ours$n_switchers, as.numeric(ref$N_switchers_effect))
+  # and on the reference's own example
+  wp <- get(utils::data("wagepan_mgt", package = "DIDmultiplegt",
+                        envir = environment()))
+  ours <- didgpu_did_static(wp, "lwage", "nr", "year", "union",
+                            bootstrap_reps = 0L, verbose = FALSE)
+  ref <- .ref_did_m(wp, "lwage", "nr", "year", "union")
+  expect_equal(ours$did, as.numeric(ref$effect), tolerance = 1e-12)
+  expect_equal(ours$n_switchers, as.numeric(ref$N_switchers_effect))
 })
