@@ -137,7 +137,8 @@ a switcher's switch row is fixed; see NEWS.)
     27000074): DYN leaves that direction out (its own output shows 0 / SE 0
     from 0 * NaN); didgpu now reports the other direction's ATE and SE,
     checked against DYN's own sums (-0.194364, SE 1.034137).
-  After the fixes all 114 agree to 1e-15. The rest: 13 reference-only
+  The other 112 agreed to 1e-15; the two now agree (the audit itself was
+  not rerun). The rest: 13 reference-only
   stops (out of memory under the 8 GB cap in its bootstrap subprocesses,
   one `coefs_sq`), 4 stop in both.
 - 22 Dec, `didgpu_did_static()`: DIDmultiplegt 2.1.0's old mode imports
