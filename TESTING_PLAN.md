@@ -155,6 +155,16 @@ a switcher's switch row is fixed; see NEWS.)
   by baseline level: a missing feature, not a wrong number. Open: whether
   to add it.
 
+- 22 Dec, panel variations vs GitHub DYN (90 min): text ids, factor ids,
+  unsorted rows, a single cohort, plus no never-treated, always-treated
+  and calendar gaps; missing values in a random column. 981 panels, 838
+  compared (93-121 per design), 96 stop in both, 47 stop only in the
+  reference (all known: `coefs_sq`, `delta_D` incl. its placebo form, the
+  `predict_het` formula, the `trends_lin` column). 3 differ, all the
+  documented case where no effect is estimable (reference `Av_tot_eff` 0
+  with SE 0, didgpu NA). r-universe built the push of 22 Dec on every
+  platform.
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three

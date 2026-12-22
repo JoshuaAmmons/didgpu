@@ -203,8 +203,9 @@ Please rerun `didgpu_loo()`.
     what 'DIDmultiplegtDYN' does further on. Patched to get past the first
     error, it gave didgpu's estimates on a random panel, with standard
     errors within 1e-4.
-  - With `normalized` and an effect that has no switcher: "object
-    'delta_D_<effect>_global_XX' not found". Patched to treat that effect
+  - With `normalized` and an effect (or a placebo) that has no switcher:
+    "object 'delta_D_<effect>_global_XX' not found" (or
+    'delta_D_pl_<placebo>_global_XX'). Patched to treat that effect
     as `NA`, it gave didgpu's estimates, standard errors, covariances and
     p-values.
   - With `predict_het`, when a heterogeneity regression has as many
