@@ -170,6 +170,22 @@ Please rerun `didgpu_loo()`.
   17 and an effect by 0.09. Multiplying such a treatment by 10 (0.7 becomes 7)
   removes the rounding: 'DIDmultiplegtDYN' then gives didgpu's switchers and
   effects.
+- didgpu gives results on some panels where 'DIDmultiplegtDYN' (2.4.1 and
+  GitHub) stops with an error from its own code:
+  - With `controls`, when a level of the status quo is not adjusted for the
+    controls (a single switch date, or no comparison row): "object
+    'coefs_sq_<level>_XX' not found", or, once that is fixed, a missing
+    column `E_y_hat_gt_int_<level>_XX`. didgpu leaves that level unadjusted, which is
+    what 'DIDmultiplegtDYN' does further on. Patched to get past the first
+    error, it gave didgpu's estimates on a random panel, with standard
+    errors within 1e-4.
+  - With `normalized` and an effect that has no switcher: "object
+    'delta_D_<effect>_global_XX' not found". Patched to treat that effect
+    as `NA`, it gave didgpu's estimates, standard errors, covariances and
+    p-values.
+  - With `predict_het`, when a heterogeneity regression has as many
+    coefficients as units: "residual df = 0". didgpu reports the
+    coefficients, with standard error `NaN` and p-value `NA`.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 

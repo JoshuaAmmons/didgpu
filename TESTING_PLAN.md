@@ -103,7 +103,11 @@ a switcher's switch row is fixed; see NEWS.)
     the largest step is `compute_placebo_effects_polars`, the rest accumulates
     statement by statement) and fails under the cap, with or without
     `trends_lin`. The same panels with `continuous = 1` agree with didgpu to
-    1.5e-16. Not compared at degree 2 (would need a cap above 24 GB).
+    1.5e-16. Not compared at degree 2 yet: the user allowed (22 Dec) one
+    rerun of these three, one at a time, under a 40 GB commit cap with
+    nothing else heavy running.
+  - Decision (user, 22 Dec): where the reference stops on its own bug,
+    didgpu keeps returning numbers, and NEWS lists those errors.
   - Along the way: under `trends_lin` DYN's `Switchers` column for effects 2
     to L repeats the last effect's count (each per-effect run overwrites the
     earlier counts); its `Switchers.w` and `N` are right, as are didgpu's.
