@@ -113,6 +113,42 @@ test_that("allow_unbalanced_panel = TRUE: did's repeated-cross-section path", {
   }
 })
 
+test_that("allow_unbalanced_panel = TRUE with a covariate matches did and DRDID >= 1.4.0", {
+  # DRDID 1.4.0 corrected the sign of the pre-period outcome-regression terms
+  # in drdid_rc()'s influence function; didgpu follows the corrected sign, so
+  # the DR standard errors are compared only against DRDID >= 1.4.0.
+  skip_if_not_installed("did")
+  d <- .cu_panel(2, drop = 0.2)
+  set.seed(5); d$x1 <- stats::rnorm(max(d$id))[d$id]
+  d$y <- d$y + 0.4 * d$x1 * d$t / 10
+  new_drdid <- utils::packageVersion("DRDID") >= "1.4.0" && .did_fixed_rc()
+  for (m in c("OR", "IPW", "DR")) for (cg in c("never", "notyet")) {
+    lbl <- sprintf("%s, %s, covariate", m, cg)
+    ours <- suppressMessages(suppressWarnings(didgpu_cs(
+      d, "y", "id", "t", "D", control_group = cg, est_method = m,
+      covariates = "x1", aggregation = "event", allow_unbalanced_panel = TRUE,
+      first_treat = "gv", backend = "r", verbose = FALSE)))
+    ref <- suppressMessages(suppressWarnings(did::att_gt(
+      yname = "y", tname = "t", idname = "id", gname = "gv", xformla = ~x1,
+      data = d, control_group = c(never = "nevertreated", notyet = "notyettreated")[[cg]],
+      est_method = c(OR = "reg", IPW = "ipw", DR = "dr")[[m]],
+      allow_unbalanced_panel = TRUE, bstrap = FALSE, cband = FALSE,
+      print_details = FALSE)))
+    a <- data.table::as.data.table(ours$att_gt)
+    j <- merge(data.table::data.table(g = ref$group, t = ref$t, r = ref$att),
+               a[, list(g, t, att)], by = c("g", "t"))
+    expect_equal(j$att, j$r, tolerance = 1e-10, label = paste(lbl, "ATT(g,t)"))
+    if (m != "DR" || new_drdid) {
+      ev_r <- suppressWarnings(did::aggte(ref, type = "dynamic", na.rm = TRUE, bstrap = FALSE))
+      ej <- merge(data.table::data.table(e = ev_r$egt, se = ev_r$se.egt),
+                  data.table::as.data.table(ours$aggregation)[, list(e = event_time, se_o = se)],
+                  by = "e")
+      expect_equal(nrow(ej), length(ev_r$egt), label = paste(lbl, "event rows"))
+      expect_equal(ej$se_o, ej$se, tolerance = 1e-10, label = paste(lbl, "event SE"))
+    }
+  }
+})
+
 test_that("repeated-cross-section SEs do not depend on unit numbering", {
   # The property did 2.3.0 lacked. Holds for didgpu regardless of the did
   # version installed.

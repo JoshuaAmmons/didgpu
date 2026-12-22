@@ -196,7 +196,10 @@
   inf.treat.post <- eta.treat.post - w.treat.post * att.treat.post / mean(w.treat.post)
   M1.post <- -colMeans(w.treat.post * post * int.cov) / mean(w.treat.post)
   M1.pre  <- -colMeans(w.treat.pre * (1 - post) * int.cov) / mean(w.treat.pre)
-  inf.treat.or <- alr.post %*% M1.post + alr.pre %*% M1.pre
+  # Pre-period terms enter with a minus sign, as in DRDID >= 1.4.0 (the
+  # sign of Sant'Anna and Zhao 2020, Appendix B); DRDID <= 1.3.0 added
+  # them, so its standard errors differ when there are covariates.
+  inf.treat.or <- alr.post %*% M1.post - alr.pre %*% M1.pre
   inf.cont.pre  <- eta.cont.pre  - w.cont.pre  * att.cont.pre  / mean(w.cont.pre)
   inf.cont.post <- eta.cont.post - w.cont.post * att.cont.post / mean(w.cont.post)
   M2.pre  <- colMeans(w.cont.pre  * (y - out.y.cont - att.cont.pre)  * int.cov) / mean(w.cont.pre)
@@ -204,7 +207,7 @@
   inf.cont.ps <- asy.lin.rep.ps %*% (M2.post - M2.pre)
   M3.post <- -colMeans(w.cont.post * post * int.cov) / mean(w.cont.post)
   M3.pre  <- -colMeans(w.cont.pre * (1 - post) * int.cov) / mean(w.cont.pre)
-  inf.cont.or <- alr.post %*% M3.post + alr.pre %*% M3.pre
+  inf.cont.or <- alr.post %*% M3.post - alr.pre %*% M3.pre
   inf.eff1 <- eta.d.post   - w.d   * att.d.post   / mean(w.d)
   inf.eff2 <- eta.dt1.post - w.dt1 * att.dt1.post / mean(w.dt1)
   inf.eff3 <- eta.d.pre    - w.d   * att.d.pre    / mean(w.d)

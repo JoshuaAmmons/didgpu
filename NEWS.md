@@ -38,6 +38,19 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## `didgpu_cs()` follows 'DRDID' 1.4: DR standard errors on unbalanced panels
+
+- With `est_method = "DR"`, covariates and `allow_unbalanced_panel = TRUE`
+  (did's repeated-cross-section estimator, `DRDID::drdid_rc()`), the
+  standard errors are now those of did with 'DRDID' 1.4.0 or later. That
+  release corrected the sign with which the pre-period outcome regressions
+  enter the influence function (to that of Sant'Anna and Zhao 2020,
+  Appendix B); didgpu had the old sign. On 6,120 random panels with DR the
+  SEs of 1,031 differed from did 2.5.1 with 'DRDID' 1.4.1 by up to 2.4;
+  they now agree to 1e-13. Point estimates do not change, nor do OR, IPW,
+  DR without covariates and balanced panels. With 'DRDID' 1.3.0 or older
+  installed, did reports the old standard errors in this case.
+
 ## `didgpu_did_static()` takes a treatment with more than two values
 
 - It stopped unless the treatment was 0/1. It now estimates DID_M for any
