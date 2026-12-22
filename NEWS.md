@@ -394,11 +394,14 @@ defaults, checks and messages, and gives its numbers for each:
 
 Two places where `didgpu` deliberately does not copy the reference:
 
-- Under `trends_lin`, the reference's (unweighted) `Switchers` column for
-  placebos repeats the last placebo's count in every row, a value left
-  over from its last per-placebo run; its `Switchers.w` column, equal to
-  `Switchers` without weights, has the right counts. didgpu reports
-  those.
+- Under `trends_lin`, the reference runs its estimation once per effect
+  (and per placebo), and each run overwrites the switcher counts of the
+  earlier ones. Its (unweighted) `Switchers` column then repeats the
+  last placebo's count in every placebo row, and the last effect's count
+  in the rows of effects 2 and up (with 3 effects of 39, 17 and 7
+  switchers it shows 39, 7, 7; with a 4th effect that has none, 39, 0,
+  0, 0). Its `Switchers.w` column, equal to `Switchers` without weights,
+  and its `N` column have the right counts. didgpu reports those.
 - A character `by` variable makes the reference's time-invariance check
   fail ("missing value where TRUE/FALSE needed"); didgpu runs it.
 

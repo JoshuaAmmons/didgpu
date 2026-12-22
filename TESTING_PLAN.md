@@ -76,6 +76,38 @@ a switcher's switch row is fixed; see NEWS.)
     and document it in NEWS.
   - The next audit draws real-valued treatments on a 0.25 grid, so this
     effect doesn't hide other differences.
+- 22 Dec, the 8 panels of that audit where only the reference stops (all have
+  `trends_lin`). Every one is a reference problem; didgpu returns numbers:
+  - 3 panels (25001460, 25001723, 25003575): "object 'coefs_sq_l_XX' not
+    found", also with CRAN 2.4.1, also with `controls` alone. A status-quo
+    level that is not residualised (one switch date, no control row, or NA)
+    gets no `coefs_sq`/`inv_Denom`/`didmgt_*` (main.R:455-497), but
+    main.R:769-785 collects them for every level. Patched with `mget(...,
+    ifnotfound = NULL)`, 25003575 gives didgpu's estimates exactly, SEs within
+    1.2e-4 (cause not isolated: the gap goes away without `controls`; removing
+    the unresidualised level's groups changes the panel too much to compare;
+    keeping its rows hits the next bug). The other two then stop on a missing
+    column `E_y_hat_gt_int_<l>_XX` (core:271 loops over every level, the
+    column exists only for residualised ones, main.R:542).
+  - 1 panel (25003834): "residual df = 0" in `linearHypothesis` with
+    `predict_het` + cluster + weight + `trends_nonparam`, also without
+    `trends_lin` and with 2.4.1. didgpu gives the estimates with SE NaN and
+    p-value NA.
+  - 1 panel (25006427): "delta_D_4_global_XX not found". With `normalized`,
+    `delta_D_<i>_global_XX` is set only for an effect with switchers
+    (main.R:1373); the joint test (1729) and the vcov (1756, 2177, 2271, 2376)
+    read it for every effect. Patched to NA when unset, DYN gives didgpu's
+    estimates, SEs, N, vcov and p-values exactly.
+  - 3 panels (25001300, 25002859, 25005548): `continuous = 2`. DYN's polars
+    commits more than 20 GB on panels of 240 to 1,440 rows (in use: ~1.3 GB;
+    the largest step is `compute_placebo_effects_polars`, the rest accumulates
+    statement by statement) and fails under the cap, with or without
+    `trends_lin`. The same panels with `continuous = 1` agree with didgpu to
+    1.5e-16. Not compared at degree 2 (would need a cap above 24 GB).
+  - Along the way: under `trends_lin` DYN's `Switchers` column for effects 2
+    to L repeats the last effect's count (each per-effect run overwrites the
+    earlier counts); its `Switchers.w` and `N` are right, as are didgpu's.
+    NEWS already said so for placebos; it now says it for effects too.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
