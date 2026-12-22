@@ -265,18 +265,23 @@
       }
       NULL
     }) else NULL
-  fit <- if (!is.null(cuda_res)) {
-    list(alpha = cuda_res$alpha,
-         xi = cuda_res$xi,
-         iter = cuda_res$iter,
-         delta = cuda_res$delta)
+  if (!is.null(cuda_res)) {
+    fit <- list(alpha = cuda_res$alpha,
+                xi = cuda_res$xi,
+                iter = cuda_res$iter,
+                delta = cuda_res$delta)
+    res <- .fect_compute_att(mats$Y, mats$M, fit,
+                             mats$event_time, effects = args$effects)
   } else {
-    .fect_fe_fit(mats$Y, mats$M,
-                  tol = args$tol %||% 1e-5,
-                  max_iter = args$max_iter %||% 500L)
+    # fect's own fit (.fect_fe_iter), so that a call gives fect's numbers
+    # at the same tol.
+    y <- t(mats$Y); II <- t(!is.na(mats$Y) & mats$M == 0L) * 1L
+    y[is.na(y)] <- 0
+    it <- .fect_fe_iter(y, .fect_initial_fit(y, II), II, tol = args$tol %||% 1e-5)
+    fit <- list(Y_hat = t(it$fit), iter = it$niter, delta = it$dif)
+    res <- .fect_mc_compute_att(mats$Y, mats$M, fit,
+                                mats$event_time, effects = args$effects)
   }
-  res <- .fect_compute_att(mats$Y, mats$M, fit,
-                           mats$event_time, effects = args$effects)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   n_eff_effects <- if (is.null(res$per_event)) integer(0)

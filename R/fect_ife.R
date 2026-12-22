@@ -215,12 +215,19 @@
   # unwired here. The kernel + .fect_svd_truncated_cuda helper remain
   # for direct use / testing, just not in the production ife loop.
   use_cuda_svd <- FALSE
-  fit <- .fect_ife_fit(mats$Y, mats$M, r = args$r %||% 2L,
-                       tol = args$tol %||% 1e-5,
-                       max_iter = args$max_iter %||% 500L,
-                       use_cuda_svd = use_cuda_svd)
-  res <- .fect_ife_compute_att(mats$Y, mats$M, fit, mats$event_time,
-                           effects = args$effects)
+  # fect's own fit (.fect_ife_iter), so that a call gives fect's numbers at
+  # the same tol; with r = 0 it is the two-way fit, as in fect.
+  y <- t(mats$Y); II <- t(!is.na(mats$Y) & mats$M == 0L) * 1L
+  y[is.na(y)] <- 0
+  Y0 <- .fect_initial_fit(y, II)
+  r_ <- args$r %||% 2L
+  it <- if (r_ > 0L) {
+    .fect_ife_iter(y, Y0, II, r = r_, tol = args$tol %||% 1e-5,
+                   max_iter = args$max_iter %||% 500L)
+  } else .fect_fe_iter(y, Y0, II, tol = args$tol %||% 1e-5)
+  fit <- list(Y_hat = t(it$fit), iter = it$niter, delta = it$dif)
+  res <- .fect_mc_compute_att(mats$Y, mats$M, fit, mats$event_time,
+                              effects = args$effects)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   n_eff_effects <- if (is.null(res$per_event)) integer(0)

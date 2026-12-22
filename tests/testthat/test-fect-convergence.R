@@ -67,7 +67,7 @@ test_that("a fit that cannot converge warns instead of reporting a number", {
   p <- .conv_panel()
   expect_warning(
     didgpu_fect(df = p, outcome = "Y", group = "unit", time = "period",
-                treatment = "D", method = "mc", max_iter = 2L,
+                treatment = "D", method = "mc", lambda = 0.001, max_iter = 2L,
                 bootstrap_reps = 0L, verbose = FALSE),
     "did not converge")
 })

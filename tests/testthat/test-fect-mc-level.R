@@ -60,16 +60,44 @@ test_that("mc agrees with fe and ife on a DGP with no factor structure", {
   expect_lt(abs(mc - fe), 0.05)
 })
 
-test_that("mc tracks the fect package", {
+test_that("mc gives the fect package's estimate, cross-validation included", {
   skip_if_not_installed("fect")
+  # fect draws its CV folds from the session's random-number stream, so
+  # both are called after the same set.seed().
   d <- .mc_panel()
-  ours <- .mc_ate(d, "mc")
+  set.seed(1); ours <- .mc_ate(d, "mc")
+  set.seed(1)
   theirs <- suppressMessages(suppressWarnings(
     fect::fect(Y ~ D, data = d, index = c("unit", "period"),
                method = "mc", se = FALSE, force = "two-way")))$att.avg
-  # Not bit-for-bit: lambda selection still differs from fect's own CV.
-  # Pre-fix the gap was 2.9e-01; this guards the structural agreement.
-  expect_lt(abs(ours - theirs), 0.05)
+  expect_equal(ours, unname(theirs), tolerance = 1e-8)
+  # and with a lambda given, on fect's scale, at fect's default tolerance
+  ours <- suppressWarnings(didgpu_fect(df = d, outcome = "Y", group = "unit",
+    time = "period", treatment = "D", method = "mc", lambda = 0.01,
+    tol = 1e-3, max_iter = 1000L, bootstrap_reps = 0L,
+    verbose = FALSE))$results$ATE[1, 1]
+  theirs <- suppressMessages(suppressWarnings(
+    fect::fect(Y ~ D, data = d, index = c("unit", "period"), method = "mc",
+               lambda = 0.01, CV = FALSE, se = FALSE, force = "two-way")))$att.avg
+  expect_equal(ours, unname(theirs), tolerance = 1e-8)
+})
+
+test_that("mc gives fect's estimate on fect's own simdata", {
+  skip_on_cran()
+  skip_if_not_installed("fect")
+  e <- new.env(); utils::data("simdata", package = "fect", envir = e)
+  d <- as.data.frame(e$simdata)
+  set.seed(1)
+  ours <- suppressWarnings(didgpu_fect(df = d, outcome = "Y", group = "id",
+    time = "time", treatment = "D", method = "mc", bootstrap_reps = 0L,
+    verbose = FALSE))
+  set.seed(1)
+  theirs <- suppressMessages(suppressWarnings(
+    fect::fect(Y ~ D, data = d, index = c("id", "time"), method = "mc",
+               se = FALSE, force = "two-way")))
+  expect_equal(as.numeric(ours$diagnostics$lambda), as.numeric(theirs$lambda.cv),
+               tolerance = 1e-6)   # its grid comes from fixest in fect
+  expect_equal(ours$results$ATE[1, 1], unname(theirs$att.avg), tolerance = 1e-8)
 })
 
 test_that("lambda is scaled to the penalised residual, not the raw level", {

@@ -1,5 +1,32 @@
 # didgpu 0.2.2
 
+## `didgpu_fect()` gives the numbers of 'fect'
+
+- Every method now runs fect's own fitting algorithm (fect 2.4.1, ported
+  from its C++), from fect's starting fit, so that at the same `tol` the
+  estimates are fect's: on 120 random panels, and on fect's `simdata` and
+  `turnout` data, `"fe"`, `"ife"` and `"mc"` agree to 4e-8 (the precision
+  of fect's own starting fit). Before, didgpu fitted the same model with
+  its own algorithm, which stops at a different point: with `ife` at
+  fect's tolerance the estimates differed by up to 0.42.
+- The defaults are now fect's: `tol = 1e-3` (was `1e-5`) and `max_iter =
+  1000` (was 500). Pass a smaller `tol` for a fit closer to the
+  least-squares solution.
+- With `method = "mc"` and no `lambda`, `lambda` is now chosen by fect's
+  own cross-validation (rolling hold-outs in 20 folds, MSPE, the 1-SE
+  rule), and the estimate is fect's. fect draws its folds from the
+  session's random-number stream, and so does didgpu: after the same
+  `set.seed()`, the two select the same `lambda`. Before, didgpu used a
+  cross-validation of its own, which picked another `lambda`: the
+  estimate was 5.56 where fect's is 6.37 on `simdata`.
+- `lambda` is now on fect's scale. didgpu used to take it multiplied by
+  the number of cells (N T), so a `lambda` copied from fect gave another
+  fit: 5.56 where fect gives 7.62 at `lambda = 0.05` on `simdata`.
+  `$diagnostics$lambda` reports it on the same scale.
+- The cross-validated `lambda` was kept on the data frame passed in, and a
+  later call on the same data reused it without cross-validating again,
+  whatever its options. It is now kept for one call only.
+
 ## `didgpu_did_static()` takes a treatment with more than two values
 
 - It stopped unless the treatment was 0/1. It now estimates DID_M for any

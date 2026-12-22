@@ -86,12 +86,20 @@
 #' @param r Integer. For method `"ife"`, the number of latent factors.
 #'   Default `2L`. Ignored for `"fe"` and `"mc"`.
 #' @param lambda Numeric or NULL. For method `"mc"`, the nuclear-norm
-#'   penalty parameter. If NULL (default), chosen by cross-validation
-#'   over a default grid. Ignored for `"fe"` and `"ife"`.
+#'   penalty parameter, on the scale of `fect::fect()`'s `lambda`: the
+#'   singular values of the residual outcome matrix divided by N T are
+#'   soft-thresholded at `lambda`. If NULL (default), chosen by
+#'   cross-validation over a default grid. Ignored for `"fe"` and `"ife"`.
 #' @param tol Numeric. Convergence tolerance for the iterative methods
-#'   (`"fe"`, `"ife"`, `"mc"`). Default `1e-5`.
-#' @param max_iter Integer. Maximum iterations for the iterative
-#'   methods. Default `500L`.
+#'   (`"fe"`, `"ife"`, `"mc"`): the relative change of the fit between
+#'   passes, as in `fect::fect()`. Default `1e-3`, fect's default, so the
+#'   default call gives fect's numbers; a smaller value fits closer to
+#'   the least-squares solution. With `method = "mc"` and `lambda`
+#'   chosen by cross-validation the fit stops at `max(tol, 1e-3)`, as in
+#'   fect.
+#' @param max_iter Integer. Maximum iterations for `"ife"` and `"mc"`
+#'   (fect's `max.iteration`; `"fe"` stops after 500, as in fect).
+#'   Default `1000L`.
 #'
 #' @return An object of class `didgpu_fect_result` — same general shape
 #'   as `didgpu_result` (effects table, placebo table, ATE, S3 methods
@@ -127,8 +135,8 @@ didgpu_fect <- function(
     effects        = 1L,
     r              = 2L,
     lambda         = NULL,
-    tol            = 1e-5,
-    max_iter       = 500L,
+    tol            = 1e-3,
+    max_iter       = 1000L,
     bootstrap_reps = 100L,
     seed           = 1L,
     checkpoint_dir = NULL,
@@ -203,6 +211,12 @@ didgpu_fect <- function(
   min_T0 <- .fect_min_T0(min_T0, method)
   .kept <- .fect_drop_units(df, outcome, group, time, treatment, min_T0)
   df <- .kept$df
+  # The mc backend caches its cross-validated lambda on `df` by reference
+  # (data.table::setattr) for the bootstrap replicates of THIS call. `df`
+  # can be the caller's own data frame, so the cache is cleared before and
+  # after: a stale one made a later call on the same data skip its CV.
+  data.table::setattr(df, "didgpu_mc_lambda_cv", NULL)
+  on.exit(data.table::setattr(df, "didgpu_mc_lambda_cv", NULL), add = TRUE)
   n_units_dropped  <- .kept$n_dropped
   n_always_treated <- .kept$n_always_treated
 
@@ -283,8 +297,8 @@ didgpu_fect <- function(
       iter      = value$fect_iter      %||% NA_integer_,
       delta     = value$fect_delta     %||% NA_real_,
       converged = if (!is.null(value$fect_delta) && is.finite(value$fect_delta))
-                    isTRUE(value$fect_delta < (args$tol %||% 1e-5)) else NA,
-      tol       = args$tol %||% NA_real_,
+                    isTRUE(value$fect_delta <= (value$fect_tol %||% args$tol %||% 1e-5)) else NA,
+      tol       = value$fect_tol %||% args$tol %||% NA_real_,
       max_iter  = args$max_iter %||% NA_integer_,
       lambda    = value$fect_lambda    %||% NA_real_,
       n_nonzero_singular = value$fect_n_nonzero %||% NA_integer_

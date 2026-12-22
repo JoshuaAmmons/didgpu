@@ -136,6 +136,223 @@
 }
 
 
+# fect's matrix-completion fit, ported from fect 2.4.1 (MIT licence;
+# src/mc.cpp inter_fe_mc -> src/ife_sub.cpp fe_ad_inter_iter with r = 1,
+# force = "two-way"), in its T x N orientation. `II` is 1 on the cells the
+# fit uses (observed and untreated). From Y0, each pass fills the other
+# cells with the current fit, takes the grand, unit and period means of the
+# filled matrix, soft-thresholds the singular values of the demeaned matrix
+# divided by N T at `lambda`, and adds the two parts back up; it stops when
+# the relative Frobenius change of the fit is at most `tol`, or after
+# max_iter + 1 passes.
+#' @keywords internal
+#' @noRd
+.fect_mc_iter <- function(y, Y0, II, lambda, tol, max_iter) {
+  TT <- nrow(y); N <- ncol(y); nt <- N * TT
+  out <- II == 0L
+  fit <- fit_old <- Y0
+  dif <- 1; niter <- 0L; nz <- 0L
+  while (dif > tol && niter <= max_iter) {
+    YY <- y; YY[out] <- fit[out]
+    mu <- mean(YY); a <- colMeans(YY); x <- rowMeans(YY)
+    FEadd <- outer(x, a, "+") - mu
+    s <- svd((YY - FEadd) / nt)
+    dd <- pmax(s$d - lambda, 0); nz <- sum(dd > 0)
+    fit <- FEadd + (s$u %*% (dd * t(s$v))) * nt
+    dif <- sqrt(sum((fit - fit_old)^2)) / (sqrt(sum(fit_old^2)) + 1e-10)
+    fit_old <- fit; niter <- niter + 1L
+  }
+  list(fit = fit, niter = niter, dif = dif, n_nonzero = nz)
+}
+
+# fect's fits for methods "fe" and "ife", ported from fect 2.4.1 (MIT
+# licence; src/ife.cpp inter_fe_ub -> src/ife_sub.cpp fe_ad_iter for r = 0,
+# fe_ad_inter_iter with mc = 0 for r > 0; force = "two-way"), in its T x N
+# orientation and from .fect_initial_fit, as fect starts them.
+#   "fe":  each pass fills the cells with II == 0 from the fit and takes
+#          the grand, unit and period means of the filled matrix; it stops
+#          when the relative Frobenius change of the fit is at most `tol`,
+#          after at most 501 passes (fect's literal cap: max.iteration is
+#          not read on this path).
+#   "ife": the same, plus r factors of the demeaned filled matrix E: the
+#          leading eigenvectors of E E' / (N T) when T < N (factors times
+#          sqrt(T), loadings E' F / T), else of E' E / (N T) (loadings
+#          times sqrt(N), factors E L / N); it stops when both the fit
+#          and its factor part change by at most `tol` (relative Frobenius),
+#          or after max_iter + 1 passes.
+#' @keywords internal
+#' @noRd
+.fect_fe_iter <- function(y, Y0, II, tol) {
+  out <- II == 0L
+  fit <- fit_old <- Y0
+  dif <- 1; niter <- 0L
+  while (dif > tol && niter <= 500L) {
+    YY <- y; YY[out] <- fit[out]
+    fit <- outer(rowMeans(YY), colMeans(YY), "+") - mean(YY)
+    dif <- sqrt(sum((fit - fit_old)^2)) / sqrt(sum(fit_old^2))
+    if (!is.finite(dif)) dif <- 0
+    fit_old <- fit; niter <- niter + 1L
+  }
+  list(fit = fit, niter = niter, dif = dif)
+}
+
+#' @keywords internal
+#' @noRd
+.fect_ife_iter <- function(y, Y0, II, r, tol, max_iter) {
+  TT <- nrow(y); N <- ncol(y); nt <- N * TT
+  out <- II == 0L
+  fit <- fit_old <- Y0
+  inter_old <- matrix(0, TT, N)
+  dif <- 1; niter <- 0L
+  while (dif > tol && niter <= max_iter) {
+    YY <- y; YY[out] <- fit[out]
+    FEadd <- outer(rowMeans(YY), colMeans(YY), "+") - mean(YY)
+    E <- YY - FEadd
+    if (TT < N) {
+      U <- svd(tcrossprod(E) / nt, nu = r, nv = 0L)$u
+      Fm <- U * sqrt(TT); Lm <- crossprod(E, Fm) / TT
+    } else {
+      U <- svd(crossprod(E) / nt, nu = r, nv = 0L)$u
+      Lm <- U * sqrt(N); Fm <- (E %*% Lm) / N
+    }
+    inter <- Fm %*% t(Lm)
+    fit <- FEadd + inter
+    dif <- sqrt(sum((fit - fit_old)^2)) / (sqrt(sum(fit_old^2)) + 1e-10)
+    n_old <- sqrt(sum(inter_old^2))
+    if (n_old > 1e-10) dif <- max(dif, sqrt(sum((inter - inter_old)^2)) / n_old)
+    inter_old <- inter; fit_old <- fit; niter <- niter + 1L
+  }
+  list(fit = fit, niter = niter, dif = dif)
+}
+
+# fect's initialFit for force = "two-way" without covariates: the
+# least-squares unit-plus-period fit on the cells with II == 1
+# (feols(y ~ 1 | unit + time) there), predicted on every cell; a unit or
+# period without such a cell gets the mean of those cells.
+#' @keywords internal
+#' @noRd
+.fect_initial_fit <- function(y, II) {
+  TT <- nrow(y); N <- ncol(y)
+  ctl <- which(II == 1L)
+  ti <- (ctl - 1L) %% TT + 1L; ui <- (ctl - 1L) %/% TT + 1L
+  yc <- y[ctl]
+  fu <- factor(ui, levels = seq_len(N)); ft <- factor(ti, levels = seq_len(TT))
+  a <- numeric(N); b <- numeric(TT)
+  for (it in seq_len(100000L)) {
+    a_old <- a; b_old <- b
+    a <- as.numeric(tapply(yc - b[ti], fu, mean)); a[is.na(a)] <- 0
+    b <- as.numeric(tapply(yc - a[ui], ft, mean)); b[is.na(b)] <- 0
+    if (max(abs(a - a_old), abs(b - b_old)) < 1e-14) break
+  }
+  Y0 <- outer(b, a, "+")
+  Y0[, tabulate(ui, N) == 0L] <- NA_real_
+  Y0[tabulate(ti, TT) == 0L, ] <- NA_real_
+  Y0[!is.finite(Y0)] <- if (length(yc)) mean(yc) else 0
+  Y0
+}
+
+# fect's own cross-validation of lambda (fect 2.4.1: fect_cv() for
+# method = "mc" with its defaults cv.method = "rolling", criterion =
+# "mspe", cv.rule = "1se", k = 20, cv.prop = 0.1, cv.nobs = 3,
+# cv.buffer = 1, nlambda = 10), so that a call without `lambda` gives
+# what fect gives. Its folds are drawn from the session's random-number
+# stream, as fect's are (fect sets no seed when se = FALSE): after the
+# same set.seed(), the two draw the same folds.
+#
+#   - Grid: the singular values of the control cells' residual from
+#     .fect_initial_fit, divided by N T; 9 values from the largest down
+#     over 3 decades, then 0.
+#   - Folds (.build_cv_mask_rolling): in each of k folds, 10% of the units
+#     with at least min_T0 + cv.nobs untreated periods; for each, cv.nobs
+#     consecutive periods after its first min_T0 are held out and scored,
+#     the period before them and every later one are left out of the fit.
+#   - Each lambda, from the largest: pooled MSPE of the held-out cells over
+#     the folds, its SE the folds' spread; a lambda is the new best if it
+#     beats the best by more than 1%; the search stops after three values
+#     that do not, following a best. Then the 1-SE rule: the largest
+#     lambda whose MSPE is within one SE of the smallest.
+#   - Every fit, the folds' and the final one, is .fect_mc_iter at
+#     max(tol, 1e-3) from .fect_initial_fit, as fect's.
+#
+# Returns NULL when no unit has enough untreated periods, else the
+# selected lambda (on fect's scale) and the final fit (T x N).
+#' @keywords internal
+#' @noRd
+.fect_mc_cv_fect <- function(Y, M, min_T0 = 5L, k = 20L, cv_prop = 0.1,
+                             cv_nobs = 3L, cv_buffer = 1L, nlambda = 10L,
+                             tol = 1e-3, max_iter = 1000L) {
+  N <- nrow(Y); TT <- ncol(Y); nt <- N * TT
+  cv_tol <- max(tol, 1e-3)
+  II <- t(!is.na(Y) & M == 0L) * 1L          # fect's T x N orientation
+  D  <- t(M)
+  y  <- t(Y); y[is.na(y)] <- 0
+  Y0 <- .fect_initial_fit(y, II)
+  R <- y - Y0; R[II == 0L] <- 0
+  eig <- svd(R / nt, nu = 0L, nv = 0L)$d
+  lmax <- log10(max(eig)); lby <- 3 / (nlambda - 2)
+  lambda <- c(10^(lmax - (seq_len(nlambda - 1L) - 1L) * lby), 0)
+
+  # Rolling folds (fect's .build_cv_mask_rolling, seed = NULL).
+  onset <- apply(D, 2L, function(v) { w <- which(v >= 1); if (length(w)) min(w) else NA })
+  elig <- lapply(seq_len(N), function(j) {
+    o <- which(II[, j] == 1L)
+    if (!is.na(onset[j])) o <- o[o < onset[j]]
+    o
+  })
+  units <- which(lengths(elig) >= (min_T0 + cv_nobs))
+  if (!length(units)) return(NULL)
+  n_s <- max(1L, as.integer(round(cv_prop * length(units))))
+  folds <- vector("list", k)
+  for (f in seq_len(k)) {
+    smp <- if (n_s >= length(units)) units else units[sort(sample.int(length(units), n_s))]
+    cv_id <- est_id <- integer(0)
+    for (j in smp) {
+      o <- elig[[j]]; n_o <- length(o)
+      valid <- seq.int(min_T0 + 1L, n_o - cv_nobs + 1L)
+      if (!length(valid)) next
+      a_i <- valid[sample.int(length(valid), 1L)]
+      hold <- o[a_i:(a_i + cv_nobs - 1L)]
+      buf <- if (cv_buffer > 0L) o[max(1L, a_i - cv_buffer):(a_i - 1L)] else integer(0)
+      drop <- if (a_i + cv_nobs <= n_o) o[(a_i + cv_nobs):n_o] else integer(0)
+      base <- (j - 1L) * TT
+      cv_id <- c(cv_id, base + hold, base + buf, base + drop)
+      est_id <- c(est_id, base + hold)
+    }
+    cv_id <- sort(unique(cv_id))
+    II_cv <- II; II_cv[cv_id] <- 0L
+    folds[[f]] <- list(II = II_cv, est = sort(unique(est_id)),
+                       Y0 = .fect_initial_fit(y, II_cv))
+  }
+
+  mspe <- rep(1e20, nlambda); se <- rep(NA_real_, nlambda)
+  lam_cv <- NA_real_; brk_chk <- 0L; brk_cnt <- 0L
+  for (i in seq_len(nlambda)) {
+    res <- lapply(folds, function(fd) {
+      fit <- .fect_mc_iter(y, fd$Y0, fd$II, lambda[i], cv_tol, max_iter)$fit
+      y[fd$est] - fit[fd$est]
+    })
+    pooled <- mean(unlist(res)^2)
+    per <- vapply(res, function(r) mean(r^2), numeric(1))
+    per <- per[is.finite(per)]
+    se_i <- if (length(per) > 1L) stats::sd(per) / sqrt(length(per)) else 0
+    if ((min(mspe) - pooled) > 0.01 * min(mspe)) {
+      lam_cv <- lambda[i]; brk_chk <- 0L; brk_cnt <- 0L
+    } else if (i > 1L && identical(lam_cv, lambda[i - 1L])) {
+      brk_chk <- 1L; brk_cnt <- 0L
+    }
+    if (brk_chk == 1L) brk_cnt <- brk_cnt + 1L
+    mspe[i] <- pooled; se[i] <- se_i
+    if (brk_cnt == 3L) break
+  }
+  # 1-SE rule (fect's .fect_apply_cv_rule, rule = "1se").
+  ok <- is.finite(mspe)
+  i_min <- min(which(ok & mspe == min(mspe[ok])))
+  thr <- mspe[i_min] + (if (is.finite(se[i_min])) se[i_min] else 0)
+  lam <- lambda[min(which(ok & mspe <= thr))]
+  c(list(lambda = lam), .fect_mc_iter(y, Y0, II, lam, cv_tol, max_iter))
+}
+
+
 # Soft-threshold a vector: max(x - lambda, 0).
 #' @keywords internal
 #' @noRd
@@ -312,32 +529,60 @@
   # cross-validate on iter 0 (the point estimate) and reuse that lambda
   # for all bootstrap iters — full CV per bootstrap iter would be
   # prohibitively expensive.
-  lambda <- if (!is.null(args$lambda)) {
+  # `lambda` is on fect's scale throughout (fect soft-thresholds the
+  # singular values of the demeaned matrix divided by N T); the old solver
+  # .fect_mc_fit, still used on the GPU, takes it times N T.
+  nt <- nrow(mats$Y) * ncol(mats$Y)
+  cv <- NULL
+  lam <- if (!is.null(args$lambda)) {
     args$lambda
   } else {
     cached <- attr(df, "didgpu_mc_lambda_cv")
     if (!is.null(cached)) {
       cached
     } else if (iter_seed == 0L) {
-      # CV on the point-estimate panel.
-      l <- .fect_mc_cv_lambda(mats$Y, mats$M,
-                                n_grid  = args$mc_cv_grid %||% 10L,
-                                cv_nobs = args$mc_cv_nobs %||% 3L,
-                                folds   = args$mc_cv_folds %||% 3L,
-                                tol = args$tol %||% 1e-5,
-                                max_iter = (args$max_iter %||% 500L) / 2L,
-                                seed = args$seed %||% 1L)
+      # CV on the point-estimate panel, as fect does it (.fect_mc_cv_fect),
+      # whose final fit is then the estimate, as in fect; the old
+      # rolling-origin CV where fect's cannot run (no unit with enough
+      # untreated periods).
+      cv <- .fect_mc_cv_fect(mats$Y, mats$M, min_T0 = args$min_T0 %||% 5L,
+                             tol = args$tol %||% 1e-5,
+                             max_iter = args$max_iter %||% 1000L)
+      l <- if (!is.null(cv)) cv$lambda else
+        .fect_mc_cv_lambda(mats$Y, mats$M,
+                           n_grid  = args$mc_cv_grid %||% 10L,
+                           cv_nobs = args$mc_cv_nobs %||% 3L,
+                           folds   = args$mc_cv_folds %||% 3L,
+                           tol = args$tol %||% 1e-5,
+                           max_iter = (args$max_iter %||% 500L) / 2L,
+                           seed = args$seed %||% 1L) / nt
       data.table::setattr(df, "didgpu_mc_lambda_cv", l)
       l
     } else {
-      .fect_mc_default_lambda(mats$Y, mats$M)
+      .fect_mc_default_lambda(mats$Y, mats$M) / nt
     }
   }
-  fit <- .fect_mc_fit(mats$Y, mats$M,
-                        lambda = lambda,
-                        tol = args$tol %||% 1e-5,
-                        max_iter = args$max_iter %||% 500L,
-                        use_cuda_svd = use_cuda)
+  fit <- if (use_cuda) {
+    .fect_mc_fit(mats$Y, mats$M, lambda = lam * nt,
+                 tol = args$tol %||% 1e-5,
+                 max_iter = args$max_iter %||% 500L,
+                 use_cuda_svd = TRUE)
+  } else {
+    if (is.null(cv)) {
+      y <- t(mats$Y); II <- t(!is.na(mats$Y) & mats$M == 0L) * 1L
+      y[is.na(y)] <- 0
+      cv <- .fect_mc_iter(y, .fect_initial_fit(y, II), II, lam,
+                          tol = args$tol %||% 1e-5,
+                          max_iter = args$max_iter %||% 500L)
+    }
+    # A cross-validated fit stops at fect's CV tolerance, max(tol, 1e-3).
+    ftol <- if (is.null(args$lambda) && iter_seed == 0L && !is.null(cv$lambda))
+      max(args$tol %||% 1e-5, 1e-3) else (args$tol %||% 1e-5)
+    list(Y_hat = t(cv$fit), lambda = lam * nt, iter = cv$niter,
+         delta = cv$dif, tol = ftol,
+         converged = isTRUE(is.finite(cv$dif) && cv$dif <= ftol),
+         n_nonzero_singular = as.integer(cv$n_nonzero))
+  }
   res <- .fect_mc_compute_att(mats$Y, mats$M, fit, mats$event_time,
                            effects = args$effects)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
@@ -365,7 +610,8 @@
     fect_method    = "mc",
     fect_iter      = fit$iter,
     fect_delta     = fit$delta,
-    fect_lambda    = fit$lambda,
+    fect_lambda    = fit$lambda / nt,   # on fect's scale, as `lambda`
+    fect_tol       = fit$tol %||% (args$tol %||% 1e-5),
     fect_n_nonzero = fit$n_nonzero_singular
   )
 }

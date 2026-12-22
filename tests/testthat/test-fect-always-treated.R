@@ -75,14 +75,8 @@ test_that("fe matches the fect package once always-treated are dropped", {
   skip_if_not_installed("fect")
   p <- .always_treated_panel()
 
-  # NOTE on tolerance. didgpu's alternating-projections fit stops at
-  # `tol` (default 1e-5), which leaves a real gap against fect's answer:
-  #   tol = 1e-5  -> 5.97e-05
-  #   tol = 1e-8  -> 2.39e-06
-  #   tol = 1e-12 -> 1.91e-08
-  # The two estimators therefore agree DEFINITIONALLY, and didgpu is not
-  # bit-for-bit with fect at its default tolerance. Pin tol here so this
-  # test measures the definition rather than the stopping rule.
+  # A tight tolerance: the estimate is the least-squares one, which is
+  # where fect's default fit starts and stays.
   ours <- suppressWarnings(
     didgpu_fect(df = p, outcome = "Y", group = "unit", time = "period",
                 treatment = "D", method = "fe", bootstrap_reps = 0L,
@@ -96,16 +90,16 @@ test_that("fe matches the fect package once always-treated are dropped", {
                tolerance = 1e-6)
 })
 
-test_that("default tolerance leaves a documented gap against fect", {
+test_that("the default fit gives fect's estimate", {
   skip_if_not_installed("fect")
-  # Guards the claim above: if the default fit ever becomes exact, or
-  # drifts materially worse, this test should be revisited rather than
-  # the docs quietly becoming wrong.
+  # didgpu now runs fect's own iteration from fect's starting fit, at
+  # fect's default tolerance, so the default calls agree.
   p <- .always_treated_panel()
   suppressWarnings(ours <- .fit(p, "fe"))
   theirs <- suppressMessages(suppressWarnings(
     fect::fect(Y ~ D, data = p, index = c("unit", "period"),
                method = "fe", se = FALSE, force = "two-way")
   ))
-  expect_lt(abs(ours$results$ATE[1L, 1L] - theirs$att.avg), 1e-3)
+  expect_equal(unname(ours$results$ATE[1L, 1L]), unname(theirs$att.avg),
+               tolerance = 1e-6)
 })
