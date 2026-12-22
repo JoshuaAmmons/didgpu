@@ -1,6 +1,6 @@
 # didgpu() against the fixes 'DIDmultiplegtDYN' made on GitHub on 18 December
-# 2026 (commit bbaa6d5), which are not yet on CRAN. The stored numbers come from
-# that version (commit c20b1d0). 2.4.1 on CRAN gives a smaller placebo N (0 with
+# 2026 (commit bbaa6d5), on CRAN since 2.4.2. The stored numbers come from
+# that version (commit c20b1d0, the same code as 2.4.2). 2.4.1 gives a smaller placebo N (0 with
 # switchers = "out"), and wrong off-diagonal entries in coef$vcov.
 
 dyn_gh_panel <- function() {

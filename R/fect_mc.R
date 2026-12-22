@@ -233,11 +233,36 @@
 # least-squares unit-plus-period fit on the cells with II == 1
 # (feols(y ~ 1 | unit + time) there), predicted on every cell; a unit or
 # period without such a cell gets the mean of those cells.
+#
+# fect gets it from fixest, whose fixed effects stop at fixest's own
+# tolerance, not at the exact solution. The EM steps then start from
+# there, and at fect's default tol (1e-5) they stop after a few passes,
+# so the start shows in the estimate: on unbalanced cells (a placebo
+# test, missing cells) by up to 2e-7. With fixest installed (it is
+# whenever fect is) the start is fixest's, as in fect; otherwise it is
+# the exact least-squares fit, by alternating means.
 #' @keywords internal
 #' @noRd
 .fect_initial_fit <- function(y, II) {
   TT <- nrow(y); N <- ncol(y)
   ctl <- which(II == 1L)
+  if (length(ctl) && requireNamespace("fixest", quietly = TRUE)) {
+    dr <- data.frame(y = c(y), id.1 = rep(seq_len(N), each = TT),
+                     id.2 = rep(seq_len(TT), N))
+    m <- tryCatch(fixest::feols(y ~ 1 | id.1 + id.2, data = dr[ctl, ],
+                                fixef.rm = "none", notes = FALSE,
+                                nthreads = 1L),
+                  error = function(e) NULL)
+    if (!is.null(m)) {
+      Y0 <- matrix(stats::predict(m, newdata = dr), TT, N)
+      bad <- !is.finite(Y0)
+      if (any(bad)) {
+        mu <- mean(y[ctl], na.rm = TRUE)
+        Y0[bad] <- if (is.finite(mu)) mu else 0
+      }
+      return(Y0)
+    }
+  }
   ti <- (ctl - 1L) %% TT + 1L; ui <- (ctl - 1L) %/% TT + 1L
   yc <- y[ctl]
   fu <- factor(ui, levels = seq_len(N)); ft <- factor(ti, levels = seq_len(TT))

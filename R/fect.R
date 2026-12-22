@@ -92,14 +92,15 @@
 #'   cross-validation over a default grid. Ignored for `"fe"` and `"ife"`.
 #' @param tol Numeric. Convergence tolerance for the iterative methods
 #'   (`"fe"`, `"ife"`, `"mc"`): the relative change of the fit between
-#'   passes, as in `fect::fect()`. Default `1e-3`, fect's default, so the
+#'   passes, as in `fect::fect()`. Default `1e-5`, fect's default since
+#'   'fect' 2.4.5, so the
 #'   default call gives fect's numbers; a smaller value fits closer to
 #'   the least-squares solution. With `method = "mc"` and `lambda`
 #'   chosen by cross-validation the fit stops at `max(tol, 1e-3)`, as in
 #'   fect.
 #' @param max_iter Integer. Maximum iterations for `"ife"` and `"mc"`
 #'   (fect's `max.iteration`; `"fe"` stops after 500, as in fect).
-#'   Default `1000L`.
+#'   Default `5000L`, fect's default since 'fect' 2.4.5.
 #'
 #' @return An object of class `didgpu_fect_result` — same general shape
 #'   as `didgpu_result` (effects table, placebo table, ATE, S3 methods
@@ -135,8 +136,8 @@ didgpu_fect <- function(
     effects        = 1L,
     r              = 2L,
     lambda         = NULL,
-    tol            = 1e-3,
-    max_iter       = 1000L,
+    tol            = 1e-5,
+    max_iter       = 5000L,
     bootstrap_reps = 100L,
     seed           = 1L,
     checkpoint_dir = NULL,

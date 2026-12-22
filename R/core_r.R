@@ -1411,7 +1411,7 @@
     out[k]   <- w_in * att_in + (1 - w_in) * att_out_pool
     n_inc[k] <- n_in + n_out
     # Reported placebo N: a cell counts if it contributes in either
-    # direction, as in DIDmultiplegtDYN since its GitHub fix of 18 Dec 2026
+    # direction, as in DIDmultiplegtDYN since its fix of 18 Dec 2026 (2.4.2)
     # (max_horizontal of the two directions' counts, which is what Stata
     # reports). 2.4.1 on CRAN takes the in-direction count only (coalesce).
     # Switchers / Switchers.w sum BOTH directions.
@@ -1796,7 +1796,7 @@
     out[k]   <- w_in * att_in + (1 - w_in) * att_out_pool
     n_inc[k] <- n_in + n_out
     # Reported placebo N: a cell counts if it contributes in either
-    # direction, as in DIDmultiplegtDYN since its GitHub fix of 18 Dec 2026
+    # direction, as in DIDmultiplegtDYN since its fix of 18 Dec 2026 (2.4.2)
     # (max_horizontal of the two directions' counts, which is what Stata
     # reports). 2.4.1 on CRAN takes the in-direction count only (coalesce).
     # Switchers / Switchers.w sum BOTH directions.

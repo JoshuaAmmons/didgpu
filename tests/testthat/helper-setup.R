@@ -75,7 +75,7 @@ skip_if_no_cuda <- function() {
 }
 
 # Does the installed DIDmultiplegtDYN count placebo N in both directions? Its
-# authors fixed this on GitHub on 18 December 2026 (2.4.1 on CRAN does not);
+# authors fixed this on 18 December 2026 (2.4.2 on CRAN; 2.4.1 does not);
 # didgpu counts as the fixed version does.
 dyn_placebo_n_fixed <- function() {
   f <- tryCatch(get("did_multiplegt_main", asNamespace("DIDmultiplegtDYN")),

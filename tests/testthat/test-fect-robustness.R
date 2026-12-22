@@ -39,7 +39,8 @@ test_that("didgpu_fect_placebo gives fect's placebo effects", {
     ref <- suppressMessages(suppressWarnings(fect::fect(
       Y ~ D, data = p, index = c("unit", "period"), method = cfg$m,
       r = cfg$r %||% 0, lambda = cfg$lambda, CV = FALSE, force = "two-way",
-      se = FALSE, placeboTest = TRUE, placebo.period = c(-2, 0))))
+      se = FALSE, placeboTest = TRUE, placebo.period = c(-2, 0),
+      tol = 1e-5, max.iteration = 5000)))   # fect's defaults since 2.4.5
     # didgpu's horizons -1, -2, -3 are fect's event times 0, -1, -2
     expect_equal(rev(ours$estimate), ref$att[match(c(-2, -1, 0), ref$time)],
                  tolerance = 1e-6, label = cfg$m)   # fect starts from fixest

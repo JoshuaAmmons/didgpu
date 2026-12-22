@@ -15,8 +15,8 @@ didgpu_fect(
   effects = 1L,
   r = 2L,
   lambda = NULL,
-  tol = 0.001,
-  max_iter = 1000L,
+  tol = 1e-05,
+  max_iter = 5000L,
   bootstrap_reps = 100L,
   seed = 1L,
   checkpoint_dir = NULL,
@@ -58,7 +58,8 @@ cross-validation over a default grid. Ignored for \code{"fe"} and \code{"ife"}.}
 
 \item{tol}{Numeric. Convergence tolerance for the iterative methods
 (\code{"fe"}, \code{"ife"}, \code{"mc"}): the relative change of the fit between
-passes, as in \code{fect::fect()}. Default \code{1e-3}, fect's default, so the
+passes, as in \code{fect::fect()}. Default \code{1e-5}, fect's default since
+'fect' 2.4.5, so the
 default call gives fect's numbers; a smaller value fits closer to
 the least-squares solution. With \code{method = "mc"} and \code{lambda}
 chosen by cross-validation the fit stops at \code{max(tol, 1e-3)}, as in
@@ -66,7 +67,7 @@ fect.}
 
 \item{max_iter}{Integer. Maximum iterations for \code{"ife"} and \code{"mc"}
 (fect's \code{max.iteration}; \code{"fe"} stops after 500, as in fect).
-Default \code{1000L}.}
+Default \code{5000L}, fect's default since 'fect' 2.4.5.}
 
 \item{bootstrap_reps}{Integer. Number of bootstrap iterations.}
 

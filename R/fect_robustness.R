@@ -74,7 +74,7 @@ didgpu_fect_placebo <- function(
     method = c("fe", "ife", "mc"),
     n_placebos = 3L,
     r = 2L, lambda = NULL,
-    tol = 1e-3, max_iter = 1000L,
+    tol = 1e-5, max_iter = 5000L,
     bootstrap_reps = 0L, seed = 1L,
     backend = "auto", min_T0 = NULL) {
 

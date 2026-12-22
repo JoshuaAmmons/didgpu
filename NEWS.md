@@ -2,16 +2,19 @@
 
 ## `didgpu_fect()` gives the numbers of 'fect'
 
-- Every method now runs fect's own fitting algorithm (fect 2.4.1, ported
+- Every method now runs fect's own fitting algorithm (fect 2.4.5, ported
   from its C++), from fect's starting fit, so that at the same `tol` the
-  estimates are fect's: on 120 random panels, and on fect's `simdata` and
-  `turnout` data, `"fe"`, `"ife"` and `"mc"` agree to 4e-8 (the precision
-  of fect's own starting fit). Before, didgpu fitted the same model with
+  estimates are fect's: on random panels, and on fect's `simdata` and
+  `turnout` data, `"fe"`, `"ife"` and `"mc"` agree to 1e-7 or better. The
+  starting fit comes from 'fixest', as in fect, when 'fixest' is installed
+  (it always is with fect): fixest stops short of the exact least-squares
+  fit, and at fect's tolerance that shows in the estimate (by up to 2e-7
+  in a placebo test). Without 'fixest' the start is the exact fit. Before, didgpu fitted the same model with
   its own algorithm, which stops at a different point: with `ife` at
   fect's tolerance the estimates differed by up to 0.42.
-- The defaults are now fect's: `tol = 1e-3` (was `1e-5`) and `max_iter =
-  1000` (was 500). Pass a smaller `tol` for a fit closer to the
-  least-squares solution.
+- The default `max_iter` is now fect's, 5000 (was 500); `tol` stays
+  `1e-5`, fect's default since 'fect' 2.4.5 (2.4.1 used `1e-3` and 1000
+  iterations; pass those for its numbers).
 - With `method = "mc"` and no `lambda`, `lambda` is now chosen by fect's
   own cross-validation (rolling hold-outs in 20 folds, MSPE, the 1-SE
   rule), and the estimate is fect's. fect draws its folds from the
@@ -199,10 +202,10 @@ Please rerun `didgpu_loo()`.
 - The `N` of a placebo counted the comparisons of switchers whose treatment goes
   up, but not of those whose treatment goes down (with `switchers = "out"` it
   was 0). It now counts both, as 'DIDmultiplegtDYN' does since its authors' fix
-  of 18 December 2026 on GitHub; 2.4.1 on CRAN still has the old count.
+  of 18 December 2026, on CRAN as 2.4.2; 2.4.1 has the old count.
   Estimates and standard errors are unchanged.
 - `coef$vcov`, the covariance of the estimates (used by `didgpu_honest_did()`),
-  agrees with that fixed version too. In 'DIDmultiplegtDYN' 2.4.1 on CRAN the
+  agrees with that fixed version too. In 'DIDmultiplegtDYN' 2.4.1 the
   entries off the diagonal are wrong, so its matrix differs from didgpu's.
 - With `controls`, a switcher whose `trends_nonparam` value is missing on the
   row of its switch was left out of the standard errors; 'DIDmultiplegtDYN'
@@ -212,11 +215,11 @@ Please rerun `didgpu_loo()`.
   effect, or the range given starts at or after the last effect, as in that
   fixed version; 2.4.1 stops with an error there.
 - When no effect can be estimated (every `Effect_k` is `NA`), `Av_tot_eff` is
-  `NA` as well. 'DIDmultiplegtDYN', 2.4.1 and its GitHub version alike, reports
+  `NA` as well. 'DIDmultiplegtDYN', 2.4.1 and 2.4.2 alike, reports
   an estimate of 0 with a standard error of 0 there, which is not an estimate.
 - With a treatment that takes decimal values a computer does not store
   exactly (0.1, 0.7, ...), on a panel with missing periods, 'DIDmultiplegtDYN'
-  (2.4.1 and GitHub) can count fewer switchers than didgpu. After filling the
+  (2.4.1 and 2.4.2) can count fewer switchers than didgpu. After filling the
   gaps it recomputes each unit's status quo as an average over the unit's
   rows. That average is off by a rounding error that depends on the number of
   rows, so units with a missing period no longer match the rest of their
@@ -250,7 +253,7 @@ Please rerun `didgpu_loo()`.
   effects. It now stops with the same message, and the number of effects
   it can estimate is counted without those groups.
 - didgpu gives results on some panels where 'DIDmultiplegtDYN' (2.4.1 and
-  GitHub) stops with an error from its own code:
+  2.4.2) stops with an error from its own code:
   - With `controls`, when a level of the status quo is not adjusted for the
     controls (a single switch date, or no comparison row): "object
     'coefs_sq_<level>_XX' not found", or, once that is fixed, a missing
