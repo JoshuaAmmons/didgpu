@@ -196,6 +196,19 @@ a switcher's switch row is fixed; see NEWS.)
     fits; agrees to 2e-8; "mc" without lambda now stops as fect does.
   - Open, for the user: fect's default for "ife" is r = 0 (that is, the
     "fe" fit); didgpu's is r = 2.
+- 22 Dec, the other references on their own data:
+  - `didgpu_bacon()` vs bacondecomp on `castle`, `math_reform` and
+    `divorce` (two treatments): every 2x2 estimate and weight and the
+    TWFE coefficient agree (1e-14).
+  - `didgpu_twfe()` vs fixest on the same data: coefficients agree; SEs
+    are CR1 with all fixed effects counted, larger than fixest's default
+    (nested unit FE not counted) by 2-5%. Left as is (user: didgpu_twfe
+    stays as it is).
+  - `didgpu_cs_continuous()` vs contdid `cont_did()` on its simulated data
+    (60 draws): on the 22 two-period panels everything agrees (2e-16, both
+    control groups, degree 1-3, 0-3 knots). The 38 with more periods stop
+    in didgpu ("supports a single treated cohort"); contdid estimates them
+    through ptetools. Open, for the user: whether to add staggered timing.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
@@ -234,7 +247,7 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_equivalence()`, `didgpu_joint_placebo()` | TOST formula; DYN's `p_jointplacebo` and the Wald formula | 1, 2 |
    | `didgpu_cs()` | did 2.5.1 `att_gt()`, 72 configurations | 18 |
    | `didgpu_cs_aggregate()` | `did::aggte()`, 2,592 comparisons | 3 |
-   | `didgpu_cs_continuous()` | contdid `cont_did()` | 2 |
+   | `didgpu_cs_continuous()` | contdid `cont_did()`: 2-period panels exact; staggered timing not supported | 2 |
    | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1 (its own algorithms and CV, seeded; random panels, simdata, turnout), fect's `diagtest()` TOST | 16, 1 |
    | `didgpu_fect_placebo()` | `fect(placeboTest = TRUE)` | 2 |
    | `didgpu_bacon()` | bacondecomp | 2 |
