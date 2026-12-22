@@ -213,8 +213,8 @@ Please rerun `didgpu_loo()`.
   - With `predict_het`, when none of the switch date, the status quo and
     the direction of switching varies among the units of an effect, its
     regression formula ends in "+" ("unexpected end of input").
-  - With `trends_lin`, when the last effects have no switcher: a missing
-    column `distance_to_switch_<effect>_XX`.
+  - With `trends_lin` (seen on a random panel that also had `controls` and
+    `continuous`): a missing column `distance_to_switch_3_XX`.
 
 ## Missing outcomes in `didgpu_twfe()`, `didgpu_did_static()` and `didgpu_did_continuous()`
 
