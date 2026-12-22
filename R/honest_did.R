@@ -182,7 +182,10 @@ didgpu_honest_did <- function(
            "pre-treatment estimates are period-to-period changes, not ",
            "deviations from the period before treatment.", call. = FALSE)
     }
-    ev <- .cs_aggregate(fit$att_gt, "event", c(fit$args[names(fit$args) != "verbose"],
+    # The full event study: the window options of didgpu_cs_aggregate() are
+    # not applied here.
+    keep <- setdiff(names(fit$args), c("verbose", "min_e", "max_e", "balance_e"))
+    ev <- .cs_aggregate(fit$att_gt, "event", c(fit$args[keep],
                                                list(verbose = FALSE)))
     # The period before treatment is zero by construction, so it goes.
     ev <- ev[ev$event_time != -1L, , drop = FALSE]

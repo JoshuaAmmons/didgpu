@@ -180,3 +180,43 @@ test_that("the pre-test is did's Wald pre-test, the placebos its event study", {
     }
   }
 })
+
+test_that("every aggregation, its overall summary and the window options equal did::aggte", {
+  skip_if_no_did()
+  p <- .parity_panel(n_units = 120L, with_X = TRUE)
+  fp <- .fit_pair(p, "DR", TRUE)
+  type <- c(event = "dynamic", group = "group", calendar = "calendar",
+            overall = "simple")
+  cases <- list(list("event"), list("event", min_e = -3, max_e = 2),
+                list("event", balance_e = 2), list("event", balance_e = 1, min_e = 0),
+                list("group"), list("group", max_e = 1), list("calendar"),
+                list("overall"), list("overall", max_e = 2))
+  for (cs in cases) {
+    ty <- cs[[1]]; w <- cs[-1]
+    ag <- suppressMessages(suppressWarnings(do.call(did::aggte, c(list(fp$ref,
+      type = type[[ty]], bstrap = FALSE, cband = FALSE), w))))
+    ours <- do.call(didgpu_cs_aggregate, c(list(fp$ours, ty), w))$aggregation
+    lbl <- paste(ty, paste(names(w), unlist(w), collapse = " "))
+    if (ty == "overall") {
+      expect_equal(ours$estimate, ag$overall.att, tolerance = 1e-10, label = lbl)
+      expect_equal(ours$se, ag$overall.se, tolerance = 1e-10, label = lbl)
+      next
+    }
+    expect_equal(ours[[1]], as.numeric(ag$egt), label = paste(lbl, "levels"))
+    expect_equal(ours$estimate, ag$att.egt, tolerance = 1e-10, label = lbl)
+    expect_equal(ours$se, ag$se.egt, tolerance = 1e-10, label = lbl)
+    ov <- attr(ours, "overall")
+    expect_equal(ov$estimate, ag$overall.att, tolerance = 1e-10,
+                 label = paste(lbl, "overall"))
+    expect_equal(ov$se, ag$overall.se, tolerance = 1e-10,
+                 label = paste(lbl, "overall SE"))
+  }
+  expect_warning(didgpu_cs_aggregate(fp$ours, "calendar", max_e = 2), "ignored")
+  expect_error(didgpu_cs_aggregate(fp$ours, "event", min_e = 50), "window")
+  expect_error(didgpu_cs_aggregate(fp$ours, "event", balance_e = -1), "whole")
+  td <- didgpu_tidy(didgpu_cs_aggregate(fp$ours, "group"))
+  expect_equal(td$term[td$kind == "aggregate"],
+               paste0("group_", sort(unique(p$G[p$G > 0]))))
+  expect_equal(td$term[td$kind == "overall"], "group_overall")
+  expect_output(print(fp$ours), "Overall summary")
+})

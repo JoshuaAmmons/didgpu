@@ -21,7 +21,7 @@ test_that("didgpu_tidy accepts a didgpu_cs_result", {
   expect_gt(nrow(t), 0L)
   expect_true(all(c("term", "estimate", "std.error", "statistic",
                     "p.value", "conf.low", "conf.high", "kind") %in% names(t)))
-  expect_setequal(unique(t$kind), c("aggregate", "att_gt"))
+  expect_setequal(unique(t$kind), c("aggregate", "overall", "att_gt"))
 })
 
 test_that("tidy works with bootstrap_reps = 0: intervals from the analytic SEs", {

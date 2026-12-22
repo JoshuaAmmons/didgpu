@@ -227,17 +227,58 @@ didgpu_cs <- function(
 
 #' Re-aggregate a fitted didgpu_cs result with a different scheme
 #'
+#' The counterpart of `did::aggte()`, with its window options. Like
+#' `aggte()`, the `"event"`, `"group"` and `"calendar"` aggregations also
+#' carry did's overall summary: the average of the post-treatment event
+#' times, the cohort-share weighted average of the cohorts, or the average
+#' of the calendar periods. It is the `"overall"` attribute of
+#' `fit$aggregation` (`overall.att` and `overall.se` in did), and is printed.
+#'
 #' @param fit A `didgpu_cs_result` object.
-#' @param aggregation One of `"event"`, `"group"`, `"calendar"`, `"overall"`.
+#' @param aggregation One of `"event"`, `"group"`, `"calendar"`, `"overall"`
+#'   (did's `"dynamic"`, `"group"`, `"calendar"` and `"simple"`).
+#' @param min_e,max_e The shortest and longest event time to keep, as in
+#'   `did::aggte()`. `max_e` also bounds the cells of the `"group"` and
+#'   `"overall"` aggregations (t <= g + `max_e`). Default `-Inf` and `Inf`.
+#' @param balance_e Optional event time: keep only the cohorts observed for
+#'   at least `balance_e` periods after treatment, so that each event time
+#'   averages the same cohorts (`"event"` only), as in `did::aggte()`.
 #' @return The same `didgpu_cs_result` with a new `aggregation` slot.
+#'   `"calendar"` ignores `min_e`, `max_e` and `balance_e`, with a warning,
+#'   as did does.
+#' @examples
+#' \donttest{
+#' p <- didgpu_simulate_panel(n_units = 100L, n_periods = 8L, seed = 3L)
+#' fit <- didgpu_cs(p, "Y", "unit", "period", "D", backend = "r",
+#'                  verbose = FALSE)
+#' ev <- didgpu_cs_aggregate(fit, "event", min_e = -2, max_e = 3)
+#' attr(ev$aggregation, "overall")
+#' }
 #' @export
 didgpu_cs_aggregate <- function(fit, aggregation = c("event", "group",
-                                                       "calendar", "overall")) {
+                                                       "calendar", "overall"),
+                                min_e = -Inf, max_e = Inf, balance_e = NULL) {
   stopifnot(inherits(fit, "didgpu_cs_result"))
   aggregation <- match.arg(aggregation)
-  agg <- .cs_aggregate(fit$att_gt, aggregation, fit$args)
+  for (nm in c("min_e", "max_e")) {
+    v <- get(nm)
+    if (!is.numeric(v) || length(v) != 1L || is.na(v)) {
+      stop("`", nm, "` must be a single number.", call. = FALSE)
+    }
+  }
+  if (!is.null(balance_e) && (!is.numeric(balance_e) ||
+      length(balance_e) != 1L || is.na(balance_e) || balance_e < 0 ||
+      balance_e != round(balance_e))) {
+    stop("`balance_e` must be a non-negative whole number.", call. = FALSE)
+  }
+  args <- fit$args
+  args$min_e <- if (is.finite(min_e) || min_e > 0) min_e
+  args$max_e <- if (is.finite(max_e) || max_e < 0) max_e
+  args$balance_e <- balance_e
+  agg <- .cs_aggregate(fit$att_gt, aggregation, args)
   fit$aggregation <- agg
-  fit$args$aggregation <- aggregation
+  args$aggregation <- aggregation
+  fit$args <- args
   fit
 }
 
@@ -255,6 +296,13 @@ print.didgpu_cs_result <- function(x, ...) {
   cat(sprintf("  bootstrap reps  : %d\n", x$args$bootstrap_reps %||% 0L))
   cat(sprintf("\nAggregation: %s\n", x$args$aggregation))
   print(x$aggregation)
+  ov <- attr(x$aggregation, "overall")
+  if (!is.null(ov)) {
+    cat(sprintf("\nOverall summary of ATT's based on %s aggregation:\n",
+                c(event = "event-study", group = "group/cohort",
+                  calendar = "calendar time")[[x$args$aggregation]]))
+    print(ov, row.names = FALSE)
+  }
   cat("\nFor a different aggregation: didgpu_cs_aggregate(fit, 'event'|'group'|'calendar'|'overall')\n")
   invisible(x)
 }

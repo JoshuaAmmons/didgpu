@@ -262,6 +262,7 @@
     attr(out, "F_g_per_unit") <- F_g_per_unit
     attr(out, "last_as_never") <- last_as_never
     attr(out, "units")        <- units
+    attr(out, "periods")      <- tlist
     return(out)
   }
 
@@ -391,6 +392,7 @@
   attr(out, "F_g_per_unit") <- F_g_per_unit
   attr(out, "last_as_never") <- last_as_never
   attr(out, "units")        <- units
+  attr(out, "periods")      <- tlist
   attr(out, "panel_mode")   <- if (rc_mode) "repeated_cross_section" else "panel"
   out
 }
@@ -773,74 +775,138 @@
     out
   }
 
-  .drop_empty <- function(out) {
-    if (is.data.frame(out) && "n_cells" %in% names(out) && nrow(out) > 1L) {
-      out <- out[out$n_cells > 0L, , drop = FALSE]
-      rownames(out) <- NULL
+  # The window options of did::aggte (compute.aggte). max_e bounds the
+  # cells of the "group" and "overall" aggregations (t <= g + max_e);
+  # min_e, max_e and balance_e bound the event times of "event"; balance_e
+  # keeps only the cohorts observed for balance_e periods after treatment.
+  # did ignores all three, with a warning, for "calendar".
+  min_e <- args$min_e %||% -Inf
+  max_e <- args$max_e %||% Inf
+  balance_e <- args$balance_e
+  if (aggregation == "calendar" &&
+      (is.finite(max_e) || is.finite(min_e) || !is.null(balance_e))) {
+    warning("`min_e`, `max_e`, and `balance_e` are ignored for aggregation = ",
+            "\"calendar\"; returning the unrestricted calendar-time effects.",
+            call. = FALSE)
+  }
+  # For "group" and "overall" did applies max_e to its recoded periods
+  # (1, 2, ... in calendar order: compute.aggte's orig2t_vec), so there it
+  # counts periods, while the event times of "event" are in calendar units.
+  # The two agree when the periods are consecutive integers.
+  per <- sort(unique(c(attr(att_gt, "periods"), att_gt$t, att_gt$g)))
+  in_window <- match(att_gt$t, per) <= match(att_gt$g, per) + max_e
+
+  # One row per level: its cells' weighted average, and the influence
+  # function of that average (NULL when the cell IFs are not available).
+  if_of <- function(cells) {
+    if (is.null(IF_list) || is.null(units) || !any(cells)) return(NULL)
+    .cs_level_se(cells, att_gt, IF_list, units, F_g_per_unit, n_units,
+                 fun = .cs_agg_if)
+  }
+  se_from_if <- function(psi) {
+    if (is.null(psi)) NA_real_ else sqrt(mean(psi^2) / length(psi))
+  }
+  levels_table <- function(keys, key_name, cells_of) {
+    est <- vapply(keys, function(k) {
+      cells <- cells_of(k)
+      if (!any(cells)) return(NA_real_)
+      sum(att_gt$att[cells] * w[cells]) / sum(w[cells])
+    }, numeric(1))
+    psi <- lapply(keys, function(k) if_of(cells_of(k)))
+    out <- data.frame(key = keys, estimate = est,
+                      se = vapply(psi, se_from_if, numeric(1)),
+                      n_cells = vapply(keys, function(k) sum(cells_of(k)),
+                                       integer(1)),
+                      stringsAsFactors = FALSE)
+    names(out)[1L] <- key_name
+    out <- finish(out)
+    keep <- if (nrow(out) > 1L) out$n_cells > 0L else rep(TRUE, nrow(out))
+    list(table = out[keep, , drop = FALSE], psi = psi[keep])
+  }
+  # did's overall summary of a level table: the average of the levels with
+  # weights `a` (summing to 1), its influence function the same average of
+  # the levels' plus, for the group summary, the weight-estimation term.
+  overall_of <- function(est, psi, a, wif = NULL) {
+    if (!length(est)) {
+      e <- NA_real_; se <- NA_real_
+    } else {
+      e <- sum(a * est)
+      se <- if (any(vapply(psi, is.null, logical(1)))) NA_real_ else {
+        p <- as.numeric(do.call(cbind, psi) %*% a)
+        if (!is.null(wif)) p <- p + as.numeric(wif %*% est)
+        na_tiny(se_from_if(p))
+      }
     }
-    out
+    data.frame(estimate = e, se = se, ci_low = e - z * se,
+               ci_high = e + z * se)
+  }
+  no_events <- function() {
+    stop("No event times fall within the requested window. Adjust ",
+         "'min_e'/'max_e' (and 'balance_e') so at least one event time is ",
+         "included.", call. = FALSE)
   }
 
-  out <- switch(aggregation,
-    "event" = {
-      events <- sort(unique(att_gt$event_time))
-      finish(data.frame(
-        event_time = events,
-        estimate = vapply(events, function(e) {
-          cells <- att_gt$event_time == e & ok
-          if (!any(cells)) return(NA_real_)
-          sum(att_gt$att[cells] * w[cells]) / sum(w[cells])
-        }, numeric(1)),
-        se = vapply(events, function(e) se_of(att_gt$event_time == e & ok),
-                     numeric(1)),
-        n_cells = vapply(events, function(e) sum(att_gt$event_time == e & ok),
-                          integer(1)),
-        stringsAsFactors = FALSE
-      ))
-    },
-    "group" = {
-      gs <- sort(unique(att_gt$g))
-      finish(data.frame(
-        g = gs,
-        estimate = vapply(gs, function(g) {
-          cells <- att_gt$g == g & att_gt$t >= g & ok
-          if (!any(cells)) return(NA_real_)
-          sum(att_gt$att[cells] * w[cells]) / sum(w[cells])
-        }, numeric(1)),
-        se = vapply(gs, function(g) se_of(att_gt$g == g & att_gt$t >= g & ok),
-                     numeric(1)),
-        n_cells = vapply(gs, function(g) sum(att_gt$g == g & att_gt$t >= g & ok),
-                          integer(1)),
-        stringsAsFactors = FALSE
-      ))
-    },
-    "calendar" = {
-      ts <- sort(unique(att_gt$t))
-      finish(data.frame(
-        t = ts,
-        estimate = vapply(ts, function(t) {
-          cells <- att_gt$t == t & att_gt$g <= t & ok
-          if (!any(cells)) return(NA_real_)
-          sum(att_gt$att[cells] * w[cells]) / sum(w[cells])
-        }, numeric(1)),
-        se = vapply(ts, function(t) se_of(att_gt$t == t & att_gt$g <= t & ok),
-                     numeric(1)),
-        n_cells = vapply(ts, function(t) sum(att_gt$t == t & att_gt$g <= t & ok),
-                          integer(1)),
-        stringsAsFactors = FALSE
-      ))
-    },
-    "overall" = {
-      post <- att_gt$t >= att_gt$g & ok
-      est <- if (any(post)) sum(att_gt$att[post] * w[post]) / sum(w[post])
-             else NA_real_
-      se  <- na_tiny(se_of(post))
-      data.frame(scheme = "overall", estimate = est, se = se,
-                  ci_low = est - z * se, ci_high = est + z * se,
-                  n_cells = sum(post), stringsAsFactors = FALSE)
+  if (aggregation == "event") {
+    incl <- rep(TRUE, nrow(att_gt))
+    events <- sort(unique(att_gt$event_time[ok]))
+    if (!is.null(balance_e)) {
+      t_max <- max(att_gt$t[ok])
+      t_first <- min(attr(att_gt, "periods") %||% (att_gt$t[ok] - 1L))
+      incl <- (t_max - att_gt$g) >= balance_e
+      events <- sort(unique(att_gt$event_time[ok & incl]))
+      events <- events[events <= balance_e &
+                         events >= balance_e - t_max + t_first]
     }
-  )
-  .drop_empty(out)
+    events <- events[events >= min_e & events <= max_e]
+    if (!length(events)) no_events()
+    lt <- levels_table(events, "event_time",
+                       function(e) att_gt$event_time == e & ok & incl)
+    post <- lt$table$event_time >= 0
+    out <- lt$table
+    rownames(out) <- NULL
+    attr(out, "overall") <- overall_of(lt$table$estimate[post], lt$psi[post],
+                                       rep(1 / sum(post), sum(post)))
+    return(out)
+  }
+  if (aggregation == "group") {
+    lt <- levels_table(sort(unique(att_gt$g)), "g", function(g)
+      att_gt$g == g & att_gt$t >= g & in_window & ok)
+    out <- lt$table
+    rownames(out) <- NULL
+    # Cohort shares, and did's wif() over the cohorts.
+    pgg <- vapply(out$g, function(g) w[att_gt$g == g][1L], numeric(1)) /
+      n_units
+    wif <- NULL
+    if (!is.null(F_g_per_unit) && !is.null(units) && length(pgg)) {
+      Gu <- F_g_per_unit[as.character(units)]
+      dev <- vapply(seq_along(out$g), function(k)
+        as.numeric(!is.na(Gu) & Gu == out$g[k]) - pgg[k],
+        numeric(length(units)))
+      dev <- matrix(dev, nrow = length(units))
+      spg <- sum(pgg)
+      wif <- dev / spg - rowSums(dev) %*% t(pgg / spg^2)
+    }
+    attr(out, "overall") <- overall_of(out$estimate, lt$psi, pgg / sum(pgg),
+                                       wif)
+    return(out)
+  }
+  if (aggregation == "calendar") {
+    lt <- levels_table(sort(unique(att_gt$t)), "t", function(t)
+      att_gt$t == t & att_gt$g <= t & ok)
+    out <- lt$table
+    rownames(out) <- NULL
+    k <- nrow(out)
+    attr(out, "overall") <- overall_of(out$estimate, lt$psi, rep(1 / k, k))
+    return(out)
+  }
+  # "overall": did's "simple" aggregation.
+  post <- att_gt$t >= att_gt$g & in_window & ok
+  est <- if (any(post)) sum(att_gt$att[post] * w[post]) / sum(w[post])
+         else NA_real_
+  se  <- na_tiny(se_of(post))
+  data.frame(scheme = "overall", estimate = est, se = se,
+             ci_low = est - z * se, ci_high = est + z * se,
+             n_cells = sum(post), stringsAsFactors = FALSE)
 }
 
 

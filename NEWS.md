@@ -1,5 +1,22 @@
 # didgpu 0.2.2
 
+## `didgpu_cs_aggregate()` has the options and the summary of `did::aggte()`
+
+- **`min_e`, `max_e` and `balance_e`** are new arguments and work as in
+  `aggte()`. As in did, `max_e` counts periods in the group and overall
+  aggregations but calendar units in the event study, which differs only when
+  the periods are not consecutive integers. The calendar aggregation ignores
+  all three, with did's warning.
+- **The overall summary** that `aggte()` gives with the event-study, group and
+  calendar aggregations (`overall.att`, `overall.se`) is now the `"overall"`
+  attribute of `fit$aggregation`. `print()` shows it, and `didgpu_tidy()`
+  gives it as a row of kind `"overall"`.
+- **`didgpu_tidy()`** named the group and calendar rows `group_1`, `group_2`,
+  and so on; they now carry the cohort or the period, e.g. `group_2004`.
+- Checked against did 2.5.1 on 72 fits (control group, base period, OR, IPW
+  and DR, covariates, unbalanced panels, spaced periods), with every
+  aggregation and window: the same levels, estimates and SEs.
+
 ## Wrong results from `didgpu_fect()` without never-treated units
 
 - **A period in which no unit is untreated got a period effect of zero**

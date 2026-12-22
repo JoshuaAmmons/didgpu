@@ -128,9 +128,9 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
 
   ag <- x$aggregation
   if (!is.null(ag) && nrow(ag) > 0L) {
-    lvl <- if ("event_time" %in% names(ag)) ag$event_time
-           else if ("level" %in% names(ag)) ag$level
-           else seq_len(nrow(ag))
+    # Each level is named by its event time, cohort or period.
+    key <- intersect(c("event_time", "g", "t", "level"), names(ag))
+    lvl <- if (length(key)) ag[[key[1L]]] else seq_len(nrow(ag))
     scheme <- x$args$aggregation %||% "agg"
     rows[[length(rows) + 1L]] <- .row_block(
       term      = paste0(scheme, "_", lvl),
@@ -140,6 +140,14 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
       conf.high = if ("ci_high" %in% names(ag)) ag$ci_high else rep(NA_real_, nrow(ag)),
       kind      = "aggregate"
     )
+    # did's overall summary of the event / group / calendar aggregation.
+    ov <- attr(ag, "overall")
+    if (!is.null(ov)) {
+      rows[[length(rows) + 1L]] <- .row_block(
+        term = paste0(scheme, "_overall"), estimate = ov$estimate,
+        std.error = ov$se, conf.low = ov$ci_low, conf.high = ov$ci_high,
+        kind = "overall")
+    }
   }
 
   gt <- x$att_gt

@@ -6,17 +6,45 @@
 \usage{
 didgpu_cs_aggregate(
   fit,
-  aggregation = c("event", "group", "calendar", "overall")
+  aggregation = c("event", "group", "calendar", "overall"),
+  min_e = -Inf,
+  max_e = Inf,
+  balance_e = NULL
 )
 }
 \arguments{
 \item{fit}{A \code{didgpu_cs_result} object.}
 
-\item{aggregation}{One of \code{"event"}, \code{"group"}, \code{"calendar"}, \code{"overall"}.}
+\item{aggregation}{One of \code{"event"}, \code{"group"}, \code{"calendar"}, \code{"overall"}
+(did's \code{"dynamic"}, \code{"group"}, \code{"calendar"} and \code{"simple"}).}
+
+\item{min_e, max_e}{The shortest and longest event time to keep, as in
+\code{did::aggte()}. \code{max_e} also bounds the cells of the \code{"group"} and
+\code{"overall"} aggregations (t <= g + \code{max_e}). Default \code{-Inf} and \code{Inf}.}
+
+\item{balance_e}{Optional event time: keep only the cohorts observed for
+at least \code{balance_e} periods after treatment, so that each event time
+averages the same cohorts (\code{"event"} only), as in \code{did::aggte()}.}
 }
 \value{
 The same \code{didgpu_cs_result} with a new \code{aggregation} slot.
+\code{"calendar"} ignores \code{min_e}, \code{max_e} and \code{balance_e}, with a warning,
+as did does.
 }
 \description{
-Re-aggregate a fitted didgpu_cs result with a different scheme
+The counterpart of \code{did::aggte()}, with its window options. Like
+\code{aggte()}, the \code{"event"}, \code{"group"} and \code{"calendar"} aggregations also
+carry did's overall summary: the average of the post-treatment event
+times, the cohort-share weighted average of the cohorts, or the average
+of the calendar periods. It is the \code{"overall"} attribute of
+\code{fit$aggregation} (\code{overall.att} and \code{overall.se} in did), and is printed.
+}
+\examples{
+\donttest{
+p <- didgpu_simulate_panel(n_units = 100L, n_periods = 8L, seed = 3L)
+fit <- didgpu_cs(p, "Y", "unit", "period", "D", backend = "r",
+                 verbose = FALSE)
+ev <- didgpu_cs_aggregate(fit, "event", min_e = -2, max_e = 3)
+attr(ev$aggregation, "overall")
+}
 }
