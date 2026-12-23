@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-8739823ce1d2a7eab04e1925ee00857f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -484,22 +484,24 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#didgpu_fect-gives-the-numbers-of-fect" id="toc-didgpu_fect-gives-the-numbers-of-fect" class="nav-link" data-scroll-target="#didgpu_fect-gives-the-numbers-of-fect"><span class="header-section-number">17.1</span> <code>didgpu_fect()</code> gives the numbers of ‘fect’</a></li>
   <li><a href="#didgpu_cs-follows-drdid-1.4-dr-standard-errors-on-unbalanced-panels" id="toc-didgpu_cs-follows-drdid-1.4-dr-standard-errors-on-unbalanced-panels" class="nav-link" data-scroll-target="#didgpu_cs-follows-drdid-1.4-dr-standard-errors-on-unbalanced-panels"><span class="header-section-number">17.2</span> <code>didgpu_cs()</code> follows ‘DRDID’ 1.4: DR standard errors on unbalanced panels</a></li>
   <li><a href="#didgpu_cs-and-didgpu_cs_aggregate-follow-dids-development-version" id="toc-didgpu_cs-and-didgpu_cs_aggregate-follow-dids-development-version" class="nav-link" data-scroll-target="#didgpu_cs-and-didgpu_cs_aggregate-follow-dids-development-version"><span class="header-section-number">17.3</span> <code>didgpu_cs()</code> and <code>didgpu_cs_aggregate()</code> follow did’s development version</a></li>
-  <li><a href="#didgpu_did_static-takes-a-treatment-with-more-than-two-values" id="toc-didgpu_did_static-takes-a-treatment-with-more-than-two-values" class="nav-link" data-scroll-target="#didgpu_did_static-takes-a-treatment-with-more-than-two-values"><span class="header-section-number">17.4</span> <code>didgpu_did_static()</code> takes a treatment with more than two values</a></li>
-  <li><a href="#didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" id="toc-didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" class="nav-link" data-scroll-target="#didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte"><span class="header-section-number">17.5</span> <code>didgpu_cs_aggregate()</code> has the options and the summary of <code>did::aggte()</code></a></li>
-  <li><a href="#wrong-results-from-didgpu_fect-without-never-treated-units" id="toc-wrong-results-from-didgpu_fect-without-never-treated-units" class="nav-link" data-scroll-target="#wrong-results-from-didgpu_fect-without-never-treated-units"><span class="header-section-number">17.6</span> Wrong results from <code>didgpu_fect()</code> without never-treated units</a></li>
-  <li><a href="#didgpu_loo-left-out-most-options-of-the-fit" id="toc-didgpu_loo-left-out-most-options-of-the-fit" class="nav-link" data-scroll-target="#didgpu_loo-left-out-most-options-of-the-fit"><span class="header-section-number">17.7</span> <code>didgpu_loo()</code> left out most options of the fit</a></li>
-  <li><a href="#didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" id="toc-didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" class="nav-link" data-scroll-target="#didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options"><span class="header-section-number">17.8</span> <code>didgpu_resume()</code> and <code>didgpu_bootstrap_more()</code> with less common options</a></li>
-  <li><a href="#didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" id="toc-didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" class="nav-link" data-scroll-target="#didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test"><span class="header-section-number">17.9</span> <code>didgpu_cs()</code> without a bootstrap: the SE of each ATT(g,t), and the pre-test</a></li>
-  <li><a href="#confidence-levels-in-confint-and-didgpu_tidy" id="toc-confidence-levels-in-confint-and-didgpu_tidy" class="nav-link" data-scroll-target="#confidence-levels-in-confint-and-didgpu_tidy"><span class="header-section-number">17.10</span> Confidence levels in <code>confint()</code> and <code>didgpu_tidy()</code></a></li>
-  <li><a href="#didgpu_test_sharp_null-is-a-new-implementation" id="toc-didgpu_test_sharp_null-is-a-new-implementation" class="nav-link" data-scroll-target="#didgpu_test_sharp_null-is-a-new-implementation"><span class="header-section-number">17.11</span> <code>didgpu_test_sharp_null()</code> is a new implementation</a></li>
-  <li><a href="#didgpu_bacon-with-always-treated-units" id="toc-didgpu_bacon-with-always-treated-units" class="nav-link" data-scroll-target="#didgpu_bacon-with-always-treated-units"><span class="header-section-number">17.12</span> <code>didgpu_bacon()</code> with always-treated units</a></li>
-  <li><a href="#didgpu_cs-without-never-treated-units" id="toc-didgpu_cs-without-never-treated-units" class="nav-link" data-scroll-target="#didgpu_cs-without-never-treated-units"><span class="header-section-number">17.13</span> <code>didgpu_cs()</code> without never-treated units</a></li>
-  <li><a href="#small-differences-between-didgpu-and-didmultiplegtdyn" id="toc-small-differences-between-didgpu-and-didmultiplegtdyn" class="nav-link" data-scroll-target="#small-differences-between-didgpu-and-didmultiplegtdyn"><span class="header-section-number">17.14</span> Small differences between <code>didgpu()</code> and ‘DIDmultiplegtDYN’</a></li>
-  <li><a href="#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" id="toc-missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="nav-link" data-scroll-target="#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous"><span class="header-section-number">17.15</span> Missing outcomes in <code>didgpu_twfe()</code>, <code>didgpu_did_static()</code> and <code>didgpu_did_continuous()</code></a></li>
-  <li><a href="#didgpu_fect-checkpoints-and-workers" id="toc-didgpu_fect-checkpoints-and-workers" class="nav-link" data-scroll-target="#didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.16</span> <code>didgpu_fect()</code> checkpoints and workers</a></li>
-  <li><a href="#a-bootstrap-now-gives-bootstrap-standard-errors" id="toc-a-bootstrap-now-gives-bootstrap-standard-errors" class="nav-link" data-scroll-target="#a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.17</span> A bootstrap now gives bootstrap standard errors</a></li>
-  <li><a href="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" id="toc-didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="nav-link" data-scroll-target="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.18</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</a></li>
-  <li><a href="#found-by-comparing-every-estimator-with-its-original-on-random-data" id="toc-found-by-comparing-every-estimator-with-its-original-on-random-data" class="nav-link" data-scroll-target="#found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.19</span> Found by comparing every estimator with its original on random data</a></li>
+  <li><a href="#didgpu_freyaldenhoven-fhs-standard-errors-and-options-of-eventstudyr" id="toc-didgpu_freyaldenhoven-fhs-standard-errors-and-options-of-eventstudyr" class="nav-link" data-scroll-target="#didgpu_freyaldenhoven-fhs-standard-errors-and-options-of-eventstudyr"><span class="header-section-number">17.4</span> <code>didgpu_freyaldenhoven()</code>: FHS standard errors and options of ‘eventstudyr’</a></li>
+  <li><a href="#didgpu_fect-gives-fects-numbers-on-the-gpu-too" id="toc-didgpu_fect-gives-fects-numbers-on-the-gpu-too" class="nav-link" data-scroll-target="#didgpu_fect-gives-fects-numbers-on-the-gpu-too"><span class="header-section-number">17.5</span> <code>didgpu_fect()</code> gives fect’s numbers on the GPU too</a></li>
+  <li><a href="#didgpu_did_static-takes-a-treatment-with-more-than-two-values" id="toc-didgpu_did_static-takes-a-treatment-with-more-than-two-values" class="nav-link" data-scroll-target="#didgpu_did_static-takes-a-treatment-with-more-than-two-values"><span class="header-section-number">17.6</span> <code>didgpu_did_static()</code> takes a treatment with more than two values</a></li>
+  <li><a href="#didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" id="toc-didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" class="nav-link" data-scroll-target="#didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte"><span class="header-section-number">17.7</span> <code>didgpu_cs_aggregate()</code> has the options and the summary of <code>did::aggte()</code></a></li>
+  <li><a href="#wrong-results-from-didgpu_fect-without-never-treated-units" id="toc-wrong-results-from-didgpu_fect-without-never-treated-units" class="nav-link" data-scroll-target="#wrong-results-from-didgpu_fect-without-never-treated-units"><span class="header-section-number">17.8</span> Wrong results from <code>didgpu_fect()</code> without never-treated units</a></li>
+  <li><a href="#didgpu_loo-left-out-most-options-of-the-fit" id="toc-didgpu_loo-left-out-most-options-of-the-fit" class="nav-link" data-scroll-target="#didgpu_loo-left-out-most-options-of-the-fit"><span class="header-section-number">17.9</span> <code>didgpu_loo()</code> left out most options of the fit</a></li>
+  <li><a href="#didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" id="toc-didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" class="nav-link" data-scroll-target="#didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options"><span class="header-section-number">17.10</span> <code>didgpu_resume()</code> and <code>didgpu_bootstrap_more()</code> with less common options</a></li>
+  <li><a href="#didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" id="toc-didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" class="nav-link" data-scroll-target="#didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test"><span class="header-section-number">17.11</span> <code>didgpu_cs()</code> without a bootstrap: the SE of each ATT(g,t), and the pre-test</a></li>
+  <li><a href="#confidence-levels-in-confint-and-didgpu_tidy" id="toc-confidence-levels-in-confint-and-didgpu_tidy" class="nav-link" data-scroll-target="#confidence-levels-in-confint-and-didgpu_tidy"><span class="header-section-number">17.12</span> Confidence levels in <code>confint()</code> and <code>didgpu_tidy()</code></a></li>
+  <li><a href="#didgpu_test_sharp_null-is-a-new-implementation" id="toc-didgpu_test_sharp_null-is-a-new-implementation" class="nav-link" data-scroll-target="#didgpu_test_sharp_null-is-a-new-implementation"><span class="header-section-number">17.13</span> <code>didgpu_test_sharp_null()</code> is a new implementation</a></li>
+  <li><a href="#didgpu_bacon-with-always-treated-units" id="toc-didgpu_bacon-with-always-treated-units" class="nav-link" data-scroll-target="#didgpu_bacon-with-always-treated-units"><span class="header-section-number">17.14</span> <code>didgpu_bacon()</code> with always-treated units</a></li>
+  <li><a href="#didgpu_cs-without-never-treated-units" id="toc-didgpu_cs-without-never-treated-units" class="nav-link" data-scroll-target="#didgpu_cs-without-never-treated-units"><span class="header-section-number">17.15</span> <code>didgpu_cs()</code> without never-treated units</a></li>
+  <li><a href="#small-differences-between-didgpu-and-didmultiplegtdyn" id="toc-small-differences-between-didgpu-and-didmultiplegtdyn" class="nav-link" data-scroll-target="#small-differences-between-didgpu-and-didmultiplegtdyn"><span class="header-section-number">17.16</span> Small differences between <code>didgpu()</code> and ‘DIDmultiplegtDYN’</a></li>
+  <li><a href="#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" id="toc-missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="nav-link" data-scroll-target="#missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous"><span class="header-section-number">17.17</span> Missing outcomes in <code>didgpu_twfe()</code>, <code>didgpu_did_static()</code> and <code>didgpu_did_continuous()</code></a></li>
+  <li><a href="#didgpu_fect-checkpoints-and-workers" id="toc-didgpu_fect-checkpoints-and-workers" class="nav-link" data-scroll-target="#didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.18</span> <code>didgpu_fect()</code> checkpoints and workers</a></li>
+  <li><a href="#a-bootstrap-now-gives-bootstrap-standard-errors" id="toc-a-bootstrap-now-gives-bootstrap-standard-errors" class="nav-link" data-scroll-target="#a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.19</span> A bootstrap now gives bootstrap standard errors</a></li>
+  <li><a href="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" id="toc-didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="nav-link" data-scroll-target="#didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.20</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</a></li>
+  <li><a href="#found-by-comparing-every-estimator-with-its-original-on-random-data" id="toc-found-by-comparing-every-estimator-with-its-original-on-random-data" class="nav-link" data-scroll-target="#found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.21</span> Found by comparing every estimator with its original on random data</a></li>
   </ul></li>
   <li><a href="#didgpu-0.2.1" id="toc-didgpu-0.2.1" class="nav-link" data-scroll-target="#didgpu-0.2.1"><span class="header-section-number">18</span> didgpu 0.2.1</a>
   <ul class="collapse">
@@ -605,16 +607,36 @@ ul.task-list li input[type="checkbox"] {
 <li>Checked against did 2.5.1.906 with ‘DRDID’ 1.4.1: ATT(g,t) and its SE on 9,937 random panels agree to 2e-9. Of 11,147 random aggregations with random windows, 767 differed (by up to 2.3 in the estimate); they now agree to 1e-11, and the 93 others stop in both packages. A second run (10,986 aggregations on new panels) found the balancing case above on one panel. With did 2.5.1 installed, did gives the older results in these cases.</li>
 </ul>
 </section>
-<section id="didgpu_did_static-takes-a-treatment-with-more-than-two-values" class="level2" data-number="17.4">
-<h2 data-number="17.4" class="anchored" data-anchor-id="didgpu_did_static-takes-a-treatment-with-more-than-two-values"><span class="header-section-number">17.4</span> <code>didgpu_did_static()</code> takes a treatment with more than two values</h2>
+<section id="didgpu_freyaldenhoven-fhs-standard-errors-and-options-of-eventstudyr" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="didgpu_freyaldenhoven-fhs-standard-errors-and-options-of-eventstudyr"><span class="header-section-number">17.4</span> <code>didgpu_freyaldenhoven()</code>: FHS standard errors and options of ‘eventstudyr’</h2>
+<ul>
+<li><strong>FHS standard errors</strong> were 1.4% to 1.5% larger than those of <code>eventstudyr::EventStudy(estimator = "FHS")</code> on its example data: after the Stata-type clustered IV covariance, eventstudyr multiplies it by (N - n - K + 1) / (N - K), with n clusters and K the time effects plus the regressors. didgpu now does the same. Point estimates and OLS were already equal.</li>
+<li><strong><code>anticipation_effects_normalization</code></strong> is a new argument, as in eventstudyr: with anticipation leads (<code>pre &gt; 0</code>), <code>normalize = -1</code> now normalizes the coefficient at <code>-(pre + 1)</code>, with eventstudyr’s warning; <code>FALSE</code> keeps -1.</li>
+<li>When it picks the instrument itself, it says so as eventstudyr does, and it stops with eventstudyr’s messages when there is none.</li>
+<li><strong>Collinear designs.</strong> didgpu stopped (“rank-deficient”) where eventstudyr returns estimates: estimatr, which it calls, drops collinear columns from left to right and reports them <code>NA</code>. didgpu now does the same, with the rule of estimatr 2.1.0 (unit-norm columns, residual norm below 1e-7), in OLS and in both stages of FHS. This was about 6% of random designs.</li>
+<li><strong>With <code>post = overidpost = 0</code></strong> the end-point term is the policy itself; it is now named <code>z_lead0</code> and listed with the leads, as in eventstudyr (it was <code>z_lag0</code>, last). With every window 0, the static model on the policy alone is fitted, as in eventstudyr.</li>
+<li><strong>eventstudyr’s checks</strong> of the arguments and the panel, with its messages: whole-number windows, the range of <code>normalize</code>, a window longer than the data, duplicate unit-period rows (errors), and unbalanced panels, gaps in time and column names it reserves (warnings).</li>
+<li>On 56,138 random panels with random designs (absorbing and on-off, missing rows and values, gaps in time, one cohort), against eventstudyr 1.2.1 with estimatr 2.1.0: every design that differed or stopped in only one package agrees after these changes (relative differences at most 5e-7, on weakly instrumented FHS fits with SEs in the thousands), except those hit by the <code>1:0</code> slip below.</li>
+<li>Checked on eventstudyr 1.2.1’s example data (with estimatr 2.1.0), every outcome, 216 designs (<code>pre</code>, <code>post</code>, <code>overidpre</code>, <code>overidpost</code>, <code>normalize</code>, OLS and FHS): 198 agree to 2e-13 in estimates and SEs and 17 stop in both. The other one is a slip in eventstudyr (with no leads and <code>post + overidpost = 1</code> it builds <code>1:0</code> lags and adds a duplicate lead and an extra lag); didgpu fits the documented model there, and when eventstudyr picks the instrument itself it looks only for a policy named <code>z</code>, which didgpu does not copy.</li>
+</ul>
+</section>
+<section id="didgpu_fect-gives-fects-numbers-on-the-gpu-too" class="level2" data-number="17.5">
+<h2 data-number="17.5" class="anchored" data-anchor-id="didgpu_fect-gives-fects-numbers-on-the-gpu-too"><span class="header-section-number">17.5</span> <code>didgpu_fect()</code> gives fect’s numbers on the GPU too</h2>
+<ul>
+<li>With a GPU, <code>backend = "auto"</code> (the default) ran methods <code>"fe"</code> and <code>"mc"</code> on panels of 2,000 units or more (and 200,000 unit-periods) through GPU kernels that iterate differently from fect: their estimates were 2e-7 to 1e-6 away from fect’s, which the CPU fit matches to 1e-13, and they were no faster (0.4 to 7 s against 0.4 to 0.6 s on 2,500 to 4,000 units and 60 to 100 periods). Every method now runs fect’s own fit on the CPU, whatever the backend, as <code>"ife"</code> already did. The GPU claim for matrix completion is removed from the README.</li>
+<li>Checked on 1,838 random panels (<code>didgpu()</code>, <code>didgpu_cs()</code> and <code>didgpu_fect()</code>, up to 2,500 units): the <code>"cuda"</code>, <code>"cpu"</code> and <code>"r"</code> backends agree to 4e-15, and stop with the same messages.</li>
+</ul>
+</section>
+<section id="didgpu_did_static-takes-a-treatment-with-more-than-two-values" class="level2" data-number="17.6">
+<h2 data-number="17.6" class="anchored" data-anchor-id="didgpu_did_static-takes-a-treatment-with-more-than-two-values"><span class="header-section-number">17.6</span> <code>didgpu_did_static()</code> takes a treatment with more than two values</h2>
 <ul>
 <li>It stopped unless the treatment was 0/1. It now estimates DID_M for any numeric treatment as ‘DIDmultiplegt’ does (<code>mode = "old"</code>): in each period, units whose treatment goes up from a level, or down, are compared with the units that stay at that level, and the estimate is the sum of these differences over the sum of the treatment changes. With a 0/1 treatment nothing changes.</li>
 <li>With several rows per unit and period (individuals within a group), it took the change between consecutive rows, within a period too. Each (unit, period) is now one cell, with the mean outcome and treatment of its rows and their number (or total weight) as its weight, as in ‘DIDmultiplegt’. On a random panel of 30 groups the estimate went from 0.435 (53 switchers) to 0.450 (130), the value of ‘DIDmultiplegt’.</li>
 <li>‘DIDmultiplegt’ 2.1.0 (on CRAN) returns <code>NaN</code> from this mode, on its own <code>wagepan_mgt</code> example too: it imports <code>lag()</code> from ‘stats’ instead of ‘dplyr’, so every first difference it takes is 0. With ‘dplyr’’s <code>lag()</code> in its place it gives didgpu’s estimates and switcher counts exactly, on binary and multi-valued treatments; the package’s test compares them that way.</li>
 </ul>
 </section>
-<section id="didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" class="level2" data-number="17.5">
-<h2 data-number="17.5" class="anchored" data-anchor-id="didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte"><span class="header-section-number">17.5</span> <code>didgpu_cs_aggregate()</code> has the options and the summary of <code>did::aggte()</code></h2>
+<section id="didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte" class="level2" data-number="17.7">
+<h2 data-number="17.7" class="anchored" data-anchor-id="didgpu_cs_aggregate-has-the-options-and-the-summary-of-didaggte"><span class="header-section-number">17.7</span> <code>didgpu_cs_aggregate()</code> has the options and the summary of <code>did::aggte()</code></h2>
 <ul>
 <li><strong><code>min_e</code>, <code>max_e</code> and <code>balance_e</code></strong> are new arguments and work as in <code>aggte()</code> of did’s development version (see the next section). The calendar aggregation ignores all three, and the group and overall aggregations ignore <code>balance_e</code>, with did’s warnings.</li>
 <li><strong>The overall summary</strong> that <code>aggte()</code> gives with the event-study, group and calendar aggregations (<code>overall.att</code>, <code>overall.se</code>) is now the <code>"overall"</code> attribute of <code>fit$aggregation</code>. <code>print()</code> shows it, and <code>didgpu_tidy()</code> gives it as a row of kind <code>"overall"</code>.</li>
@@ -622,8 +644,8 @@ ul.task-list li input[type="checkbox"] {
 <li>Checked against did 2.5.1 on 72 fits (control group, base period, OR, IPW and DR, covariates, unbalanced panels, spaced periods), with every aggregation and window: the same levels, estimates and SEs.</li>
 </ul>
 </section>
-<section id="wrong-results-from-didgpu_fect-without-never-treated-units" class="level2" data-number="17.6">
-<h2 data-number="17.6" class="anchored" data-anchor-id="wrong-results-from-didgpu_fect-without-never-treated-units"><span class="header-section-number">17.6</span> Wrong results from <code>didgpu_fect()</code> without never-treated units</h2>
+<section id="wrong-results-from-didgpu_fect-without-never-treated-units" class="level2" data-number="17.8">
+<h2 data-number="17.8" class="anchored" data-anchor-id="wrong-results-from-didgpu_fect-without-never-treated-units"><span class="header-section-number">17.8</span> Wrong results from <code>didgpu_fect()</code> without never-treated units</h2>
 <ul>
 <li><strong>A period in which no unit is untreated got a period effect of zero</strong> instead of being left out, as ‘fect’ does. If every unit is treated in the end, the last periods are like that, and the ATT was far off: 2.3 for a true effect of 1 in a simulated panel. It now agrees with ‘fect’, with a warning that names the periods.</li>
 <li><strong><code>didgpu_fect_placebo()</code></strong> kept units with no untreated period outside the ones under test, and their whole level became a placebo effect: about 4 where the truth was 0. Such units are now left out, and the numbers are those of <code>fect(placeboTest = TRUE)</code>. It has a <code>min_T0</code> argument.</li>
@@ -635,8 +657,8 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 <p>Please rerun <code>didgpu_fect()</code> if every unit is treated in the end or outcomes are missing, and any <code>didgpu_fect_placebo()</code>.</p>
 </section>
-<section id="didgpu_loo-left-out-most-options-of-the-fit" class="level2" data-number="17.7">
-<h2 data-number="17.7" class="anchored" data-anchor-id="didgpu_loo-left-out-most-options-of-the-fit"><span class="header-section-number">17.7</span> <code>didgpu_loo()</code> left out most options of the fit</h2>
+<section id="didgpu_loo-left-out-most-options-of-the-fit" class="level2" data-number="17.9">
+<h2 data-number="17.9" class="anchored" data-anchor-id="didgpu_loo-left-out-most-options-of-the-fit"><span class="header-section-number">17.9</span> <code>didgpu_loo()</code> left out most options of the fit</h2>
 <ul>
 <li>Each leave-one-out fit used only some options of the full fit. For a <code>didgpu()</code> fit it dropped, among others, <code>normalized</code>, <code>same_switchers</code>, <code>trends_lin</code>, <code>trends_nonparam</code> and <code>continuous</code>, so the estimates without each unit answered another question than the full-sample estimate they are compared with. For a <code>didgpu_cs()</code> fit it dropped <code>base_period</code>, <code>allow_unbalanced_panel</code> and <code>first_treat</code>. Every option of the fit is now used, and each estimate is that of ‘DIDmultiplegtDYN’ on the same subset.</li>
 <li>With <code>by = "cohort"</code>, the cohort of a unit in a <code>didgpu()</code> fit is the first period its treatment differs from its first one. It was the first period with a treatment of 1, so with other treatment values there were no cohorts, and a unit treated from the start was a cohort of its own.</li>
@@ -644,49 +666,49 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 <p>Please rerun <code>didgpu_loo()</code>.</p>
 </section>
-<section id="didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" class="level2" data-number="17.8">
-<h2 data-number="17.8" class="anchored" data-anchor-id="didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options"><span class="header-section-number">17.8</span> <code>didgpu_resume()</code> and <code>didgpu_bootstrap_more()</code> with less common options</h2>
+<section id="didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options" class="level2" data-number="17.10">
+<h2 data-number="17.10" class="anchored" data-anchor-id="didgpu_resume-and-didgpu_bootstrap_more-with-less-common-options"><span class="header-section-number">17.10</span> <code>didgpu_resume()</code> and <code>didgpu_bootstrap_more()</code> with less common options</h2>
 <ul>
 <li>They rebuilt the call from a fixed list of options. With <code>trends_lin</code>, <code>same_switchers_pl</code>, <code>less_conservative_se</code>, <code>more_granular_demeaning</code> or <code>drop_if_d_miss_before_first_switch</code> they stopped with a “config mismatch”; <code>predict_het</code>, <code>effects_equal</code> and <code>normalized_weights</code> were dropped from the result. Every option of the run is now used, and the result is that of one run with the larger number of replications.</li>
 <li><code>didgpu(..., resume = TRUE)</code> now stops if <code>controls</code>, <code>cluster</code>, <code>weight</code>, <code>trends_nonparam</code> or <code>continuous</code> differ from those of the checkpoint. Before, it went on and mixed replications of two different models.</li>
 </ul>
 </section>
-<section id="didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" class="level2" data-number="17.9">
-<h2 data-number="17.9" class="anchored" data-anchor-id="didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test"><span class="header-section-number">17.9</span> <code>didgpu_cs()</code> without a bootstrap: the SE of each ATT(g,t), and the pre-test</h2>
+<section id="didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test" class="level2" data-number="17.11">
+<h2 data-number="17.11" class="anchored" data-anchor-id="didgpu_cs-without-a-bootstrap-the-se-of-each-attgt-and-the-pre-test"><span class="header-section-number">17.11</span> <code>didgpu_cs()</code> without a bootstrap: the SE of each ATT(g,t), and the pre-test</h2>
 <ul>
 <li>The <code>se</code> column of <code>att_gt</code> was <code>NA</code> unless <code>bootstrap_reps &gt; 0</code>, where <code>did::att_gt()</code> reports the analytic SE of each cell. It is now that SE, with <code>ci_low</code> and <code>ci_high</code>, equal to <code>did</code>’s (and <code>NA</code> where <code>did</code> has <code>NA</code>).</li>
 <li><code>fit$placebo</code> was built assuming the cells independent. Its <code>joint_pval</code> is now <code>did::att_gt()</code>’s Wald pre-test (<code>Wpval</code>, with the statistic in <code>wald_stat</code>), and <code>per_event</code> the pre-treatment rows of <code>did::aggte(type = "dynamic")</code>, with their analytic SEs.</li>
 </ul>
 </section>
-<section id="confidence-levels-in-confint-and-didgpu_tidy" class="level2" data-number="17.10">
-<h2 data-number="17.10" class="anchored" data-anchor-id="confidence-levels-in-confint-and-didgpu_tidy"><span class="header-section-number">17.10</span> Confidence levels in <code>confint()</code> and <code>didgpu_tidy()</code></h2>
+<section id="confidence-levels-in-confint-and-didgpu_tidy" class="level2" data-number="17.12">
+<h2 data-number="17.12" class="anchored" data-anchor-id="confidence-levels-in-confint-and-didgpu_tidy"><span class="header-section-number">17.12</span> Confidence levels in <code>confint()</code> and <code>didgpu_tidy()</code></h2>
 <ul>
 <li><code>confint()</code> on a <code>didgpu()</code> fit ignored <code>level</code> (with a warning advising a wrong <code>ci_level</code>), and <code>didgpu_tidy()</code> ignored <code>conf.level</code>. Both now give the intervals at that level, estimate plus or minus a normal quantile times the SE, as a fit at that level would.</li>
 <li><code>didgpu_tidy()</code> on a <code>didgpu_cs()</code> fit gave no intervals for the aggregate rows; it now gives those of the fit.</li>
 </ul>
 </section>
-<section id="didgpu_test_sharp_null-is-a-new-implementation" class="level2" data-number="17.11">
-<h2 data-number="17.11" class="anchored" data-anchor-id="didgpu_test_sharp_null-is-a-new-implementation"><span class="header-section-number">17.11</span> <code>didgpu_test_sharp_null()</code> is a new implementation</h2>
+<section id="didgpu_test_sharp_null-is-a-new-implementation" class="level2" data-number="17.13">
+<h2 data-number="17.13" class="anchored" data-anchor-id="didgpu_test_sharp_null-is-a-new-implementation"><span class="header-section-number">17.13</span> <code>didgpu_test_sharp_null()</code> is a new implementation</h2>
 <ul>
 <li>The old one never rejected full mediation, not even with a large direct effect, and ignored <code>cluster</code> and <code>reg_formula</code>. <strong>Please do not rely on its results.</strong> The new one gives the numbers of <code>test_sharp_null(method = "CS")</code> in the authors’ package ‘TestMechs’, for two or more levels of the mediator and with clustered data.</li>
 <li><code>method = "ARP"</code> and <code>"FSST"</code>, <code>reg_formula</code>, <code>B</code>, <code>seed</code> and <code>backend</code> are gone; for these methods and for covariates use ‘TestMechs’. <code>num_Ybins</code> is <code>NULL</code> by default, as there.</li>
 </ul>
 </section>
-<section id="didgpu_bacon-with-always-treated-units" class="level2" data-number="17.12">
-<h2 data-number="17.12" class="anchored" data-anchor-id="didgpu_bacon-with-always-treated-units"><span class="header-section-number">17.12</span> <code>didgpu_bacon()</code> with always-treated units</h2>
+<section id="didgpu_bacon-with-always-treated-units" class="level2" data-number="17.14">
+<h2 data-number="17.14" class="anchored" data-anchor-id="didgpu_bacon-with-always-treated-units"><span class="header-section-number">17.14</span> <code>didgpu_bacon()</code> with always-treated units</h2>
 <ul>
 <li>It dropped units treated from the first period on, so that the reported TWFE estimate was that of a smaller sample and the weight on already-treated controls was too low. They are now the controls of the “Later vs Always Treated” comparisons, as in ‘bacondecomp’, and count in <code>forbidden_weight</code>.</li>
 </ul>
 </section>
-<section id="didgpu_cs-without-never-treated-units" class="level2" data-number="17.13">
-<h2 data-number="17.13" class="anchored" data-anchor-id="didgpu_cs-without-never-treated-units"><span class="header-section-number">17.13</span> <code>didgpu_cs()</code> without never-treated units</h2>
+<section id="didgpu_cs-without-never-treated-units" class="level2" data-number="17.15">
+<h2 data-number="17.15" class="anchored" data-anchor-id="didgpu_cs-without-never-treated-units"><span class="header-section-number">17.15</span> <code>didgpu_cs()</code> without never-treated units</h2>
 <ul>
 <li>The last treated cohort now only serves as a comparison group, and the periods from its treatment on are left out, as in ‘did’. Before, <code>control_group = "never"</code> stopped, and <code>"notyet"</code> gave that cohort pre-treatment effects of its own, which changed the averages before treatment. With missing rows, others could change too, because other units were dropped to balance the panel.</li>
 <li><code>didgpu_cs_continuous()</code> warns that it uses only the first treated period if there are more; ‘contdid’ averages over all of them.</li>
 </ul>
 </section>
-<section id="small-differences-between-didgpu-and-didmultiplegtdyn" class="level2" data-number="17.14">
-<h2 data-number="17.14" class="anchored" data-anchor-id="small-differences-between-didgpu-and-didmultiplegtdyn"><span class="header-section-number">17.14</span> Small differences between <code>didgpu()</code> and ‘DIDmultiplegtDYN’</h2>
+<section id="small-differences-between-didgpu-and-didmultiplegtdyn" class="level2" data-number="17.16">
+<h2 data-number="17.16" class="anchored" data-anchor-id="small-differences-between-didgpu-and-didmultiplegtdyn"><span class="header-section-number">17.16</span> Small differences between <code>didgpu()</code> and ‘DIDmultiplegtDYN’</h2>
 <ul>
 <li>With a missing treatment just before a unit’s switch, the unit could be left out as a comparison when the last periods have no untreated unit. One random panel differed from ‘DIDmultiplegtDYN’ by 0.11. They now agree.</li>
 <li>With <code>cluster</code>, a switcher whose only control is in its own cluster dropped out of the standard errors. In ‘DIDmultiplegtDYN’ it counts.</li>
@@ -716,37 +738,37 @@ ul.task-list li input[type="checkbox"] {
 </ul></li>
 </ul>
 </section>
-<section id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="level2" data-number="17.15">
-<h2 data-number="17.15" class="anchored" data-anchor-id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous"><span class="header-section-number">17.15</span> Missing outcomes in <code>didgpu_twfe()</code>, <code>didgpu_did_static()</code> and <code>didgpu_did_continuous()</code></h2>
+<section id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous" class="level2" data-number="17.17">
+<h2 data-number="17.17" class="anchored" data-anchor-id="missing-outcomes-in-didgpu_twfe-didgpu_did_static-and-didgpu_did_continuous"><span class="header-section-number">17.17</span> Missing outcomes in <code>didgpu_twfe()</code>, <code>didgpu_did_static()</code> and <code>didgpu_did_continuous()</code></h2>
 <ul>
 <li><code>didgpu_twfe()</code> ignored the treatment in rows without an outcome, so that leads and lags pointing to them became 0. Rows without a cluster are now left out, as in ‘fixest’.</li>
 <li><code>didgpu_did_static()</code> compared the periods on both sides of a missing outcome. Like ‘DIDmultiplegt’, it now does that only when the row itself is absent. Rows with a missing weight are left out; they used to stop it.</li>
 <li><code>didgpu_did_continuous()</code> took the change of a unit without its first or last period over the shorter time, which mixed up the common trend. Such units are now left out, with a message.</li>
 </ul>
 </section>
-<section id="didgpu_fect-checkpoints-and-workers" class="level2" data-number="17.16">
-<h2 data-number="17.16" class="anchored" data-anchor-id="didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.16</span> <code>didgpu_fect()</code> checkpoints and workers</h2>
+<section id="didgpu_fect-checkpoints-and-workers" class="level2" data-number="17.18">
+<h2 data-number="17.18" class="anchored" data-anchor-id="didgpu_fect-checkpoints-and-workers"><span class="header-section-number">17.18</span> <code>didgpu_fect()</code> checkpoints and workers</h2>
 <ul>
 <li>Resuming from a <code>checkpoint_dir</code> did not check what was in it, so a folder written for other data or another <code>method</code> gave back the old results. It is now an error, and so is a checkpoint from an earlier version.</li>
 <li><code>n_workers</code> was accepted but did nothing. It now runs the bootstrap in parallel, with the same results.</li>
 </ul>
 </section>
-<section id="a-bootstrap-now-gives-bootstrap-standard-errors" class="level2" data-number="17.17">
-<h2 data-number="17.17" class="anchored" data-anchor-id="a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.17</span> A bootstrap now gives bootstrap standard errors</h2>
+<section id="a-bootstrap-now-gives-bootstrap-standard-errors" class="level2" data-number="17.19">
+<h2 data-number="17.19" class="anchored" data-anchor-id="a-bootstrap-now-gives-bootstrap-standard-errors"><span class="header-section-number">17.19</span> A bootstrap now gives bootstrap standard errors</h2>
 <ul>
 <li><code>didgpu()</code> with <code>bootstrap</code> or <code>bootstrap_reps</code> reported the analytic standard errors and confidence intervals all the same. It now reports the bootstrap’s, as ‘DIDmultiplegtDYN’ does, and with the same seed the numbers are the same. The joint tests stay analytic, as there. This matters most with <code>continuous</code>, where the analytic standard errors can be too small. For analytic standard errors leave <code>bootstrap_reps</code> at 0.</li>
 <li>Checkpoints of bootstrap runs from earlier versions cannot be resumed.</li>
 </ul>
 </section>
-<section id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="level2" data-number="17.18">
-<h2 data-number="17.18" class="anchored" data-anchor-id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.18</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</h2>
+<section id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit" class="level2" data-number="17.20">
+<h2 data-number="17.20" class="anchored" data-anchor-id="didgpu_fectmethod-ife-was-not-the-interactive-fixed-effects-fit"><span class="header-section-number">17.20</span> <code>didgpu_fect(method = "ife")</code> was not the interactive-fixed-effects fit</h2>
 <ul>
 <li>The factors were estimated with the treated cells set to zero, instead of filled in with the current prediction. That pulled the factors towards zero in the cells being predicted, and the effects were off: by up to 0.03 for a true effect of 1 in small simulated panels. The results now agree with ‘fect’, and the fit takes fewer iterations. <code>"fe"</code> and <code>"mc"</code> were right.</li>
 </ul>
 <p>Please rerun anything that used <code>method = "ife"</code>.</p>
 </section>
-<section id="found-by-comparing-every-estimator-with-its-original-on-random-data" class="level2" data-number="17.19">
-<h2 data-number="17.19" class="anchored" data-anchor-id="found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.19</span> Found by comparing every estimator with its original on random data</h2>
+<section id="found-by-comparing-every-estimator-with-its-original-on-random-data" class="level2" data-number="17.21">
+<h2 data-number="17.21" class="anchored" data-anchor-id="found-by-comparing-every-estimator-with-its-original-on-random-data"><span class="header-section-number">17.21</span> Found by comparing every estimator with its original on random data</h2>
 <ul>
 <li><strong><code>didgpu()</code> with <code>trends_lin</code> or <code>trends_nonparam</code> on a panel with missing rows</strong> gave estimates that differed from ‘DIDmultiplegtDYN’ (by up to 0.19 in small random panels). With <code>trends_nonparam</code>, a lag could reach across a gap. With <code>trends_lin</code> and <code>controls</code> together the standard errors were slightly off on any panel.</li>
 <li><strong><code>didgpu()</code> with <code>continuous</code></strong> differed from ‘DIDmultiplegtDYN’ on panels with missing rows, and on any panel together with <code>trends_lin</code>.</li>
