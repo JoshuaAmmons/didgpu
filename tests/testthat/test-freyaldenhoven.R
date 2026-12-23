@@ -52,26 +52,43 @@ test_that("print runs and returns invisibly", {
 
 # Primary correctness check: event-study coefficients match eventstudyr's
 # OLS and FHS to numerical precision (skipped where eventstudyr is absent).
-test_that("matches eventstudyr OLS + FHS coefficients when available", {
+test_that("matches eventstudyr OLS + FHS coefficients and SEs when available", {
   skip_if_not_installed("eventstudyr")
   d <- as.data.frame(eventstudyr::example_data)
-  for (est in c("OLS", "FHS")) {
-    es_args <- list(estimator = est, data = d, outcomevar = "y_base",
+  cfgs <- list(list("OLS", "y_base", 0, 3, 3, 1, -1), list("FHS", "y_base", 0, 3, 3, 1, -1),
+               list("OLS", "y_r", 2, 2, 1, 2, -1),   # normalize = -1 moves to -3
+               list("FHS", "y_jump_m", 1, 2, 1, 1, -1),
+               list("FHS", "y_smooth_m", 2, 1, 2, 0, -2),
+               list("OLS", "y_jump_m", 1, 4, 2, 2, 2))
+  for (cf in cfgs) {
+    names(cf) <- c("est", "y", "pre", "post", "oip", "oipost", "norm")
+    es_args <- list(estimator = cf$est, data = d, outcomevar = cf$y,
                     policyvar = "z", idvar = "id", timevar = "t",
-                    pre = 0, post = 3, kernel = "estimatr")
-    if (est == "FHS") es_args$proxy <- "x_r"
-    es <- suppressWarnings(do.call(eventstudyr::EventStudy, es_args))
-    ref <- tryCatch(stats::coef(es$output), error = function(e) NULL)
-    skip_if(is.null(ref), "could not extract eventstudyr coefficients")
-    our_args <- list(df = d, outcome = "y_base", policy = "z", id = "id",
-                     time = "t", estimator = est, pre = 0, post = 3, verbose = FALSE)
-    if (est == "FHS") our_args$proxy <- "x_r"
-    ours <- do.call(didgpu_freyaldenhoven, our_args)$coefficients[, "Estimate"]
-    common <- intersect(names(ref), names(ours))
-    expect_gt(length(common), 5L)
-    expect_equal(unname(ours[common]), unname(ref[common]),
-                 tolerance = 1e-6, info = paste("estimator", est))
+                    pre = cf$pre, post = cf$post, overidpre = cf$oip,
+                    overidpost = cf$oipost, normalize = cf$norm, kernel = "estimatr")
+    if (cf$est == "FHS") es_args$proxy <- "x_r"
+    es <- suppressMessages(suppressWarnings(do.call(eventstudyr::EventStudy, es_args)))
+    ref <- stats::coef(es$output); ref_se <- sqrt(diag(stats::vcov(es$output)))
+    our_args <- list(df = d, outcome = cf$y, policy = "z", id = "id", time = "t",
+                     estimator = cf$est, pre = cf$pre, post = cf$post,
+                     overidpre = cf$oip, overidpost = cf$oipost,
+                     normalize = cf$norm, verbose = FALSE)
+    if (cf$est == "FHS") our_args$proxy <- "x_r"
+    ours <- suppressWarnings(do.call(didgpu_freyaldenhoven, our_args))$coefficients
+    lbl <- paste(unlist(cf), collapse = " ")
+    expect_setequal(rownames(ours), names(ref))
+    expect_equal(unname(ours[names(ref), "Estimate"]), unname(ref),
+                 tolerance = 1e-8, label = lbl)
+    expect_equal(unname(ours[names(ref), "SE"]), unname(ref_se[names(ref)]),
+                 tolerance = 1e-8, label = paste(lbl, "SE"))
   }
+  expect_warning(didgpu_freyaldenhoven(d, "y_base", "z", "id", "t", pre = 2,
+                                       post = 2, normalize = -1, verbose = FALSE),
+                 "coefficient at -3 was selected to be normalized")
+  expect_error(didgpu_freyaldenhoven(d, "y_base", "z", "id", "t", estimator = "FHS",
+                                     proxy = "x_r", pre = 0, overidpre = 0,
+                                     verbose = FALSE),
+               "proxyIV must be specified explicitly")
 })
 
 test_that("a collinear design stops instead of returning rounding noise", {

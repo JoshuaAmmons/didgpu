@@ -251,6 +251,16 @@ a switcher's switch row is fixed; see NEWS.)
     agree to 1e-11, 93 stop in both. Tests compare with did when 2.5.1.906
     or later is installed and check the rules by hand otherwise.
 
+- 23 Dec, real data:
+  - mpdta against did 2.5.1.906: 48 configurations (OR/IPW/DR, both control
+    groups, covariate, both base periods, balanced and with 150 rows
+    dropped), every aggregation and window: 912 comparisons to 1e-14.
+  - bacondecomp's castle (6 outcomes), math_reform and divorce (both
+    sexes): every 2x2 estimate, weight and the TWFE coefficient to 1e-11.
+  - eventstudyr's example data, 216 designs: FHS SEs were 1.5% too large
+    (eventstudyr's extra small-sample factor); fixed, now 198 agree to
+    2e-13, 17 stop in both, 1 is eventstudyr's `1:0` slip (documented).
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three

@@ -134,12 +134,21 @@
 #'   `overidpre = pre + post`).
 #' @param normalize Event-time coefficient to omit (normalized to 0). Default
 #'   `-(pre + 1)`.
+#' @param anticipation_effects_normalization As in eventstudyr: with
+#'   anticipation leads (`pre > 0`) and `normalize = -1`, normalize the
+#'   coefficient at `-(pre + 1)` instead, with a warning. `FALSE` keeps -1.
 #' @param cluster Optional unit-level cluster column for SEs. Defaults to `id`.
 #' @param tol,max_iter Two-way demeaning controls.
 #' @param verbose Logical.
 #' @return A `didgpu_freyaldenhoven_result`: a list with `coefficients` (a
 #'   matrix: Estimate / SE / LB.CI / UB.CI per event-study term, plus the
 #'   proxy for FHS), `estimator`, `proxyIV`, and `args`.
+#' @details Two cases differ from eventstudyr 1.2.1 on purpose, where eventstudyr has
+#'   a slip: with no leads (`pre = overidpre = 0`) and `post + overidpost = 1`
+#'   it builds its lags from `1:0` and adds a duplicate lead and an extra lag
+#'   to the model; and when it picks `proxyIV` itself it looks only for
+#'   columns named `z_fd_lead*`, so with a policy not named `z` it stops.
+#'   didgpu fits the documented model in both.
 #' @references Freyaldenhoven, S., Hansen, C. & Shapiro, J.M. (2019).
 #'   Pre-event Trends in the Panel Event-Study Design. \emph{American Economic
 #'   Review} 109(9): 3307-3338.
@@ -159,6 +168,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
                                   pre = 0L, post = 1L,
                                   overidpre = pre + post, overidpost = 1L,
                                   normalize = -(pre + 1L),
+                                  anticipation_effects_normalization = TRUE,
                                   cluster = NULL, tol = 1e-10,
                                   max_iter = 1000L, verbose = TRUE) {
   estimator <- match.arg(estimator)
@@ -173,6 +183,19 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   pre <- as.integer(pre); post <- as.integer(post)
   overidpre <- as.integer(overidpre); overidpost <- as.integer(overidpost)
   normalize <- as.integer(normalize)
+  if (estimator == "FHS" && pre == 0L && overidpre == 0L && is.null(proxyIV))
+    stop("When estimator is 'FHS' and there are no leads in the model, ",
+         "proxyIV must be specified explicitly.")
+  # eventstudyr::EventStudy: with anticipation leads, normalize = -1 moves
+  # to the last period before them.
+  if (pre != 0L && normalize == -1L && isTRUE(anticipation_effects_normalization)) {
+    normalize <- -pre - 1L
+    warning(paste("You allowed for anticipation effects", pre,
+                  "periods before the event, so the coefficient at", normalize,
+                  "was selected to be normalized to zero.",
+                  "To override this, change anticipation_effects_normalization to FALSE."),
+            call. = FALSE)
+  }
   cluster_col <- cluster %||% id
 
   keep_cols <- unique(c(outcome, policy, id, time, cluster_col, proxy,
@@ -206,7 +229,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
       Fv <- tryCatch(summary(fm)$fstatistic[["value"]], error = function(e) NA_real_)
       if (is.finite(Fv) && Fv > bestF) { bestF <- Fv; proxyIV <- v }
     }
-    if (is.null(proxyIV)) stop("could not auto-select a proxyIV; specify one.")
+    if (is.null(proxyIV)) stop("proxyIV must be specified when estimator is FHS.")
+    if (isTRUE(verbose)) {
+      message("Defaulting to strongest lead of differenced policy variable: proxyIV = ",
+              proxyIV, ". To specify a different proxyIV use the proxyIV argument.")
+    }
   }
 
   # Assemble the modelling columns and drop rows with any NA (matches the
@@ -260,6 +287,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
     resid <- as.numeric(yd - X %*% beta)
     kpar <- ncol(X) + n_units + (n_times - 1L)
     V <- .fhs_cluster_vcov(bread, PZX, resid, cl, n_obs, kpar)
+    # eventstudyr's EventStudyFHS() rescales estimatr's Stata-type IV
+    # covariance by (N - n - K + 1) / (N - K), n clusters and K = time
+    # effects + regressors, "to have SE line up w/ STATA" (its commit).
+    n_cl <- length(unique(cl)); K <- n_times + ncol(X)
+    V <- V * (n_obs - n_cl - K + 1) / (n_obs - K)
     coef_names <- c(exog, proxy)
   }
 

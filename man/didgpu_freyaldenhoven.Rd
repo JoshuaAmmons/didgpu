@@ -7,8 +7,8 @@
 didgpu_freyaldenhoven(df, outcome, policy, id, time,
   estimator = c("OLS", "FHS"), proxy = NULL, proxyIV = NULL, pre = 0L,
   post = 1L, overidpre = pre + post, overidpost = 1L,
-  normalize = -(pre + 1L), cluster = NULL, tol = 1e-10, max_iter = 1000L,
-  verbose = TRUE)
+  normalize = -(pre + 1L), anticipation_effects_normalization = TRUE,
+  cluster = NULL, tol = 1e-10, max_iter = 1000L, verbose = TRUE)
 }
 \arguments{
 \item{df}{A data.frame / data.table panel.}
@@ -33,6 +33,10 @@ endpoints). Defaults mirror eventstudyr (\code{overidpost = 1},
 \item{normalize}{Event-time coefficient to omit (normalized to 0). Default
 \code{-(pre + 1)}.}
 
+\item{anticipation_effects_normalization}{As in eventstudyr: with
+anticipation leads (\code{pre > 0}) and \code{normalize = -1}, normalize the
+coefficient at \code{-(pre + 1)} instead, with a warning. \code{FALSE} keeps -1.}
+
 \item{cluster}{Optional unit-level cluster column for SEs. Defaults to \code{id}.}
 
 \item{tol, max_iter}{Two-way demeaning controls.}
@@ -52,6 +56,14 @@ pre-trends. \code{estimator = "OLS"} is the plain two-way FE event study;
 instruments it (2SLS) with a far policy lead, purging the confound.
 Reimplements \code{eventstudyr::EventStudy}'s first-difference
 parameterization, so the event-study coefficients match that reference.
+}
+\details{
+Two cases differ from eventstudyr 1.2.1 on purpose, where eventstudyr has
+a slip: with no leads (\code{pre = overidpre = 0}) and \code{post + overidpost = 1}
+it builds its lags from \code{1:0} and adds a duplicate lead and an extra lag
+to the model; and when it picks \code{proxyIV} itself it looks only for
+columns named \code{z_fd_lead*}, so with a policy not named \code{z} it stops.
+didgpu fits the documented model in both.
 }
 \references{
 Freyaldenhoven, S., Hansen, C. & Shapiro, J.M. (2019). Pre-event Trends in

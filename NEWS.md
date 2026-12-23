@@ -90,6 +90,28 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   aggregations on new panels) found the balancing case above on one panel. With did 2.5.1
   installed, did gives the older results in these cases.
 
+## `didgpu_freyaldenhoven()`: FHS standard errors and options of 'eventstudyr'
+
+- **FHS standard errors** were 1.4% to 1.5% larger than those of
+  `eventstudyr::EventStudy(estimator = "FHS")` on its example data: after
+  the Stata-type clustered IV covariance, eventstudyr multiplies it by
+  (N - n - K + 1) / (N - K), with n clusters and K the time effects plus
+  the regressors. didgpu now does the same. Point estimates and OLS were
+  already equal.
+- **`anticipation_effects_normalization`** is a new argument, as in
+  eventstudyr: with anticipation leads (`pre > 0`), `normalize = -1` now
+  normalizes the coefficient at `-(pre + 1)`, with eventstudyr's warning;
+  `FALSE` keeps -1.
+- When it picks the instrument itself, it says so as eventstudyr does,
+  and it stops with eventstudyr's messages when there is none.
+- Checked on eventstudyr 1.2.1's example data, every outcome, 216 designs
+  (`pre`, `post`, `overidpre`, `overidpost`, `normalize`, OLS and FHS): 198
+  agree to 2e-13 in estimates and SEs and 17 stop in both. The other one is
+  a slip in eventstudyr (with no leads and `post + overidpost = 1` it builds
+  `1:0` lags and adds a duplicate lead and an extra lag); didgpu fits the
+  documented model there, and when eventstudyr picks the instrument itself
+  it looks only for a policy named `z`, which didgpu does not copy.
+
 ## `didgpu_did_static()` takes a treatment with more than two values
 
 - It stopped unless the treatment was 0/1. It now estimates DID_M for any
