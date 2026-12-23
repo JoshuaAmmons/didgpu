@@ -132,3 +132,25 @@ test_that("collinear event-study terms are NA, as estimatr reports them, not rou
   expect_error(didgpu_twfe(d, "Y", "id", "t", "D", effects = 2L, verbose = FALSE),
                "rank-deficient")
 })
+
+test_that("kernel = 'fixest' gives eventstudyr's fixest-kernel standard errors", {
+  skip_if_not_installed("eventstudyr")
+  skip_if_not_installed("fixest")
+  d <- as.data.frame(eventstudyr::example_data)
+  for (cf in list(c(0, 3, 3, 1), c(1, 2, 1, 1), c(2, 2, 2, 2))) for (est in c("OLS", "FHS")) {
+    a <- list(estimator = est, data = d, outcomevar = "y_base", policyvar = "z",
+              idvar = "id", timevar = "t", pre = cf[1], post = cf[2],
+              overidpre = cf[3], overidpost = cf[4], kernel = "fixest")
+    if (est == "FHS") a$proxy <- "x_r"
+    es <- suppressMessages(suppressWarnings(do.call(eventstudyr::EventStudy, a)))$output
+    ref <- stats::coef(es); se <- sqrt(diag(stats::vcov(es)))
+    names(ref) <- names(se) <- sub("^fit_", "", names(ref))
+    ours <- suppressWarnings(didgpu_freyaldenhoven(d, "y_base", "z", "id", "t",
+      estimator = est, proxy = if (est == "FHS") "x_r", pre = cf[1], post = cf[2],
+      overidpre = cf[3], overidpost = cf[4], kernel = "fixest",
+      verbose = FALSE))$coefficients
+    lbl <- paste(est, paste(cf, collapse = ","))
+    expect_equal(unname(ours[names(ref), "Estimate"]), unname(ref), tolerance = 1e-8, label = lbl)
+    expect_equal(unname(ours[names(ref), "SE"]), unname(se), tolerance = 1e-8, label = paste(lbl, "SE"))
+  }
+})

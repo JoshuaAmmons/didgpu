@@ -284,6 +284,11 @@ a switcher's switch row is fixed; see NEWS.)
   Fixed (4e-14). Random audit with time-varying covariates (13,606 panels):
   also found the overlap check near separation (glm.fit vs did's fastglm);
   fixed. The reference must use fastglm 0.1.5 (the user's library has 0.1.0).
+- 23 Dec, `didgpu_did_static()` against DIDmultiplegt (lag() repaired) on
+  castle (6 outcomes) and divorce: estimate and switchers to 1e-15. Its
+  weights cannot be checked (DIDmultiplegt's old mode has none).
+- 23 Dec, eventstudyr's two kernels differ for FHS SEs (~1.5%, fixest does
+  not count nested unit FE); didgpu now has `kernel` and matches both.
 - 23 Dec, GPU against R: 1,838 random panels (`didgpu()`, `didgpu_cs()`,
   `didgpu_fect()`, up to 2,500 units): cuda, cpu and r agree to 4e-15.
   On panels above fect's GPU size gate (2,500-4,000 units x 60-100

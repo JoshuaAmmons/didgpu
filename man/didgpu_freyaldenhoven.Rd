@@ -8,7 +8,8 @@ didgpu_freyaldenhoven(df, outcome, policy, id, time,
   estimator = c("OLS", "FHS"), proxy = NULL, proxyIV = NULL, pre = 0L,
   post = 1L, overidpre = pre + post, overidpost = 1L,
   normalize = -(pre + 1L), anticipation_effects_normalization = TRUE,
-  cluster = NULL, tol = 1e-10, max_iter = 1000L, verbose = TRUE)
+  kernel = c("estimatr", "fixest"), cluster = NULL, tol = 1e-10,
+  max_iter = 1000L, verbose = TRUE)
 }
 \arguments{
 \item{df}{A data.frame / data.table panel.}
@@ -36,6 +37,12 @@ endpoints). Defaults mirror eventstudyr (\code{overidpost = 1},
 \item{anticipation_effects_normalization}{As in eventstudyr: with
 anticipation leads (\code{pre > 0}) and \code{normalize = -1}, normalize the
 coefficient at \code{-(pre + 1)} instead, with a warning. \code{FALSE} keeps -1.}
+
+\item{kernel}{As eventstudyr's \code{kernel}: \code{"estimatr"} (its current
+default) or \code{"fixest"}. The estimates are the same; for FHS the
+standard errors differ by about 1.5\%, because eventstudyr's fixest fit
+does not count the unit fixed effects (nested in the clusters) in its
+small-sample correction. OLS standard errors are the same with either.}
 
 \item{cluster}{Optional unit-level cluster column for SEs. Defaults to \code{id}.}
 

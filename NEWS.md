@@ -142,6 +142,12 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   it is now named `z_lead0` and listed with the leads, as in eventstudyr
   (it was `z_lag0`, last). With every window 0, the static model on the
   policy alone is fitted, as in eventstudyr.
+- **`kernel`** is a new argument, as in eventstudyr (`"estimatr"`, its
+  current default, or `"fixest"`, which it says will become the default).
+  The estimates are the same; with `"fixest"` the FHS standard errors are
+  eventstudyr's fixest ones, about 1.5% smaller, since its fixest fit does
+  not count the unit fixed effects in the small-sample correction (it does
+  for OLS, where the two kernels agree).
 - **eventstudyr's checks** of the arguments and the panel, with its
   messages: whole-number windows, the range of `normalize`, a window longer
   than the data, duplicate unit-period rows (errors), and unbalanced panels,

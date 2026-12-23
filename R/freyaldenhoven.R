@@ -162,6 +162,11 @@
 #'   `overidpre = pre + post`).
 #' @param normalize Event-time coefficient to omit (normalized to 0). Default
 #'   `-(pre + 1)`.
+#' @param kernel As eventstudyr's `kernel`: `"estimatr"` (its current
+#'   default) or `"fixest"`. The estimates are the same; for FHS the
+#'   standard errors differ by about 1.5%, because eventstudyr's fixest fit
+#'   does not count the unit fixed effects (nested in the clusters) in its
+#'   small-sample correction. OLS standard errors are the same with either.
 #' @param anticipation_effects_normalization As in eventstudyr: with
 #'   anticipation leads (`pre > 0`) and `normalize = -1`, normalize the
 #'   coefficient at `-(pre + 1)` instead, with a warning. `FALSE` keeps -1.
@@ -197,9 +202,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
                                   overidpre = pre + post, overidpost = 1L,
                                   normalize = -(pre + 1L),
                                   anticipation_effects_normalization = TRUE,
+                                  kernel = c("estimatr", "fixest"),
                                   cluster = NULL, tol = 1e-10,
                                   max_iter = 1000L, verbose = TRUE) {
   estimator <- match.arg(estimator)
+  kernel <- match.arg(kernel)
   for (nm in c("outcome", "policy", "id", "time")) {
     v <- get(nm)
     if (!is.character(v) || length(v) != 1L || !nzchar(v))
@@ -353,7 +360,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
       bread <- solve(crossprod(X, PZX))       # (X'P_Z X)^-1
       b <- as.numeric(bread %*% crossprod(PZX, yd))
       resid <- as.numeric(yd - X %*% b)
-      kpar <- ncol(X) + n_units + (n_times - 1L)
+      # estimatr's Stata-type covariance counts every fixed effect; fixest's
+      # default (which eventstudyr's kernel = "fixest" FHS fit uses) leaves
+      # out the unit effects, nested in the unit clusters.
+      kpar <- if (kernel == "fixest") ncol(X) + n_times
+              else ncol(X) + n_units + (n_times - 1L)
       V <- .fhs_cluster_vcov(bread, PZX, resid, cl, n_obs, kpar)
       # eventstudyr's EventStudyFHS() rescales estimatr's Stata-type IV
       # covariance by (N - n - K + 1) / (N - K), n clusters and K = time
