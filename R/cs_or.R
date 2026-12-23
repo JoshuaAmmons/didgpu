@@ -1012,9 +1012,18 @@
 #' @keywords internal
 #' @noRd
 .cs_placebo_test <- function(att_gt, args) {
+  # did's pre-test counts the pre-treatment cells but the universal base
+  # period's own cell (normalized to 0), to tell "none exist" from "all were
+  # dropped" in its warning.
+  per <- attr(att_gt, "periods")
+  is_base <- if (identical(args$base_period, "universal") && length(per))
+    att_gt$t == vapply(att_gt$g, function(g) max(c(-Inf, per[per < g])), numeric(1))
+    else rep(FALSE, nrow(att_gt))
+  n_pre_cells <- sum(att_gt$event_time < 0L & !is_base)
   # Unestimable (NA) cells are excluded here too, as in .cs_aggregate.
   pre <- att_gt$event_time < 0L & !is.na(att_gt$att)
   if (!any(pre)) {
+    .cs_wald_warn(if (n_pre_cells > 0) "dropped" else "none")
     return(list(per_event = data.frame(), joint_pval = NA_real_,
                  message = "no pre-treatment cells available"))
   }
@@ -1039,8 +1048,29 @@
     stringsAsFactors = FALSE
   )
   per_event$pval <- 2 * stats::pnorm(-abs(per_event$estimate / per_event$se))
-  W <- .cs_wald_pretest(att_gt, which(pre & !is.na(att_gt$se)))
+  idx <- which(pre & !is.na(att_gt$se))
+  if (!length(idx)) .cs_wald_warn(if (n_pre_cells > 0) "dropped" else "none")
+  W <- .cs_wald_pretest(att_gt, idx)
   list(per_event = per_event, joint_pval = W[["pval"]], wald_stat = W[["stat"]])
+}
+
+# did::att_gt's warnings when it cannot return the pre-test.
+#' @keywords internal
+#' @noRd
+.cs_wald_warn <- function(why) {
+  warning(switch(why,
+    dropped = paste0(
+      "No pre-treatment periods available for the Wald pre-test of parallel trends: ",
+      "pre-treatment ATT(g,t) estimates exist, but all of them have missing or zero ",
+      "variance (e.g., because the underlying 2x2 estimation failed for those cells), ",
+      "so they were dropped from the pre-test."),
+    none = paste0(
+      "No pre-treatment periods available for the Wald pre-test of parallel trends. ",
+      "This can happen when all groups are first treated early in the panel ",
+      "(e.g., in the second time period) so that no pre-treatment ATT(g,t) estimates exist."),
+    na = "Not returning pre-test Wald statistic due to NA pre-treatment values",
+    singular = "Not returning pre-test Wald statistic due to singular covariance matrix"),
+    call. = FALSE)
 }
 
 # did::att_gt's Wald pre-test on the cells `idx`: n * a' V^-1 a with V the
@@ -1063,8 +1093,13 @@
   }
   V <- crossprod(infl) / n
   a <- att_gt$att[idx]
+  # As did::att_gt: no statistic with NA values or a singular covariance
+  # (rcond <= eps), and the p-value rounded to 5 decimals.
+  if (anyNA(V) || anyNA(a)) { .cs_wald_warn("na"); return(none) }
+  if (rcond(V) <= .Machine$double.eps) { .cs_wald_warn("singular"); return(none) }
   stat <- tryCatch(as.numeric(n * t(a) %*% solve(V) %*% a),
                    error = function(e) NA_real_)
   c(stat = stat,
-    pval = if (is.finite(stat)) 1 - stats::pchisq(stat, length(idx)) else NA_real_)
+    pval = if (is.finite(stat)) round(1 - stats::pchisq(stat, length(idx)), 5)
+           else NA_real_)
 }

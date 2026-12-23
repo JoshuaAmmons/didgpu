@@ -74,6 +74,15 @@
   iterates, and didgpu estimated cells did leaves `NA`. didgpu now uses
   fastglm when it is installed (it comes with did; added to Suggests), and
   passes on its warnings as did does.
+- **The parallel-trends pre-test** (`$placebo$wald_stat`, `$joint_pval`):
+  the p-value is now rounded to 5 decimals, as did's `Wpval` is; with a
+  numerically singular covariance of the pre-treatment cells (rcond at most
+  machine epsilon) there is no statistic, as in did, where didgpu inverted
+  it anyway; and did's warnings when the test cannot be computed are given.
+  On 7,462 random panels against did 2.5.1.906 the statistic now agrees to
+  6e-7 relative (it reaches 5e10 on near-singular panels) and the p-value
+  exactly, except one panel where did keeps a cell whose SE is rounding
+  noise (3e-17) that didgpu computes as 0.
 - A random audit with time-varying covariates (one or two, every method,
   both control groups and base periods, unbalanced panels and missing
   values; 13,606 panels against did 2.5.1.906 with fastglm 0.1.5) found

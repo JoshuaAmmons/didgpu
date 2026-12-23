@@ -170,6 +170,9 @@ test_that("the pre-test is did's Wald pre-test, the placebos its event study", {
       lbl <- paste(em, "X =", with_X)
       expect_equal(fp$ours$placebo$wald_stat, as.numeric(fp$ref$W),
                    tolerance = 1e-10, label = paste("W", lbl))
+      # did rounds the p-value to 5 decimals
+      expect_identical(fp$ours$placebo$joint_pval, as.numeric(fp$ref$Wpval),
+                       label = paste("p", lbl))
       ev <- suppressMessages(suppressWarnings(
         did::aggte(fp$ref, type = "dynamic", bstrap = FALSE, cband = FALSE)))
       m <- merge(fp$ours$placebo$per_event,
