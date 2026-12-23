@@ -260,6 +260,12 @@ a switcher's switch row is fixed; see NEWS.)
   - eventstudyr's example data, 216 designs: FHS SEs were 1.5% too large
     (eventstudyr's extra small-sample factor); fixed, now 198 agree to
     2e-13, 17 stop in both, 1 is eventstudyr's `1:0` slip (documented).
+  - eventstudyr on 56,138 random panels and designs (estimates and SEs):
+    didgpu stopped on collinear designs where estimatr drops columns,
+    named the shift-0 end point differently, and lacked eventstudyr's
+    checks. Fixed; the 8,762 differing or one-sided designs rerun: all
+    agree (relative 5e-7 at most) except eventstudyr's `1:0` slip. The
+    reference must use estimatr 2.1.0 (the user's library has 1.0.6).
 - 23 Dec, install without Suggests: `R CMD check` with
   `_R_CHECK_DEPENDS_ONLY_=true` (only data.table, jsonlite, Rcpp,
   RcppEigen, sandwich, zoo): install, examples and every check OK; the

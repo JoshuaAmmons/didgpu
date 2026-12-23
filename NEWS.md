@@ -104,7 +104,26 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   `FALSE` keeps -1.
 - When it picks the instrument itself, it says so as eventstudyr does,
   and it stops with eventstudyr's messages when there is none.
-- Checked on eventstudyr 1.2.1's example data, every outcome, 216 designs
+- **Collinear designs.** didgpu stopped ("rank-deficient") where eventstudyr
+  returns estimates: estimatr, which it calls, drops collinear columns from
+  left to right and reports them `NA`. didgpu now does the same, with the
+  rule of estimatr 2.1.0 (unit-norm columns, residual norm below 1e-7), in
+  OLS and in both stages of FHS. This was about 6% of random designs.
+- **With `post = overidpost = 0`** the end-point term is the policy itself;
+  it is now named `z_lead0` and listed with the leads, as in eventstudyr
+  (it was `z_lag0`, last). With every window 0, the static model on the
+  policy alone is fitted, as in eventstudyr.
+- **eventstudyr's checks** of the arguments and the panel, with its
+  messages: whole-number windows, the range of `normalize`, a window longer
+  than the data, duplicate unit-period rows (errors), and unbalanced panels,
+  gaps in time and column names it reserves (warnings).
+- On 56,138 random panels with random designs (absorbing and on-off,
+  missing rows and values, gaps in time, one cohort), against eventstudyr
+  1.2.1 with estimatr 2.1.0: every design that differed or stopped in only
+  one package agrees after these changes (relative differences at most 5e-7,
+  on weakly instrumented FHS fits with SEs in the thousands), except those
+  hit by the `1:0` slip below.
+- Checked on eventstudyr 1.2.1's example data (with estimatr 2.1.0), every outcome, 216 designs
   (`pre`, `post`, `overidpre`, `overidpost`, `normalize`, OLS and FHS): 198
   agree to 2e-13 in estimates and SEs and 17 stop in both. The other one is
   a slip in eventstudyr (with no leads and `post + overidpost = 1` it builds

@@ -91,21 +91,38 @@ test_that("matches eventstudyr OLS + FHS coefficients and SEs when available", {
                "proxyIV must be specified explicitly")
 })
 
-test_that("a collinear design stops instead of returning rounding noise", {
-  # Five periods leave two once the leads and lags are taken: not enough.
-  n_bad <- 0L
+test_that("collinear event-study terms are NA, as estimatr reports them, not rounding noise", {
+  # Five periods leave two once the leads and lags are taken: not enough to
+  # identify every term. estimatr (behind eventstudyr) drops the collinear
+  # columns, left to right, and reports them NA; so does didgpu.
+  has_ref <- requireNamespace("eventstudyr", quietly = TRUE) &&
+    requireNamespace("estimatr", quietly = TRUE) &&
+    utils::packageVersion("estimatr") >= "2.1.0"
+  n_na <- 0L
   for (s in 1:40) {
     set.seed(s); n <- 30
     g <- sample(c(0, 2, 3, 5), n, TRUE)
     d <- data.frame(id = rep(seq_len(n), each = 5), t = rep(1:5, n))
     d$z <- as.integer(g[d$id] > 0 & d$t >= g[d$id])
     d$y <- rnorm(n)[d$id] + d$z + rnorm(nrow(d))
-    r <- tryCatch(didgpu_freyaldenhoven(d, "y", "z", "id", "t", pre = 0L,
-                                        post = 1L, overidpre = 1L, verbose = FALSE),
-                  error = function(e) conditionMessage(e))
-    if (!is.character(r)) n_bad <- n_bad + 1L else expect_match(r, "rank-deficient")
+    r <- suppressWarnings(didgpu_freyaldenhoven(d, "y", "z", "id", "t", pre = 0L,
+           post = 1L, overidpre = 1L, verbose = FALSE))$coefficients
+    n_na <- n_na + any(is.na(r[, "Estimate"]))
+    expect_true(all(is.na(r[, "Estimate"]) == is.na(r[, "SE"])))
+    expect_true(all(abs(r[, "Estimate"]) < 50, na.rm = TRUE))
+    if (has_ref) {
+      es <- suppressMessages(suppressWarnings(eventstudyr::EventStudy(
+        estimator = "OLS", data = d, outcomevar = "y", policyvar = "z",
+        idvar = "id", timevar = "t", pre = 0, post = 1, overidpre = 1)))$output
+      cf <- stats::coef(es)
+      expect_identical(is.na(unname(r[names(cf), "Estimate"])), is.na(unname(cf)))
+      expect_equal(unname(r[names(cf), "Estimate"]), unname(cf), tolerance = 1e-8)
+      se <- sqrt(diag(stats::vcov(es)))
+      k <- names(cf)[!is.na(cf)]
+      expect_equal(unname(r[k, "SE"]), unname(se[k]), tolerance = 1e-8)
+    }
   }
-  expect_equal(n_bad, 0L)
+  expect_gt(n_na, 0L)
   # The same for didgpu_twfe(): everyone switches in period 3, so the lag is
   # the treatment less a period effect.
   d <- expand.grid(t = 1:4, id = 1:20); d$D <- as.integer(d$t >= 3)
