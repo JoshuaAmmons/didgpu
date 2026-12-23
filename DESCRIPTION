@@ -66,6 +66,7 @@ Suggests:
     DIDmultiplegtDYN,
     DRDID,
     eventstudyr,
+    fastglm,
     fect,
     fixest,
     ggplot2,

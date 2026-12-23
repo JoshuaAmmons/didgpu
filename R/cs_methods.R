@@ -133,15 +133,28 @@
 # not be collinear. Returns NULL, or did's warning with %s for group and time.
 #' @keywords internal
 #' @noRd
-.cs_cell_problem <- function(method, X, D) {
+.cs_cell_problem <- function(method, X, D, quiet = FALSE) {
   n <- length(D)
   if (sum(D) == 0 || sum(D) == n) return(NULL)   # reported as NA already
   x <- .cs_int_cov(X, n)
   if (method %in% c("IPW", "DR")) {
     top <- if (ncol(x) == 1L) mean(D) else {
-      f <- tryCatch(suppressWarnings(stats::glm.fit(
-        x, D, family = stats::binomial(),
-        control = list(epsilon = 1e-8, maxit = 100))), error = function(e) NULL)
+      # did fits this logit with fastglm::fastglmPure(method = 0, tol = 1e-8,
+      # maxit = 100) (its overlap_logit_fit()). Near separation -- a cohort of
+      # one or two units -- the fitted probabilities depend on where the
+      # iterations stop, and glm.fit() stopped elsewhere: it missed overlap
+      # failures that did reports. fastglm is installed with did, so the fit
+      # is did's whenever did is there, its warnings included.
+      f <- if (requireNamespace("fastglm", quietly = TRUE)) {
+        fit <- function() fastglm::fastglmPure(x = x, y = D,
+          family = stats::binomial(), method = 0L, tol = 1e-8, maxit = 100L)
+        tryCatch(if (quiet) suppressWarnings(fit()) else fit(),
+                 error = function(e) NULL)
+      } else {
+        tryCatch(suppressWarnings(stats::glm.fit(
+          x, D, family = stats::binomial(),
+          control = list(epsilon = 1e-8, maxit = 100))), error = function(e) NULL)
+      }
       if (is.null(f)) 0 else max(f$fitted.values)
     }
     if (is.finite(top) && top >= 0.999) {

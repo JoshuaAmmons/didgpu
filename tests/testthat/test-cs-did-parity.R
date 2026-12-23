@@ -322,3 +322,32 @@ test_that("time-varying covariates are taken from the earlier period of each cel
     expect_equal(m$se, m$s, tolerance = 1e-10, label = paste(lbl, "SE"))
   }
 })
+
+test_that("near separation, the overlap check flags the cells did flags", {
+  skip_if_no_did()
+  # A cohort of one unit and two covariates: the propensity logit is close
+  # to separated and the cell is NA in did when its fit, by fastglm, reaches
+  # 0.999. didgpu fitted that logit with glm.fit() and missed some of them.
+  n_cmp <- 0L
+  for (s in 1:12) {
+    set.seed(s); n <- 30L; np <- 6L
+    g <- c(5, sample(c(0, 3, 4), n - 1L, TRUE, prob = c(.6, .2, .2)))
+    p <- data.frame(unit = rep(seq_len(n), each = np), period = rep(seq_len(np), n))
+    p$G <- g[p$unit]; p$D <- as.integer(p$G > 0 & p$period >= p$G)
+    p$x1 <- stats::rnorm(nrow(p)); p$x2 <- stats::rnorm(nrow(p))
+    p$Y <- stats::rnorm(n)[p$unit] + p$D + 0.5 * p$x1 + stats::rnorm(nrow(p))
+    ref <- suppressMessages(suppressWarnings(did::att_gt(
+      "Y", "period", "unit", "G", xformla = ~x1 + x2, data = p,
+      est_method = "ipw", bstrap = FALSE, cband = FALSE)))
+    ours <- suppressWarnings(didgpu_cs(p, "Y", "unit", "period", "D",
+      est_method = "IPW", covariates = c("x1", "x2"), backend = "r",
+      verbose = FALSE))
+    m <- merge(data.frame(g = ref$group, t = ref$t, a = ref$att),
+               ours$att_gt[, c("g", "t", "att")])
+    expect_identical(is.na(m$att), is.na(m$a), label = paste("seed", s))
+    k <- !is.na(m$a)
+    expect_equal(m$att[k], m$a[k], tolerance = 1e-8, label = paste("seed", s))
+    n_cmp <- n_cmp + sum(is.na(m$a))
+  }
+  expect_gt(n_cmp, 0L)
+})

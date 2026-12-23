@@ -276,6 +276,14 @@ a switcher's switch row is fixed; see NEWS.)
   `didgpu_did_continuous()` parametric 94.5-94.6% (23,444), nonparametric
   effect 94.7-95.1% but ACR 89% at d = +/-1 (smoothing bias, now documented).
   Bias negligible and SEs equal to the sampling SD everywhere else.
+- 23 Dec, castle-doctrine data: `didgpu()` against DIDmultiplegtDYN 2.4.2,
+  7 option sets on l_homicide, to 1e-16 incl. vcov (DYN 2.4.2 needs
+  `library(polars)` attached, or it fails with "object 'pl' not found").
+  `didgpu_cs()` with the time-varying covariate l_pop was 0.0097 off did:
+  didgpu took first-period covariates, did the earlier period of each cell.
+  Fixed (4e-14). Random audit with time-varying covariates (13,606 panels):
+  also found the overlap check near separation (glm.fit vs did's fastglm);
+  fixed. The reference must use fastglm 0.1.5 (the user's library has 0.1.0).
 - 23 Dec, GPU against R: 1,838 random panels (`didgpu()`, `didgpu_cs()`,
   `didgpu_fect()`, up to 2,500 units): cuda, cpu and r agree to 4e-15.
   On panels above fect's GPU size gate (2,500-4,000 units x 60-100

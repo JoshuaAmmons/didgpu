@@ -396,7 +396,8 @@
       D_c <- if (isTRUE(ce$rc)) ce$D else as.numeric(ce$D_mask)
       if (!identical(guard$D, D_c) || !identical(guard$X, ce$X)) {
         guard <- list(D = D_c, X = ce$X,
-                      why = .cs_cell_problem(args$est_method, ce$X, D_c))
+                      why = .cs_cell_problem(args$est_method, ce$X, D_c,
+                                             quiet = isTRUE(args$in_bootstrap)))
       }
       if (!is.null(guard$why)) {
         solver_atts[c_idx] <- NA_real_

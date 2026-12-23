@@ -66,6 +66,20 @@
   ATT by up to 0.002; they now agree with did to 4e-14. This applies to
   balanced panels; with `allow_unbalanced_panel = TRUE` each row already
   used its own covariates, as did does.
+- **The overlap check near separation.** With IPW or DR and covariates, did
+  sets a cell to `NA` ("overlap condition violated") when a preliminary
+  logit predicts a unit treated with probability 0.999 or more. didgpu ran
+  that logit with `glm.fit()`, did with `fastglm::fastglmPure()`; near
+  separation (a cohort of one or two units) the two stop at different
+  iterates, and didgpu estimated cells did leaves `NA`. didgpu now uses
+  fastglm when it is installed (it comes with did; added to Suggests), and
+  passes on its warnings as did does.
+- A random audit with time-varying covariates (one or two, every method,
+  both control groups and base periods, unbalanced panels and missing
+  values; 13,606 panels against did 2.5.1.906 with fastglm 0.1.5) found
+  both: after the fixes the NA cells agree on every panel and the estimates
+  to 2.5e-6 relative at most, on near-singular DR fits whose estimates run
+  to the thousands.
 
 ## `didgpu_cs()` and `didgpu_cs_aggregate()` follow did's development version
 
