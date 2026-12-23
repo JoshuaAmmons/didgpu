@@ -80,7 +80,11 @@
 #' @param outcome,treatment,id,time Character column names: outcome, the
 #'   continuous treatment, unit id, and time.
 #' @param estimator `"parametric"` (degree-`degree` polynomial in dD; sqrt(n))
-#'   or `"nonparametric"` (local-linear in dD; n^{2/5}; EXPERIMENTAL).
+#'   or `"nonparametric"` (local-linear in dD; n^{2/5}; EXPERIMENTAL). Its
+#'   confidence intervals do not correct the smoothing bias, which matters
+#'   most for `acr.d` where the density of dD is steep: with a quadratic
+#'   response and normal dD, 800 units and the default bandwidth, `acr.d` at
+#'   d = +/-1 was off by 0.07 and its 95% interval covered 89% of the time.
 #' @param degree Polynomial degree for the parametric estimator (default 2).
 #' @param dvals Dose-change values at which to report effect(d)/ACR(d).
 #'   Default: quantiles 0.1..0.9 of the nonzero dD.
