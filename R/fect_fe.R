@@ -247,10 +247,13 @@
   # same small-matrix pathology as the SVD path (see BENCHMARKS.md);
   # the size gate keeps backend = "cuda" from ever being slower than
   # the R demeaning loop.
-  use_cuda <- identical(args$backend, "cuda") &&
-              isTRUE(tryCatch(didgpu_has_cuda_support(),
-                               error = function(e) FALSE)) &&
-              .fect_cuda_svd_worthwhile(nrow(mats$Y), ncol(mats$Y))
+  # Like ife, fe ALWAYS runs fect's own fit on the CPU. The CUDA kernel
+  # (src/cuda_fect_fe.cu) demeans with its own start and stopping rule, so
+  # at fect's tol it stops elsewhere: on 2500-4000 units x 60-100 periods
+  # its estimates were 5e-7 to 1e-6 from fect's, which the CPU fit matches
+  # to 1e-13, and it was no faster (0.4-3.6 s against 0.5 s). The kernel
+  # stays for direct use and testing.
+  use_cuda <- FALSE
   # A kernel that fails on the device (e.g. out of memory on a shared
   # GPU) falls back to the CPU fit, which computes the same thing.
   cuda_res <- if (use_cuda) tryCatch(

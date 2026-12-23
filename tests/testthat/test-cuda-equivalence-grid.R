@@ -188,3 +188,25 @@ test_that("fect size gate keeps CUDA == R for small panels (transparent fallback
                  tolerance = 1e-10, info = info)
   }
 })
+
+test_that("fect on a panel above the GPU size gate: backend = 'cuda' gives fect's (CPU) numbers", {
+  skip_if_no_cuda()
+  skip_on_cran()
+  # 2500 x 90 is above .fect_cuda_svd_worthwhile. The GPU kernels for fe and
+  # mc ran a different iteration and stopped 5e-7 to 1e-6 away from fect's
+  # fit; every method now runs fect's own fit whatever the backend.
+  set.seed(1); n <- 2500L; np <- 90L
+  g <- sample(c(0, 3:np), n, TRUE, prob = c(.4 * (np - 2), rep(1, np - 2)))
+  p <- data.frame(unit = rep(seq_len(n), each = np), period = rep(seq_len(np), n))
+  p$D <- as.integer(g[p$unit] > 0 & p$period >= g[p$unit])
+  p$Y <- rnorm(n)[p$unit] + rnorm(np)[p$period] + p$D + rnorm(nrow(p))
+  for (method in c("fe", "ife", "mc")) {
+    f <- function(b) didgpu_fect(p, "Y", "unit", "period", "D", method = method,
+                                 r = 1L, lambda = if (method == "mc") 5,
+                                 effects = 3L, bootstrap_reps = 0L,
+                                 backend = b, verbose = FALSE)$results
+    a <- f("r"); b <- f("cuda")
+    expect_identical(b$ATE, a$ATE, label = method)
+    expect_identical(b$Effects, a$Effects, label = method)
+  }
+})

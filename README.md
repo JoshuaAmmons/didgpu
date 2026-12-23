@@ -82,8 +82,10 @@ progress.
 
 - **The bootstrap of `didgpu_cs()`.** Without a GPU didgpu is much slower there
   than 'did'; with one it is about as fast, and faster from 100,000 units.
-- **Matrix completion on very large panels** (`didgpu_fect(method = "mc")`):
-  90 s instead of 123 s at 20,000 units and 30 periods.
+
+`didgpu_fect()` always runs on the CPU, whatever the backend: its GPU kernels
+did not reproduce fect's iterations exactly (they stopped about 1e-6 away) and
+were no faster at sizes where they could be checked.
 
 Elsewhere the GPU makes no real difference, and `didgpu()` is often a little
 slower on it. See [Performance](#performance) for the numbers. GPU results are

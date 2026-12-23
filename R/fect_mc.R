@@ -546,14 +546,12 @@
   mats <- .fect_build_matrices(df_use, args$outcome, args$group,
                                  args$time, args$treatment)
   t0 <- Sys.time()
-  use_cuda <- identical(args$backend, "cuda") &&
-              isTRUE(tryCatch(didgpu_has_cuda_support(),
-                               error = function(e) FALSE)) &&
-              .fect_cuda_svd_worthwhile(nrow(mats$Y), ncol(mats$Y))
-  # CUDA path uses cuSOLVER for the soft-thresholded SVD. Gated behind
-  # .fect_cuda_svd_worthwhile: for small matrices the GPU SVD is far
-  # slower than R's LAPACK (see BENCHMARKS.md), so backend = "cuda"
-  # transparently falls back to svd() below the size threshold.
+  # mc ALWAYS runs fect's own fit on the CPU, as fe and ife do. The CUDA
+  # path (cuSOLVER soft-thresholded SVD) drives the older solver
+  # .fect_mc_fit, not fect's iteration: on 2500-4000 units x 60-100
+  # periods its estimates were 2e-7 to 7e-7 from fect's, and it took 3-7 s
+  # against 0.4-0.6 s. The kernel stays for direct use and testing.
+  use_cuda <- FALSE
   # Lambda selection: if user passed one, use it directly. Otherwise,
   # cross-validate on iter 0 (the point estimate) and reuse that lambda
   # for all bootstrap iters — full CV per bootstrap iter would be

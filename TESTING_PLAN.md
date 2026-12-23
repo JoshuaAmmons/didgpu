@@ -266,6 +266,12 @@ a switcher's switch row is fixed; see NEWS.)
     checks. Fixed; the 8,762 differing or one-sided designs rerun: all
     agree (relative 5e-7 at most) except eventstudyr's `1:0` slip. The
     reference must use estimatr 2.1.0 (the user's library has 1.0.6).
+- 23 Dec, GPU against R: 1,838 random panels (`didgpu()`, `didgpu_cs()`,
+  `didgpu_fect()`, up to 2,500 units): cuda, cpu and r agree to 4e-15.
+  On panels above fect's GPU size gate (2,500-4,000 units x 60-100
+  periods) fe and mc on the GPU were 2e-7 to 1e-6 from fect and no faster;
+  fect now always runs on the CPU. The opt-in CS GPU estimator
+  (`didgpu.cs_cuda_inner`) is still wrong (known, off by default).
 - 23 Dec, install without Suggests: `R CMD check` with
   `_R_CHECK_DEPENDS_ONLY_=true` (only data.table, jsonlite, Rcpp,
   RcppEigen, sandwich, zoo): install, examples and every check OK; the

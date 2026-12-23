@@ -331,6 +331,8 @@
     #     backend "r"    1.11e-16
     #     backend "cpu"  1.11e-16
     #     backend "cuda" 1.96e-01   <- the stale kernel
+    # (23 Dec 2026, 1,500-4,000 units: SEs off by up to 1.6, and with a
+    # covariate the IPW and DR ATTs themselves by up to 3.2.)
     #
     # Until src/ implements the DRDID influence functions on device (a
     # per-cell propensity Hessian inverse plus the OLS estimation-effect

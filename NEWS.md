@@ -131,6 +131,20 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   documented model there, and when eventstudyr picks the instrument itself
   it looks only for a policy named `z`, which didgpu does not copy.
 
+## `didgpu_fect()` gives fect's numbers on the GPU too
+
+- With a GPU, `backend = "auto"` (the default) ran methods `"fe"` and `"mc"`
+  on panels of 2,000 units or more (and 200,000 unit-periods) through GPU
+  kernels that iterate differently from fect: their estimates were 2e-7 to
+  1e-6 away from fect's, which the CPU fit matches to 1e-13, and they were
+  no faster (0.4 to 7 s against 0.4 to 0.6 s on 2,500 to 4,000 units and 60
+  to 100 periods). Every method now runs fect's own fit on the CPU, whatever
+  the backend, as `"ife"` already did. The GPU claim for matrix completion
+  is removed from the README.
+- Checked on 1,838 random panels (`didgpu()`, `didgpu_cs()` and
+  `didgpu_fect()`, up to 2,500 units): the `"cuda"`, `"cpu"` and `"r"`
+  backends agree to 4e-15, and stop with the same messages.
+
 ## `didgpu_did_static()` takes a treatment with more than two values
 
 - It stopped unless the treatment was 0/1. It now estimates DID_M for any
