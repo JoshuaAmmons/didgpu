@@ -95,9 +95,11 @@ test_that("collinear event-study terms are NA, as estimatr reports them, not rou
   # Five periods leave two once the leads and lags are taken: not enough to
   # identify every term. estimatr (behind eventstudyr) drops the collinear
   # columns, left to right, and reports them NA; so does didgpu.
+  # eventstudyr fits with estimatr; its rule for collinear columns is that of
+  # estimatr 2.1.0.
   has_ref <- requireNamespace("eventstudyr", quietly = TRUE) &&
-    requireNamespace("estimatr", quietly = TRUE) &&
-    utils::packageVersion("estimatr") >= "2.1.0"
+    isTRUE(tryCatch(utils::packageVersion("estimatr") >= "2.1.0",
+                    error = function(e) FALSE))
   n_na <- 0L
   for (s in 1:40) {
     set.seed(s); n <- 30
