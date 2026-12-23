@@ -74,10 +74,20 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   cohort loses all its units, did 2.5.1 stops with an internal error; did
   2.5.1.906 drops the cohort with a warning. didgpu already estimated the
   other cohorts and now gives did's warning too.
+- **No never-treated units left after balancing.** did 2.5.1.906 checks
+  again after balancing: if no never-treated unit is left (or the last
+  cohort, which stood in for them, lost its units), the last remaining
+  cohort becomes the comparison group and the periods from its treatment on
+  are dropped, with a warning. didgpu checked only before balancing and kept
+  that cohort as treated; it now does as did. Without any treated cohort
+  left it stops with did's "No valid groups" messages, and the warnings
+  about the never-treated group and about small groups have did's wording
+  (small groups in the order of the data, as did lists them).
 - Checked against did 2.5.1.906 with 'DRDID' 1.4.1: ATT(g,t) and its SE on
   9,937 random panels agree to 2e-9. Of 11,147 random aggregations with
   random windows, 767 differed (by up to 2.3 in the estimate); they now agree
-  to 1e-11, and the 93 others stop in both packages. With did 2.5.1
+  to 1e-11, and the 93 others stop in both packages. A second run (10,986
+  aggregations on new panels) found the balancing case above on one panel. With did 2.5.1
   installed, did gives the older results in these cases.
 
 ## `didgpu_did_static()` takes a treatment with more than two values

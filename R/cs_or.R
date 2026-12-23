@@ -17,6 +17,7 @@
   data.table::setnames(d,
     c(args$outcome, args$group, args$time, args$treatment),
     c("Y_XX", "G_XX", "T_XX", "D_XX"))
+  d[, ord_XX := .I]                 # the user's row order, for did's messages
   data.table::setorder(d, G_XX, T_XX)
 
   # Covariates: keep them under their original names but pull as a
@@ -60,20 +61,25 @@
   # A cohort first treated after the last observed period is never
   # treated within the sample (did: asif_never_treated).
   d[is.finite(F_g_XX) & F_g_XX > max(T_XX), F_g_XX := Inf]
+  # With not-yet-treated controls did leaves the cohort that stands in for
+  # the never-treated under its own label; didgpu codes it Inf, and keeps
+  # the label for did's small-group warning.
+  d[, Glab_XX := ifelse(is.finite(F_g_XX), F_g_XX, 0)]
   # Without never-treated units nobody is left to compare with once the last
   # cohort is treated: did drops those periods, and that cohort only serves as
   # a comparison, "never" or "not yet" treated alike.
   last_as_never <- nrow(d) > 0L && all(is.finite(d$F_g_XX))
+  latest_g <- NA_real_
   if (last_as_never) {
-    latest <- max(d$F_g_XX)
+    latest <- latest_g <- max(d$F_g_XX)
     if (args$control_group == "never" && !isTRUE(args$in_bootstrap)) {
       warning("No never-treated group is available. The last treated cohort is ",
-              "used as 'never-treated' units, and the periods from its treatment ",
-              "on are left out (no available comparison groups), as in did.",
+              "being coerced as 'never-treated' units, and data from periods ",
+              "after that is being filtered out (no available comparison groups).",
               call. = FALSE)
     }
     d <- d[T_XX < latest]
-    if (nrow(d) == 0L) stop("No treated cohorts found.")
+    if (nrow(d) == 0L) stop("No periods before the last treated cohort's treatment date (net of anticipation) remain. Check that 'gname' is measured on the same scale as 'tname'.", call. = FALSE)
     d[F_g_XX == latest, F_g_XX := Inf]
   }
   T_min <- min(d$T_XX)
@@ -131,10 +137,32 @@
     # did >= 2.5.1.906: a cohort that loses all its units is dropped with a
     # warning (did 2.5.1 stopped with an internal error).
     gone <- setdiff(coh_before, d$F_g_XX)
-    if (length(gone)) {
+    if (length(gone) && !isTRUE(args$in_bootstrap)) {
       warning("Dropped cohort(s) ", paste(gone, collapse = ", "),
               " while converting to balanced panel; set allow_unbalanced_panel",
               " = TRUE to keep them.", call. = FALSE)
+    }
+    # did >= 2.5.1.906 checks again for a never-treated group after
+    # balancing: if balancing dropped them all (or the last cohort that
+    # stood in for them), the last remaining cohort becomes the comparison
+    # group and the periods from its treatment on are dropped.
+    if (all(is.finite(d$F_g_XX))) {
+      latest <- latest_g <- max(d$F_g_XX)
+      if (!isTRUE(args$in_bootstrap)) {
+        warning("No never-treated group is available after converting to balanced ",
+                "panel (set allow_unbalanced_panel = TRUE to keep the never-treated ",
+                "units). ", if (args$control_group == "never")
+                  "The last treated cohort is being coerced as 'never-treated' units"
+                else "The last treated cohort is used only as a comparison group",
+                ", and data from periods after that is being filtered out (no ",
+                "available comparison groups).", call. = FALSE)
+      }
+      d <- d[T_XX < latest]
+      if (nrow(d) == 0L) stop("No periods before the last treated cohort's treatment date (net of anticipation) remain. Check that 'gname' is measured on the same scale as 'tname'.", call. = FALSE)
+      d[F_g_XX == latest, F_g_XX := Inf]
+      tlist <- sort(unique(d$T_XX))
+      nT <- length(tlist)
+      T_min <- tlist[1L]; T_max <- tlist[nT]
     }
   }
 
@@ -146,7 +174,13 @@
 
   cohorts <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min]))
   if (length(cohorts) == 0L) {
-    stop("No treated cohorts found.")
+    if (!is.na(latest_g)) {
+      stop("No valid groups: with no never-treated group, the last treated cohort ",
+           "(first treated at ", latest_g, ") is used only as a comparison group ",
+           "and no other treated cohort remains.", call. = FALSE)
+    }
+    stop("No valid groups. The variable in 'gname' should be expressed as the ",
+         "time a unit is first treated (0 if never-treated).", call. = FALSE)
   }
   if (args$control_group == "never") {
     if (!any(!is.finite(F_g_per_unit))) {
@@ -155,10 +189,14 @@
   }
   # did's size rule: warn about groups with fewer than 5 units plus one per
   # covariate, and stop if the never-treated are the comparison and one of them.
+  # Groups are listed in the order they first appear in the data, as did does.
   if (!isTRUE(args$in_bootstrap)) {
     need  <- length(cov_cols) + 5L
     # As did counts them: rows per period, so a unit with gaps counts as less.
-    sizes <- table(ifelse(is.finite(d$F_g_XX), d$F_g_XX, 0)) / nT
+    lab <- if (args$control_group == "never")
+      ifelse(is.finite(d$F_g_XX), d$F_g_XX, 0) else d$Glab_XX
+    lab <- lab[order(d$ord_XX)]
+    sizes <- table(factor(lab, levels = unique(lab))) / nT
     small <- names(sizes)[sizes < need]
     if (length(small)) {
       if ("0" %in% small && args$control_group == "never") {

@@ -196,6 +196,6 @@ test_that("didgpu_cs needs somebody to compare with", {
     suppressWarnings(didgpu_cs(p, "Y", "unit", "period", "D",
                est_method = "OR", bootstrap_reps = 0L,
                backend = "r", verbose = FALSE)),
-    "No treated cohorts"
+    "No valid groups: with no never-treated group"
   )
 })

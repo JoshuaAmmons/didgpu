@@ -204,3 +204,36 @@ test_that("a cohort that balancing empties is dropped with did's warning", {
   expect_equal(m$att, m$a, tolerance = 1e-10)
   expect_equal(m$se, m$s, tolerance = 1e-10)
 })
+
+test_that("when balancing drops the last cohort standing in for the never-treated, the next one takes over", {
+  set.seed(4)
+  n <- 60; g <- sample(c(3, 4, 5), n, TRUE); g[1] <- 6   # no never-treated
+  d <- expand.grid(id = 1:n, t = 1:7); d$g <- g[d$id]
+  d$D <- as.integer(d$t >= d$g)
+  d$Y <- stats::rnorm(nrow(d)) + d$D
+  d$Y[d$id == 1 & d$t == 2] <- NA         # the only unit of cohort 6
+  for (cg in c("never", "notyet")) {
+    w <- character()
+    fit <- withCallingHandlers(
+      didgpu_cs(d, "Y", "id", "t", "D", control_group = cg, backend = "r",
+                verbose = FALSE),
+      warning = function(x) { w <<- c(w, conditionMessage(x))
+                              invokeRestart("muffleWarning") })
+    expect_true(any(grepl("No never-treated group is available after converting",
+                          w, fixed = TRUE)), label = cg)
+    # Cohort 5 is now the comparison group, and periods 5 on are dropped.
+    expect_setequal(unique(fit$att_gt$g), c(3, 4))
+    expect_lt(max(fit$att_gt$t), 5)
+    # did 2.5.1 keeps cohort 5 as treated here; 2.5.1.906 does as didgpu.
+    if (!requireNamespace("did", quietly = TRUE) ||
+        utils::packageVersion("did") < "2.5.1.900") next
+    ref <- suppressWarnings(did::att_gt("Y", "t", "id", "g", data = d,
+      control_group = if (cg == "never") "nevertreated" else "notyettreated",
+      bstrap = FALSE, cband = FALSE))
+    m <- merge(data.frame(g = ref$group, t = ref$t, a = ref$att, s = ref$se),
+               fit$att_gt[, c("g", "t", "att", "se")])
+    expect_equal(nrow(m), length(ref$att), label = cg)
+    expect_equal(m$att, m$a, tolerance = 1e-10, label = cg)
+    expect_equal(m$se, m$s, tolerance = 1e-10, label = cg)
+  }
+})
