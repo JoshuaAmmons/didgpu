@@ -52,6 +52,34 @@
   DR without covariates and balanced panels. With 'DRDID' 1.3.0 or older
   installed, did reports the old standard errors in this case.
 
+## `didgpu_cs()` and `didgpu_cs_aggregate()` follow did's development version
+
+did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
+2.5.1 that didgpu now follows.
+
+- **The windows of `didgpu_cs_aggregate()`.** `min_e` and `max_e` bound the
+  event time e = t - g, in the panel's time units, in the group and overall
+  aggregations as in the event study; did 2.5.1 ignored `min_e` there and
+  counted `max_e` in periods, which differs on irregularly spaced periods.
+  `balance_e` keeps only the cohorts with an estimate at every event time
+  from 0 to `balance_e`; did 2.5.1 kept every cohort observed long enough,
+  even with an estimate missing. When the window leaves nothing to
+  aggregate, didgpu stops with did's messages.
+- **Small standard errors.** did 2.5.1 reported every SE below
+  sqrt(eps) * 10 (about 1.5e-7) as `NA`, so whether a cell or an aggregate
+  had a standard error depended on the units of the outcome. Only an SE of
+  zero, or one that is not finite, is now `NA`, for the ATT(g,t) cells and
+  every aggregation.
+- **A cohort that balancing empties.** When a panel is made balanced and a
+  cohort loses all its units, did 2.5.1 stops with an internal error; did
+  2.5.1.906 drops the cohort with a warning. didgpu already estimated the
+  other cohorts and now gives did's warning too.
+- Checked against did 2.5.1.906 with 'DRDID' 1.4.1: ATT(g,t) and its SE on
+  9,937 random panels agree to 2e-9. Of 11,147 random aggregations with
+  random windows, 767 differed (by up to 2.3 in the estimate); they now agree
+  to 1e-11, and the 93 others stop in both packages. With did 2.5.1
+  installed, did gives the older results in these cases.
+
 ## `didgpu_did_static()` takes a treatment with more than two values
 
 - It stopped unless the treatment was 0/1. It now estimates DID_M for any
@@ -76,10 +104,9 @@
 ## `didgpu_cs_aggregate()` has the options and the summary of `did::aggte()`
 
 - **`min_e`, `max_e` and `balance_e`** are new arguments and work as in
-  `aggte()`. As in did, `max_e` counts periods in the group and overall
-  aggregations but calendar units in the event study, which differs only when
-  the periods are not consecutive integers. The calendar aggregation ignores
-  all three, with did's warning.
+  `aggte()` of did's development version (see the next section). The
+  calendar aggregation ignores all three, and the group and overall
+  aggregations ignore `balance_e`, with did's warnings.
 - **The overall summary** that `aggte()` gives with the event-study, group and
   calendar aggregations (`overall.att`, `overall.se`) is now the `"overall"`
   attribute of `fit$aggregation`. `print()` shows it, and `didgpu_tidy()`

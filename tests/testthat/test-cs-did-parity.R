@@ -220,3 +220,78 @@ test_that("every aggregation, its overall summary and the window options equal d
   expect_equal(td$term[td$kind == "overall"], "group_overall")
   expect_output(print(fp$ours), "Overall summary")
 })
+
+test_that("min_e, max_e and balance_e follow did's GitHub version (2.5.1.906)", {
+  skip_if_no_did()
+  # An irregular calendar, so that event times in time units and in counted
+  # periods differ, and so that some cohorts miss event times.
+  p <- .parity_panel(n_units = 120L)
+  cal <- c(1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15)
+  p$period <- cal[p$period]
+  p$G[p$G > 0] <- cal[p$G[p$G > 0]]
+  fp <- .fit_pair(p, "OR", FALSE)
+  a <- fp$ours$att_gt
+  e <- a$t - a$g
+  w <- if ("n_cohort" %in% names(a)) a$n_cohort else a$n_treated
+  # min_e and max_e bound e = t - g, in time units, for "group" and "overall".
+  gr <- didgpu_cs_aggregate(fp$ours, "group", min_e = 1, max_e = 4)$aggregation
+  for (k in seq_len(nrow(gr))) {
+    s <- a$g == gr$g[k] & e >= 1 & e <= 4
+    expect_equal(gr$estimate[k], mean(a$att[s]), tolerance = 1e-12)
+  }
+  s <- e >= 1 & e <= 4
+  expect_equal(didgpu_cs_aggregate(fp$ours, "overall", min_e = 1,
+                                   max_e = 4)$aggregation$estimate,
+               sum(a$att[s] * w[s]) / sum(w[s]), tolerance = 1e-12)
+  # balance_e keeps the cohorts with an estimate at every event time from 0
+  # to balance_e that the eligible cohorts' cells hold.
+  ev <- didgpu_cs_aggregate(fp$ours, "event", balance_e = 2)$aggregation
+  elig <- max(a$t) - a$g >= 2
+  need <- unique(e[elig & e >= 0 & e <= 2])
+  keep <- Filter(function(g) all(need %in% e[a$g == g]), unique(a$g[elig]))
+  expect_gt(length(keep), 0L)
+  expect_lt(length(keep), length(unique(a$g[elig])))
+  for (k in seq_len(nrow(ev))) {
+    s <- e == ev$event_time[k] & a$g %in% keep
+    expect_equal(ev$estimate[k], sum(a$att[s] * w[s]) / sum(w[s]),
+                 tolerance = 1e-12)
+  }
+  expect_warning(didgpu_cs_aggregate(fp$ours, "group", balance_e = 1),
+                 "only applies")
+  expect_error(didgpu_cs_aggregate(fp$ours, "overall", min_e = 40),
+               "within the requested window")
+  expect_error(didgpu_cs_aggregate(fp$ours, "group", min_e = 40),
+               "No groups have non-missing")
+  expect_error(didgpu_cs_aggregate(fp$ours, "event", balance_e = 4),
+               "every observed post-treatment event time")
+  # did 2.5.1 (CRAN) ignores min_e for these two and counts max_e in periods.
+  skip_if(utils::packageVersion("did") <= "2.5.1",
+          "did 2.5.1 applies the older window rules")
+  type <- c(event = "dynamic", group = "group", overall = "simple")
+  cases <- list(list("group", min_e = 1), list("group", max_e = 2),
+                list("group", min_e = 2, max_e = 6),
+                list("overall", min_e = 1), list("overall", max_e = 3),
+                list("event", balance_e = 2), list("event", balance_e = 1, min_e = -2))
+  # didgpu drops cells and cohorts left without an estimate as did does with
+  # na.rm = TRUE (with na.rm = FALSE did stops on a cohort the window empties).
+  for (cs in cases) {
+    ty <- cs[[1]]; wn <- cs[-1]
+    ag <- suppressMessages(suppressWarnings(do.call(did::aggte, c(list(fp$ref,
+      type = type[[ty]], bstrap = FALSE, cband = FALSE, na.rm = TRUE), wn))))
+    ours <- do.call(didgpu_cs_aggregate, c(list(fp$ours, ty), wn))$aggregation
+    lbl <- paste(ty, paste(names(wn), unlist(wn), collapse = " "))
+    if (ty == "overall") {
+      expect_equal(ours$estimate, ag$overall.att, tolerance = 1e-10, label = lbl)
+      expect_equal(ours$se, ag$overall.se, tolerance = 1e-10, label = lbl)
+      next
+    }
+    expect_equal(ours[[1]], as.numeric(ag$egt), label = paste(lbl, "levels"))
+    expect_equal(ours$estimate, ag$att.egt, tolerance = 1e-10, label = lbl)
+    expect_equal(ours$se, ag$se.egt, tolerance = 1e-10, label = lbl)
+    ov <- attr(ours, "overall")
+    expect_equal(ov$estimate, ag$overall.att, tolerance = 1e-10,
+                 label = paste(lbl, "overall"))
+    expect_equal(ov$se, ag$overall.se, tolerance = 1e-10,
+                 label = paste(lbl, "overall SE"))
+  }
+})

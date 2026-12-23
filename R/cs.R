@@ -237,15 +237,23 @@ didgpu_cs <- function(
 #' @param fit A `didgpu_cs_result` object.
 #' @param aggregation One of `"event"`, `"group"`, `"calendar"`, `"overall"`
 #'   (did's `"dynamic"`, `"group"`, `"calendar"` and `"simple"`).
-#' @param min_e,max_e The shortest and longest event time to keep, as in
-#'   `did::aggte()`. `max_e` also bounds the cells of the `"group"` and
-#'   `"overall"` aggregations (t <= g + `max_e`). Default `-Inf` and `Inf`.
-#' @param balance_e Optional event time: keep only the cohorts observed for
-#'   at least `balance_e` periods after treatment, so that each event time
-#'   averages the same cohorts (`"event"` only), as in `did::aggte()`.
+#' @param min_e,max_e The shortest and longest event time e = t - g, in the
+#'   panel's time units, to keep, as in `did::aggte()`. They bound the event
+#'   times of `"event"` and the cells of `"group"` and `"overall"`. Default
+#'   `-Inf` and `Inf`.
+#' @param balance_e Optional event time (`"event"` only): keep only the
+#'   cohorts with an estimate at every event time from 0 to `balance_e`,
+#'   so that each event time averages the same cohorts, as in
+#'   `did::aggte()`.
 #' @return The same `didgpu_cs_result` with a new `aggregation` slot.
-#'   `"calendar"` ignores `min_e`, `max_e` and `balance_e`, with a warning,
-#'   as did does.
+#'   `"calendar"` ignores `min_e`, `max_e` and `balance_e`, and `"group"`
+#'   and `"overall"` ignore `balance_e`, with a warning, as did does.
+#' @details The window options follow did's development version
+#'   (2.5.1.906 on GitHub). did 2.5.1 on CRAN ignores `min_e` for `"group"`
+#'   and `"overall"`, counts `max_e` there in periods rather than time
+#'   units, and keeps under `balance_e` every cohort observed long enough
+#'   even if it lacks an estimate at some event time; the results differ
+#'   from it in those cases, and on irregularly spaced periods.
 #' @examples
 #' \donttest{
 #' p <- didgpu_simulate_panel(n_units = 100L, n_periods = 8L, seed = 3L)
@@ -326,7 +334,7 @@ print.didgpu_cs_result <- function(x, ...) {
 # function, as did::att_gt(bstrap = FALSE) reports it: that of an
 # aggregation of the one cell (whose weight correction is then zero), so
 # that unbalanced panels map the influence function onto units as the
-# aggregations do; NA when it is numerically zero.
+# aggregations do; NA when it is zero.
 #' @keywords internal
 #' @noRd
 .cs_analytic_cell_se <- function(att_gt, args) {
@@ -341,7 +349,7 @@ print.didgpu_cs_result <- function(x, ...) {
     .cs_level_se(seq_len(nrow(att_gt)) == k, att_gt, IF, units,
                  attr(att_gt, "F_g_per_unit"), length(units))
   }, numeric(1))
-  se[!is.na(se) & se <= sqrt(.Machine$double.eps) * 10] <- NA_real_
+  se <- .cs_se_or_na(se)
   z <- stats::qnorm(0.5 + (args$ci_level %||% 95) / 200)
   att_gt$se <- se
   att_gt$ci_low  <- att_gt$att - z * se

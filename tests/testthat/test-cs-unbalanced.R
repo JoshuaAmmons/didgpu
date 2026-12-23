@@ -177,3 +177,30 @@ test_that("the default base period is did's 'varying'", {
   expect_identical(eval(formals(didgpu_cs)$base_period)[1], "varying")
   expect_false(eval(formals(didgpu_cs)$allow_unbalanced_panel))
 })
+
+test_that("a cohort that balancing empties is dropped with did's warning", {
+  set.seed(3)
+  n <- 60; g <- sample(c(0, 3, 4, 5), n, TRUE, prob = c(.5, .2, .2, .1))
+  g[1] <- 6
+  d <- expand.grid(id = 1:n, t = 1:6); d$g <- g[d$id]
+  d$D <- as.integer(d$g > 0 & d$t >= d$g)
+  d$Y <- stats::rnorm(nrow(d)) + d$D
+  d$Y[d$id == 1 & d$t == 2] <- NA         # the only unit of cohort 6
+  w <- character()
+  fit <- withCallingHandlers(
+    didgpu_cs(d, "Y", "id", "t", "D", backend = "r", verbose = FALSE),
+    warning = function(x) { w <<- c(w, conditionMessage(x))
+                            invokeRestart("muffleWarning") })
+  expect_true(any(grepl("Dropped cohort(s) 6 while converting to balanced panel",
+                        w, fixed = TRUE)))
+  expect_setequal(unique(fit$att_gt$g), c(3, 4, 5))
+  # did 2.5.1 stops here ("treated group 6 not found in cohort_vec").
+  skip_if_not_installed("did", "2.5.1.900")
+  ref <- suppressWarnings(did::att_gt("Y", "t", "id", "g", data = d,
+                                      bstrap = FALSE, cband = FALSE))
+  m <- merge(data.frame(g = ref$group, t = ref$t, a = ref$att, s = ref$se),
+             fit$att_gt[, c("g", "t", "att", "se")])
+  expect_equal(nrow(m), length(ref$att))
+  expect_equal(m$att, m$a, tolerance = 1e-10)
+  expect_equal(m$se, m$s, tolerance = 1e-10)
+})

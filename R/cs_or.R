@@ -125,8 +125,17 @@
               "(as did::att_gt does by default); pass allow_unbalanced_panel = TRUE ",
               "for did's repeated-cross-section estimators instead.")
     }
+    coh_before <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min]))
     d <- d[G_XX %in% keep_u]
     if (nrow(d) == 0L) stop("All units dropped converting to a balanced panel.")
+    # did >= 2.5.1.906: a cohort that loses all its units is dropped with a
+    # warning (did 2.5.1 stopped with an internal error).
+    gone <- setdiff(coh_before, d$F_g_XX)
+    if (length(gone)) {
+      warning("Dropped cohort(s) ", paste(gone, collapse = ", "),
+              " while converting to balanced panel; set allow_unbalanced_panel",
+              " = TRUE to keep them.", call. = FALSE)
+    }
   }
 
   units <- sort(unique(d$G_XX))
@@ -653,6 +662,16 @@
   if (is.null(psi)) NA_real_ else sqrt(mean(psi^2) / length(psi))
 }
 
+# A standard error of zero, or one that is not finite, is reported as NA,
+# as did's GitHub version (2.5.1.906) does for cells and aggregates alike;
+# did 2.5.1 also blanked every SE below sqrt(eps) * 10.
+#' @keywords internal
+#' @noRd
+.cs_se_or_na <- function(se) {
+  se[!is.finite(se) | se <= 0] <- NA_real_
+  se
+}
+
 # The aggregate's influence function, one value per unit; NULL if there is none.
 #' @keywords internal
 #' @noRd
@@ -760,14 +779,12 @@
     if (is.null(IF_list) || is.null(units)) return(NA_real_)
     .cs_level_se(cells, att_gt, IF_list, units, F_g_per_unit, n_units)
   }
-  # did::aggte reports an aggregated SE that is numerically zero as NA
-  # (compute.aggte: `se[se <= sqrt(.Machine$double.eps) * 10] <- NA`) --
-  # e.g. the universal base period's own event time, whose influence
-  # function is identically 0.
-  na_tiny <- function(se) {
-    se[!is.na(se) & se <= sqrt(.Machine$double.eps) * 10] <- NA_real_
-    se
-  }
+  # did::aggte reports an aggregated SE of zero as NA -- e.g. the
+  # universal base period's own event time, whose influence function is
+  # identically 0. did 2.5.1 also blanked SEs below sqrt(eps) * 10, which
+  # changed inference with the outcome's units; did's GitHub version
+  # (2.5.1.906) keeps every positive finite SE, and so does didgpu.
+  na_tiny <- function(se) .cs_se_or_na(se)
   finish <- function(out) {
     out$se <- na_tiny(out$se)
     out$ci_low  <- out$estimate - z * out$se
@@ -775,26 +792,29 @@
     out
   }
 
-  # The window options of did::aggte (compute.aggte). max_e bounds the
-  # cells of the "group" and "overall" aggregations (t <= g + max_e);
-  # min_e, max_e and balance_e bound the event times of "event"; balance_e
-  # keeps only the cohorts observed for balance_e periods after treatment.
-  # did ignores all three, with a warning, for "calendar".
+  # The window options of did::aggte (compute.aggte), as did's GitHub
+  # version (2.5.1.906) applies them: min_e and max_e bound the event
+  # times e = t - g, in the panel's own time units, of every aggregation
+  # but "calendar"; balance_e keeps, for "event", only the cohorts with an
+  # estimate at every event time from 0 to balance_e. did ignores all
+  # three, with a warning, for "calendar", and balance_e for "group" and
+  # "overall". (did 2.5.1 ignored min_e for "group" and "overall" and
+  # counted max_e there in periods rather than time units.)
   min_e <- args$min_e %||% -Inf
   max_e <- args$max_e %||% Inf
   balance_e <- args$balance_e
-  if (aggregation == "calendar" &&
-      (is.finite(max_e) || is.finite(min_e) || !is.null(balance_e))) {
+  windowed <- is.finite(max_e) || is.finite(min_e)
+  if (aggregation == "calendar" && (windowed || !is.null(balance_e))) {
     warning("`min_e`, `max_e`, and `balance_e` are ignored for aggregation = ",
             "\"calendar\"; returning the unrestricted calendar-time effects.",
             call. = FALSE)
   }
-  # For "group" and "overall" did applies max_e to its recoded periods
-  # (1, 2, ... in calendar order: compute.aggte's orig2t_vec), so there it
-  # counts periods, while the event times of "event" are in calendar units.
-  # The two agree when the periods are consecutive integers.
-  per <- sort(unique(c(attr(att_gt, "periods"), att_gt$t, att_gt$g)))
-  in_window <- match(att_gt$t, per) <= match(att_gt$g, per) + max_e
+  if (aggregation %in% c("group", "overall") && !is.null(balance_e)) {
+    warning("`balance_e` is ignored for aggregation = \"", aggregation,
+            "\"; it only applies to aggregation = \"event\".", call. = FALSE)
+  }
+  e_gt <- att_gt$t - att_gt$g
+  in_window <- e_gt >= min_e & e_gt <= max_e
 
   # One row per level: its cells' weighted average, and the influence
   # function of that average (NULL when the cell IFs are not available).
@@ -850,9 +870,23 @@
     incl <- rep(TRUE, nrow(att_gt))
     events <- sort(unique(att_gt$event_time[ok]))
     if (!is.null(balance_e)) {
-      t_max <- max(att_gt$t[ok])
-      t_first <- min(attr(att_gt, "periods") %||% (att_gt$t[ok] - 1L))
-      incl <- (t_max - att_gt$g) >= balance_e
+      # did 2.5.1.906: a cohort is kept only if it has an estimate at every
+      # event time from 0 to balance_e that the eligible cohorts' cell grid
+      # holds (irregular calendars leave holes; NA cells are missing), and
+      # its reach is measured from the last period of the whole grid.
+      t_max <- max(att_gt$t)
+      t_first <- min(attr(att_gt, "periods") %||% (att_gt$t - 1L))
+      eligible <- (t_max - att_gt$g) >= balance_e
+      required <- unique(e_gt[eligible & e_gt >= 0 & e_gt <= balance_e])
+      complete_g <- unique(att_gt$g[eligible])
+      complete_g <- complete_g[vapply(complete_g, function(g)
+        all(required %in% e_gt[ok & att_gt$g == g]), logical(1))]
+      if (!length(required) || !length(complete_g)) {
+        stop("No groups have non-missing ATT(g,t) estimates at every observed ",
+             "post-treatment event time through 'balance_e'. Reduce 'balance_e' ",
+             "or inspect the missing group-time estimates.", call. = FALSE)
+      }
+      incl <- att_gt$g %in% complete_g
       events <- sort(unique(att_gt$event_time[ok & incl]))
       events <- events[events <= balance_e &
                          events >= balance_e - t_max + t_first]
@@ -869,6 +903,13 @@
     return(out)
   }
   if (aggregation == "group") {
+    if (!any(att_gt$t >= att_gt$g & in_window & ok)) {
+      stop("No groups have non-missing post-treatment att_gt() estimates. ",
+           "Cannot compute group aggregation. Check your att_gt() results.",
+           if (windowed)
+             " Note that the requested 'min_e'/'max_e' window may itself exclude every post-treatment cell."
+           else "", call. = FALSE)
+    }
     lt <- levels_table(sort(unique(att_gt$g)), "g", function(g)
       att_gt$g == g & att_gt$t >= g & in_window & ok)
     out <- lt$table
@@ -901,6 +942,11 @@
   }
   # "overall": did's "simple" aggregation.
   post <- att_gt$t >= att_gt$g & in_window & ok
+  if (!any(post) && windowed) {
+    stop("No group-time average treatment effects fall within the requested window. ",
+         "Adjust 'min_e'/'max_e' so at least one post-treatment cell is included.",
+         call. = FALSE)
+  }
   est <- if (any(post)) sum(att_gt$att[post] * w[post]) / sum(w[post])
          else NA_real_
   se  <- na_tiny(se_of(post))
@@ -940,7 +986,7 @@
       if (is.null(units)) return(NA_real_)
       se <- .cs_level_se(pre & att_gt$event_time == e, att_gt, IF, units, Fg,
                          length(units))
-      if (is.finite(se) && se > sqrt(.Machine$double.eps) * 10) se else NA_real_
+      .cs_se_or_na(se)
     }, numeric(1)),
     stringsAsFactors = FALSE
   )

@@ -18,18 +18,20 @@ didgpu_cs_aggregate(
 \item{aggregation}{One of \code{"event"}, \code{"group"}, \code{"calendar"}, \code{"overall"}
 (did's \code{"dynamic"}, \code{"group"}, \code{"calendar"} and \code{"simple"}).}
 
-\item{min_e, max_e}{The shortest and longest event time to keep, as in
-\code{did::aggte()}. \code{max_e} also bounds the cells of the \code{"group"} and
-\code{"overall"} aggregations (t <= g + \code{max_e}). Default \code{-Inf} and \code{Inf}.}
+\item{min_e, max_e}{The shortest and longest event time e = t - g, in the
+panel's time units, to keep, as in \code{did::aggte()}. They bound the event
+times of \code{"event"} and the cells of \code{"group"} and \code{"overall"}. Default
+\code{-Inf} and \code{Inf}.}
 
-\item{balance_e}{Optional event time: keep only the cohorts observed for
-at least \code{balance_e} periods after treatment, so that each event time
-averages the same cohorts (\code{"event"} only), as in \code{did::aggte()}.}
+\item{balance_e}{Optional event time (\code{"event"} only): keep only the
+cohorts with an estimate at every event time from 0 to \code{balance_e},
+so that each event time averages the same cohorts, as in
+\code{did::aggte()}.}
 }
 \value{
 The same \code{didgpu_cs_result} with a new \code{aggregation} slot.
-\code{"calendar"} ignores \code{min_e}, \code{max_e} and \code{balance_e}, with a warning,
-as did does.
+\code{"calendar"} ignores \code{min_e}, \code{max_e} and \code{balance_e}, and \code{"group"}
+and \code{"overall"} ignore \code{balance_e}, with a warning, as did does.
 }
 \description{
 The counterpart of \code{did::aggte()}, with its window options. Like
@@ -38,6 +40,14 @@ carry did's overall summary: the average of the post-treatment event
 times, the cohort-share weighted average of the cohorts, or the average
 of the calendar periods. It is the \code{"overall"} attribute of
 \code{fit$aggregation} (\code{overall.att} and \code{overall.se} in did), and is printed.
+}
+\details{
+The window options follow did's development version
+(2.5.1.906 on GitHub). did 2.5.1 on CRAN ignores \code{min_e} for \code{"group"}
+and \code{"overall"}, counts \code{max_e} there in periods rather than time
+units, and keeps under \code{balance_e} every cohort observed long enough
+even if it lacks an estimate at some event time; the results differ
+from it in those cases, and on irregularly spaced periods.
 }
 \examples{
 \donttest{

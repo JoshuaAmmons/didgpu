@@ -230,6 +230,26 @@ a switcher's switch row is fixed; see NEWS.)
     files, 0 failures; 6 blocks that call DYN ran out of memory under the
     12 GB cap and run in the gate (30 GB).
   - The gate now checks against these versions (R_LIBS).
+- 22 Dec, audits against the new references:
+  - `favara_imbs` with random options against DIDmultiplegtDYN 2.4.2
+    (1,006 runs): 700 compared, to 4e-13; 290 stop in both; 16 stop only
+    in DYN (its bootstrap subprocesses, a contrasts error, memory).
+  - Bootstrap with the same seed against DYN 2.4.2 (333 runs): 284
+    compared, to 1e-14; the rest stop in DYN (callr subprocesses, its
+    `coefs_sq_*` bug) or in both.
+  - `didgpu_cs()` against did 2.5.1 with DRDID 1.4.1 (18,177 compared):
+    estimates to 1e-10, but DR SEs with covariates on unbalanced panels
+    differed on 1,031 (up to 2.4): DRDID 1.4.0 fixed a sign in
+    `drdid_rc()`. Fixed (see NEWS); 12,162 new runs agree (DR to 7e-11).
+  - `didgpu_cs_continuous()` against contdid 0.1.3: 17,926 compared, to
+    2e-15.
+  - did 2.5.1.906 (GitHub) fixes cohort dropping in balancing, the
+    `aggte()` windows and the SE cutoff. Against it: ATT(g,t) on 9,937
+    panels to 2e-9; aggregations with random `min_e`/`max_e`/`balance_e`
+    differed on 767 of 11,147 panels. didgpu now follows did's GitHub
+    rules (see NEWS); the 860 differing or one-sided panels rerun: 767
+    agree to 1e-11, 93 stop in both. Tests compare with did when 2.5.1.906
+    or later is installed and check the rules by hand otherwise.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
@@ -266,8 +286,8 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_loo()` | DYN on each subset (fixed 21 Dec) | 4 |
    | `didgpu_honest_did()` | HonestDiD on DYN's own `coef` | 4 |
    | `didgpu_equivalence()`, `didgpu_joint_placebo()` | TOST formula; DYN's `p_jointplacebo` and the Wald formula | 1, 2 |
-   | `didgpu_cs()` | did 2.5.1 `att_gt()`, 72 configurations | 18 |
-   | `didgpu_cs_aggregate()` | `did::aggte()`, 2,592 comparisons | 3 |
+   | `didgpu_cs()` | did 2.5.1 and 2.5.1.906 `att_gt()` with DRDID 1.4.1; random panels | 18 |
+   | `didgpu_cs_aggregate()` | `did::aggte()` of did 2.5.1.906, random windows (11,147 panels) | 3 |
    | `didgpu_cs_continuous()` | contdid `cont_did()`: 2-period panels exact; staggered timing not supported | 2 |
    | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1 (its own algorithms and CV, seeded; random panels, simdata, turnout), fect's `diagtest()` TOST | 16, 1 |
    | `didgpu_fect_placebo()` | `fect(placeboTest = TRUE)` | 2 |
@@ -311,8 +331,8 @@ a switcher's switch row is fixed; see NEWS.)
 
 7. **Check the reference packages for new versions** (last check 22 Dec:
    fect 2.4.5, DIDmultiplegtDYN 2.4.2, DRDID 1.4.1, fixest 0.14.2,
-   eventstudyr 1.2.1): every reference in Suggests. If one changed, rerun
-   its audit.
+   eventstudyr 1.2.1; did on GitHub 2.5.1.906): every reference in
+   Suggests, and did's GitHub version. If one changed, rerun its audit.
 8. **5 Jan: code freeze.** Only fixes after this.
 9. **6 Jan: final checks:**
    - full test suite and `R CMD check --as-cran` on a quiet machine;
