@@ -17,7 +17,11 @@ continuous treatment, unit id, and time.}
 
 \item{estimator}{\code{"parametric"} (degree-\code{degree} polynomial in dD;
 sqrt(n)) or \code{"nonparametric"} (local-linear in dD; n^(2/5);
-EXPERIMENTAL).}
+EXPERIMENTAL). Its confidence intervals do not correct the smoothing bias,
+which matters most for \code{acr.d} where the density of dD is steep: with a
+quadratic response and normal dD, 800 units and the default bandwidth,
+\code{acr.d} at d = +/-1 was off by 0.07 and its 95\% interval covered 89\% of
+the time.}
 
 \item{degree}{Polynomial degree for the parametric estimator (default 2).}
 

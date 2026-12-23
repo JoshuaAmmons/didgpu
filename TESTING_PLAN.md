@@ -266,6 +266,16 @@ a switcher's switch row is fixed; see NEWS.)
     checks. Fixed; the 8,762 differing or one-sided designs rerun: all
     agree (relative 5e-7 at most) except eventstudyr's `1:0` slip. The
     reference must use estimatr 2.1.0 (the user's library has 1.0.6).
+- 23 Dec, fect's own example data (simdata, sim_base, sim_gsynth,
+  sim_linear, sim_trend, sim_region, turnout, hh2019) against fect 2.4.5:
+  fe, ife (r = 1, 2), mc (two lambdas and CV), ATT and effects to 1e-12.
+- 23 Dec, Monte Carlo with a known truth (95% intervals):
+  `didgpu()` effects and placebos 94.1-95.4% (2,527 reps); `didgpu_cs()` DR
+  event study 94.4-95.1% (4,898); `didgpu_fect()` fe bootstrap 94.5-95.7%
+  (690); `didgpu_fect_placebo()` rejects a true null 5.4% and 5.9% (707);
+  `didgpu_did_continuous()` parametric 94.5-94.6% (23,444), nonparametric
+  effect 94.7-95.1% but ACR 89% at d = +/-1 (smoothing bias, now documented).
+  Bias negligible and SEs equal to the sampling SD everywhere else.
 - 23 Dec, GPU against R: 1,838 random panels (`didgpu()`, `didgpu_cs()`,
   `didgpu_fect()`, up to 2,500 units): cuda, cpu and r agree to 4e-15.
   On panels above fect's GPU size gate (2,500-4,000 units x 60-100
