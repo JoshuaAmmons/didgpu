@@ -309,8 +309,8 @@ Please rerun `didgpu_loo()`.
   for these methods and for covariates use 'TestMechs'. `num_Ybins` is `NULL` by
   default, as there.
 - It computes the cell probabilities and their variance in the order of
-  operations of 'TestMechs', so that its statistic is the same to the last
-  bit. The solvers behind the test are sensitive to those bits: on a problem
+  operations of 'TestMechs', so that on the same machine its statistic is
+  the same to the last bit. The solvers behind the test are sensitive to those bits: on a problem
   that differs from that of 'TestMechs' by rounding alone, GLPK (which gives
   the degrees of freedom with three or more levels of the mediator) can
   cycle for ever, and quadprog (with two levels) find "no solution".
