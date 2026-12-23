@@ -295,3 +295,30 @@ test_that("min_e, max_e and balance_e follow did's GitHub version (2.5.1.906)", 
                  label = paste(lbl, "overall SE"))
   }
 })
+
+test_that("time-varying covariates are taken from the earlier period of each cell, as in did", {
+  skip_if_no_did()
+  # didgpu used each unit's first-period covariates; did uses those of the
+  # earlier of the two periods a cell compares. The two agree only when the
+  # covariates do not change over time, as in every panel above.
+  p <- .parity_panel(n_units = 150L, with_X = TRUE)
+  set.seed(9)
+  p$x1 <- p$x1 + stats::rnorm(nrow(p)) + 0.1 * p$period
+  p$Y <- p$Y + 0.6 * p$x1
+  for (bp in c("varying", "universal")) for (em in c("OR", "IPW", "DR")) {
+    ref <- suppressMessages(suppressWarnings(did::att_gt(
+      yname = "Y", tname = "period", idname = "unit", gname = "G", xformla = ~x1,
+      data = p, control_group = "notyettreated", est_method = .did_map[[em]],
+      base_period = bp, bstrap = FALSE, cband = FALSE)))
+    ours <- didgpu_cs(df = p, outcome = "Y", group = "unit", time = "period",
+                      treatment = "D", control_group = "notyet", est_method = em,
+                      covariates = "x1", base_period = bp, backend = "r",
+                      verbose = FALSE)
+    m <- merge(data.frame(g = ref$group, t = ref$t, a = ref$att, s = ref$se),
+               ours$att_gt[, c("g", "t", "att", "se")])
+    lbl <- paste(em, bp)
+    expect_equal(nrow(m), length(ref$att), label = lbl)
+    expect_equal(m$att, m$a, tolerance = 1e-10, label = lbl)
+    expect_equal(m$se, m$s, tolerance = 1e-10, label = paste(lbl, "SE"))
+  }
+})

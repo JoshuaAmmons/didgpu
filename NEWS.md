@@ -52,6 +52,21 @@
   DR without covariates and balanced panels. With 'DRDID' 1.3.0 or older
   installed, did reports the old standard errors in this case.
 
+## `didgpu_cs()` with covariates that change over time
+
+- With `covariates`, each ATT(g,t) conditioned on the unit's covariates in
+  the **first** period of the panel. did conditions on those of the earlier
+  of the two periods the cell compares: the base period, or for an early
+  pre-treatment cell under `base_period = "universal"` the cell's own
+  period. When the covariates do not change over time the two are the same,
+  which is why the random audits, whose covariates were constant within a
+  unit, never showed it. With time-varying covariates the estimates
+  differed: on the castle-doctrine data (`l_homicide`, `l_pop`, DR,
+  not-yet-treated controls) ATT(g,t) by up to 0.0097 and the aggregated
+  ATT by up to 0.002; they now agree with did to 4e-14. This applies to
+  balanced panels; with `allow_unbalanced_panel = TRUE` each row already
+  used its own covariates, as did does.
+
 ## `didgpu_cs()` and `didgpu_cs_aggregate()` follow did's development version
 
 did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did

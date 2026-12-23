@@ -213,13 +213,18 @@
   # share of units (pg in compute.aggte), not by the cell's row count.
   cohort_size <- table(F_g_per_unit[is.finite(F_g_per_unit)])
 
-  X_mat <- NULL
   if (has_cov) {
-    X_per_unit <- d[!duplicated(G_XX),
-                     c(list(G_XX = G_XX), as.list(.SD)),
-                     .SDcols = cov_cols]
-    X_mat <- as.matrix(X_per_unit[, cov_cols, with = FALSE])
-    rownames(X_mat) <- as.character(X_per_unit$G_XX)
+    # The covariates of a panel cell are those of the EARLIER of the two
+    # periods it compares (did's compute.att_gt: period_mm[[min(t + tfac,
+    # pret)]]): the base period, except for an early pre-treatment cell
+    # under a universal base. didgpu used each unit's first period, which is
+    # the same only when the covariates do not change over time.
+    X_by_t <- lapply(split(d[, c("G_XX", cov_cols), with = FALSE], d$T_XX),
+                     function(x) {
+                       m <- as.matrix(x[, cov_cols, with = FALSE])
+                       rownames(m) <- as.character(x$G_XX)
+                       m
+                     })
   }
 
   # ------------------------------------------------------------------
@@ -274,7 +279,9 @@
         merged <- merged[G_XX %in% c(treated_units, control_units)]
         if (nrow(merged) == 0L) next
         D_mask <- merged$G_XX %in% treated_units
-        Xm <- if (has_cov) X_mat[as.character(merged$G_XX), , drop = FALSE] else NULL
+        Xm <- if (has_cov)
+          X_by_t[[as.character(min(base, cur))]][as.character(merged$G_XX), , drop = FALSE]
+          else NULL
         cell_meta[[length(cell_meta) + 1L]] <- list(
           g = g, t = cur, n_total = nrow(merged),
           n_treated = sum(D_mask), n_control = sum(!D_mask),
