@@ -302,6 +302,28 @@ a switcher's switch row is fixed; see NEWS.)
   only the hard dependencies and testthat: 81 files, 1,760 expectations,
   0 failures, 146 skipped.
 
+- **`didgpu_test_sharp_null()` against TestMechs (23 Dec).** A wider random
+  audit (two to five mediator levels, unequal arms, clusters, defiers, binned
+  and continuous outcomes, several `alpha`, mediators coded with gaps or
+  negative values) found:
+  - GLPK cycled for ever in didgpu on data where TestMechs returned: the
+    moments differed from TestMechs' by 5e-15, enough for the degenerate
+    linear programs. quadprog likewise failed on one side only with two
+    levels. Fixed by computing the moments in TestMechs' order of operations;
+    the statistic is now bit-identical in all 32,947 data sets both ran.
+  - TestMechs never returns on 14 of 33,000 (GLPK cycling; one waited 10
+    minutes). didgpu retries a program that fails or runs over 1 s with GLPK's
+    presolver, and returns.
+  - Followed TestMechs: rejection with 0 degrees of freedom and T > 0;
+    p-value `1 - pchisq()` with three or more levels.
+  - Not followed, documented: TestMechs needs the mediator coded 0..K-1; its
+    refinement indexing (takes non-positive denominators) and its division of
+    rounding errors for an empty cell (3 cases); its `diag()` slip ("'a' is
+    0-diml", 65 cases; didgpu equals TestMechs with that line repaired).
+  - Under a true null (4,003 sets) both reject at about the same rate, above
+    the nominal level at `alpha = 0.01` (5.6% / 5.0%) in these small, clustered
+    designs.
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
@@ -345,7 +367,7 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_bacon()` | bacondecomp | 2 |
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
    | `didgpu_twfe()` | fixest | 4 |
-   | `didgpu_test_sharp_null()` | TestMechs (not installed now); size and power 20 Dec | 1 |
+   | `didgpu_test_sharp_null()` | TestMechs 0.1.0 (GitHub head d95a999): 33,000 random data sets, statistic identical to the last bit (23 Dec); size and power 20 Dec | 1 |
    | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: 3,355 binary and 1,640 mixed random panels agree, also with several rows per cell | 2 |
    | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
    | `didgpu_compare()`, `didgpu_tidy()`, `didgpu_glance()`, `tidy`/`glance` methods, `coef()`, `vcov()`, `confint()` | the result they summarise; `confint(level=)` equals a fit at that level | 3, 3, 1 |

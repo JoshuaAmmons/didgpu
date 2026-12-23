@@ -30,11 +30,19 @@
 #' That package has more: other inference methods (ARP and FSST), covariates
 #' and instruments, and bounds on how many people are affected directly.
 #'
+#' 'TestMechs' takes the levels of the mediator to be 0, 1, ..., K - 1. With
+#' other values, such as 1 and 2, it tests something else, without a warning.
+#' This function orders the levels by value, whatever they are: its numbers
+#' are those of 'TestMechs' with the mediator recoded 0, 1, ..., K - 1.
+#' Where 'TestMechs' never returns (its linear-program solver can cycle for
+#' ever), this function solves the same program with the solver's presolver.
+#'
 #' @param df A data.frame. Cross-sectional; one row per observation. Rows with
 #'   a missing `d`, `m` or `y` are left out.
 #' @param d Character. Column name of the binary treatment (0/1).
 #' @param m Character. Column name of the mediator: numeric, with at least two
-#'   levels, in the order in which the treatment can move it.
+#'   levels, in the order in which the treatment can move it. Any values will
+#'   do; 'TestMechs' needs them to be 0, 1, ..., K - 1.
 #' @param y Character. Column name of the outcome.
 #' @param method Only `"CS"` (Cox-Shi).
 #' @param num_Ybins Integer or NULL. The number of quantile bins for `y`. `NULL`
@@ -102,39 +110,60 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
   Y <- .sharp_bin_y(Y, num_Ybins)
   d_y <- max(Y)
 
-  # P(Y = y, M = k | D = d) and the influence function of each, y within k.
-  cell <- (M - 1L) * d_y + Y
-  hit <- matrix(0, n, K * d_y)
-  hit[cbind(seq_len(n), cell)] <- 1
-  arm <- function(v) {
-    i <- as.numeric(D) == v
-    p <- colMeans(hit[i, , drop = FALSE])
-    list(p = p, IF = i * sweep(hit, 2L, p) * (n / sum(i)))
-  }
-  a0 <- arm(0)
-  a1 <- arm(1)
-  cl <- if (is.null(cluster)) NULL else df[[cluster]][use]
-  vcov_of <- function(IF) {
-    if (!is.null(cl)) IF <- rowsum(IF, cl) * (length(unique(cl)) / n)
-    stats::cov(IF) / nrow(IF)
-  }
-
+  # P(Y = y, M = k | D = d), y within k, and the analytic variance.
+  cl <- if (is.null(cluster)) seq_len(n) else df[[cluster]][use]
+  mo <- .sharp_moments(Y, M, as.numeric(D), K, d_y, cl)
   res <- if (K == 2L) {
-    low <- seq_len(d_y)
-    sgn <- rep(c(1, -1), each = d_y)           # D takes from M = 1, adds to M = 2
-    .cox_shi_simple(sgn * (a1$p - a0$p),
-                    vcov_of(sweep(a1$IF - a0$IF, 2L, sgn, `*`)), alpha)
+    # D takes from M = 1 and adds to M = 2.
+    .cox_shi_simple(-mo$beta, mo$sigma, alpha)
   } else {
-    to_m <- diag(K)[rep(seq_len(K), each = d_y), ]   # cells -> levels of M
-    moments <- function(x0, x1) {
-      m0 <- x0 %*% to_m
-      m1 <- x1 %*% to_m
-      cbind(m0, m1, -m0, -m1, x1 - x0)
-    }
-    .cox_shi_nuisance(as.numeric(moments(t(a0$p), t(a1$p))),
-                      vcov_of(moments(a0$IF, a1$IF)), K, d_y, alpha)
+    .cox_shi_nuisance(mo$beta, mo$sigma, K, d_y, alpha)
   }
   c(res, list(method = "CS", K = K, d_y = d_y, n = n))
+}
+
+
+# The moments and their analytic variance, in the order of operations of
+# 'TestMechs' get_beta.obs_fn() (test_sharp_null_binary_m() with two levels
+# of M) and analytic_variance(). The solvers are sensitive to the last bits of
+# these numbers: GLPK can stall, and quadprog find no solution, on a problem
+# that differs from the reference's by rounding alone.
+#' @keywords internal
+#' @noRd
+.sharp_moments <- function(Y, M, D, K, d_y, cl) {
+  n <- length(Y)
+  n0 <- sum(D == 0)
+  n1 <- sum(D == 1)
+  cy <- rep(seq_len(d_y), K)                  # cells: y within m
+  cm <- rep(seq_len(K), each = d_y)
+  p0 <- vapply(seq_along(cy), function(i)
+    mean(Y[D == 0] == cy[i] & M[D == 0] == cm[i]), numeric(1))
+  p1 <- vapply(seq_along(cy), function(i)
+    mean(Y[D == 1] == cy[i] & M[D == 1] == cm[i]), numeric(1))
+  centred <- function(ind, v, nv) (D == v) * (ind - mean(ind / (nv / n))) / (nv / n)
+  cell0 <- vapply(seq_along(cy), function(i)
+    centred(Y == cy[i] & M == cm[i] & D == 0, 0, n0), numeric(n))
+  cell1 <- vapply(seq_along(cy), function(i)
+    centred(Y == cy[i] & M == cm[i] & D == 1, 1, n1), numeric(n))
+  if (K == 2L) {
+    # 'TestMechs' test_sharp_null_binary_m(): what D takes from M = 1 and adds
+    # to M = 2.
+    lo <- seq_len(d_y)
+    hi <- d_y + lo
+    beta <- c(p0[lo] - p1[lo], p1[hi] - p0[hi])
+    IF <- cbind((cell0 - cell1)[, lo, drop = FALSE],
+                (cell1 - cell0)[, hi, drop = FALSE])
+  } else {
+    pm0 <- colSums(matrix(p0, d_y, K))
+    pm1 <- colSums(matrix(p1, d_y, K))
+    lev0 <- vapply(seq_len(K), function(k) centred(M == k & D == 0, 0, n0), numeric(n))
+    lev1 <- vapply(seq_len(K), function(k) centred(M == k & D == 1, 1, n1), numeric(n))
+    beta <- c(pm0, pm1, -pm0, -pm1, p1 - p0)
+    IF <- cbind(lev0, lev1, -lev0, -lev1, cell1 - cell0)
+  }
+  IFc <- rowsum(IF, cl)
+  g <- length(unique(cl))
+  list(beta = beta, sigma = stats::cov(IFc * g / n) / NROW(IFc))
 }
 
 
@@ -159,30 +188,31 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
   if (!requireNamespace("quadprog", quietly = TRUE)) {
     stop("This test needs the 'quadprog' package.", call. = FALSE)
   }
-  e <- eigen((sigma + t(sigma)) / 2, symmetric = TRUE)
+  # In the order of operations of 'TestMechs' cox_shi_nonuisance().
   A <- diag(length(Y))
   b <- rep(0, length(Y))
   x <- Y
-  if (min(e$values) < tol) {
+  if (min(eigen(sigma, only.values = TRUE)$values) < tol) {
     # Only the part that varies: A x - b = Y, with x = t(A) Y.
+    e <- eigen(sigma)
     i <- which(e$values > tol)
     if (!length(i)) stop("The cell probabilities do not vary.", call. = FALSE)
     A <- e$vectors[, i, drop = FALSE]
-    x <- as.numeric(crossprod(A, Y))
+    x <- as.numeric(t(A) %*% Y)
     b <- as.numeric(A %*% x) - Y
     sigma <- diag(e$values[i], length(i))
   }
   inv <- solve(sigma)
   qp <- quadprog::solve.QP(2 * inv, 2 * inv %*% x, -t(A), -b)
-  gap <- x - qp$solution
-  stat <- sum(gap * (inv %*% gap))
+  stat <- as.numeric(qp$value + t(x) %*% inv %*% x)
   slack <- as.numeric(A %*% qp$solution) - b
   binding <- abs(slack) < 1e-5
   dof <- sum(binding)
   if (dof == 0L) {
     return(list(reject = FALSE, test_stat = stat, cv = 0, pval = 1, df = 0L))
   }
-  scale <- 1
+  tau <- 0
+  bhat <- alpha
   V <- A %*% sigma %*% t(A)
   # A cell that is empty with and without treatment always binds, but has no
   # variance to refine with ('TestMechs' divides two rounding errors there).
@@ -190,11 +220,15 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
     s <- sqrt(V[binding, binding])
     den <- s * sqrt(diag(V)) - V[, binding]
     ok <- !binding & den > 0
-    if (any(ok)) scale <- 2 * stats::pnorm(min((-s * slack / den)[ok]))
+    if (any(ok)) {
+      tau <- min((-s * slack)[ok] / den[ok])
+      bhat <- 2 * alpha * stats::pnorm(tau)
+    }
   }
-  cv <- stats::qchisq(1 - alpha * scale, dof)
+  cv <- stats::qchisq(1 - bhat, dof)
   list(reject = stat > cv, test_stat = stat, cv = cv,
-       pval = min(1, stats::pchisq(stat, dof, lower.tail = FALSE) / scale),
+       pval = min(1, stats::pchisq(stat, dof, lower.tail = FALSE) /
+                    (2 * stats::pnorm(tau))),
        df = dof)
 }
 
@@ -232,9 +266,9 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
   i <- which(e$values > 1e-8)
   if (!length(i)) stop("The cell probabilities do not vary.", call. = FALSE)
   B <- e$vectors[, i, drop = FALSE]
-  x <- as.numeric(crossprod(B, beta))
+  x <- as.numeric(t(B) %*% beta)
   shift <- as.numeric(B %*% x) - beta
-  inv <- diag(1 / e$values[i], length(i))
+  inv <- solve(diag(e$values[i], length(i)))
   r <- length(i)
 
   # The closest point that satisfies the null for some nuisance parameters.
@@ -247,26 +281,38 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
     l = c(rep(-Inf, n_ineq), rep(0, n_nuis)), u = c(shift, rep(1, n_nuis)),
     pars = list(verbose = FALSE, eps_abs = tol, eps_rel = tol))
   x0 <- qp$x[seq_len(r)]
-  stat <- sum((x - x0) * (inv %*% (x - x0)))
+  stat <- as.numeric(t(x - x0) %*% inv %*% (x - x0))
   x0[abs(x0) < tol] <- 0
 
   # Degrees of freedom (Cox & Shi 2023, section A.3.1): which inequalities hold
   # with equality whatever the nuisance parameters.
+  # As in 'TestMechs': with no degrees of freedom the critical value is 0,
+  # and a positive statistic rejects; the p-value is 1 - pchisq().
   done <- function(dof) {
     cv <- stats::qchisq(1 - alpha, dof)
-    list(reject = dof > 0L && stat > cv, test_stat = stat, cv = cv,
-         pval = if (dof > 0L) stats::pchisq(stat, dof, lower.tail = FALSE) else 1,
-         df = dof)
+    list(reject = stat > cv, test_stat = stat, cv = cv,
+         pval = 1 - stats::pchisq(stat, dof), df = dof)
   }
+  # GLPK's simplex can cycle for ever on some of these degenerate programs,
+  # and then 'TestMechs' never returns. The same program is solved at once
+  # with GLPK's presolver; so a program that fails or takes more than 1 s is
+  # solved again with it.
   lp <- function(obj, mat, rhs) {
-    Rglpk::Rglpk_solve_LP(obj, mat, rep("==", nrow(mat)), rhs)
+    dir <- rep("==", nrow(mat))
+    s <- Rglpk::Rglpk_solve_LP(obj, mat, dir, rhs,
+                               control = list(tm_limit = 1000L))
+    if (s$status != 0) {
+      s <- Rglpk::Rglpk_solve_LP(obj, mat, dir, rhs,
+                                 control = list(presolve = TRUE))
+    }
+    s
   }
   gap <- shift - as.numeric(B %*% x0)
   base <- rbind(t(A), rep(1, n_ineq))
   v <- lp(gap, base, c(rep(0, n_nuis), 1))
   if (v$status != 0 || v$optimum >= 5e-5) return(done(0L))
   never <- vapply(seq_len(n_ineq), function(j) {
-    s <- lp(-(seq_len(n_ineq) == j), rbind(t(A), gap, rep(1, n_ineq)),
+    s <- lp(-diag(n_ineq)[j, ], rbind(t(A), gap, rep(1, n_ineq)),
             c(rep(0, n_nuis), v$optimum, 1))
     s$status == 0 && -s$optimum < 1e-6
   }, logical(1))

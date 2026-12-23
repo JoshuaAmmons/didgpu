@@ -22,7 +22,8 @@ a missing \code{d}, \code{m} or \code{y} are left out.}
 \item{d}{Character. Column name of the binary treatment (0/1).}
 
 \item{m}{Character. Column name of the mediator: numeric, with at least two
-levels, in the order in which the treatment can move it.}
+levels, in the order in which the treatment can move it. Any values will
+do; 'TestMechs' needs them to be 0, 1, ..., K - 1.}
 
 \item{y}{Character. Column name of the outcome.}
 
@@ -53,6 +54,13 @@ The test is that of Kwon and Roth (2026) with the inference of Cox and Shi
 (2023), and gives the numbers of \code{TestMechs::test_sharp_null(method = "CS")}.
 That package has more: other inference methods (ARP and FSST), covariates
 and instruments, and bounds on how many people are affected directly.
+
+'TestMechs' takes the levels of the mediator to be 0, 1, ..., K - 1. With
+other values, such as 1 and 2, it tests something else, without a warning.
+This function orders the levels by value, whatever they are: its numbers
+are those of 'TestMechs' with the mediator recoded 0, 1, ..., K - 1.
+Where 'TestMechs' never returns (its linear-program solver can cycle for
+ever), this function solves the same program with the solver's presolver.
 }
 \examples{
 if (requireNamespace("quadprog", quietly = TRUE)) {

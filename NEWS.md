@@ -308,6 +308,45 @@ Please rerun `didgpu_loo()`.
 - `method = "ARP"` and `"FSST"`, `reg_formula`, `B`, `seed` and `backend` are gone;
   for these methods and for covariates use 'TestMechs'. `num_Ybins` is `NULL` by
   default, as there.
+- It computes the cell probabilities and their variance in the order of
+  operations of 'TestMechs', so that its statistic is the same to the last
+  bit. The solvers behind the test are sensitive to those bits: on a problem
+  that differs from that of 'TestMechs' by rounding alone, GLPK (which gives
+  the degrees of freedom with three or more levels of the mediator) can
+  cycle for ever, and quadprog (with two levels) find "no solution".
+- Where 'TestMechs' itself never returns, because GLPK cycles on a
+  degenerate linear program, didgpu solves that program again with GLPK's
+  presolver and returns. This happened on 14 of 33,000 random data sets;
+  on one, 'TestMechs' had not returned after 10 minutes.
+- With no degrees of freedom and a positive statistic, the test rejects,
+  as in 'TestMechs': the critical value is then 0. With three or more
+  levels the p-value is `1 - pchisq()`, as there, so that below about 1e-16
+  it is 0.
+- Not followed: 'TestMechs' takes the levels of the mediator to be
+  0, 1, ..., K - 1 (with two levels, 0 and 1), although its help says it uses
+  the standard ordering. With other values, such as 1 and 2 or 0, 2 and 7, it
+  tests something else, without a warning: often its statistic is 0. didgpu
+  orders the levels by value, whatever they are, and gives the numbers of
+  'TestMechs' for the mediator recoded 0, 1, ..., K - 1.
+- Not followed either, with two levels and one binding inequality (the
+  refinement of Cox and Shi): 'TestMechs' means to take the smallest ratio
+  over the inequalities with a positive denominator, but its indexing takes
+  all of them, so that its critical value can fall below that of the test.
+  And where a cell is empty with and without treatment it divides two
+  rounding errors, which can give an infinite critical value and p-value.
+  didgpu keeps to positive denominators and skips the refinement there.
+- Where 'TestMechs' stops with "'a' is 0-diml" (with three or more levels,
+  when the variance has a single positive eigenvalue, `diag()` of one number
+  makes an empty matrix), didgpu returns the numbers that 'TestMechs' gives
+  with that slip repaired. This happens with very few clusters, and the
+  statistic can then be huge (1e20).
+- Checked on 33,000 random data sets: two to five levels of the mediator,
+  unequal arms, clusters, defiers, outcomes discrete, binned and continuous,
+  several `alpha`. The statistic is the same as that of 'TestMechs' (for
+  the mediator coded 0, 1, ..., K - 1) to the last bit in every one, and so
+  are the decision, critical value, degrees of freedom and p-value, but for
+  the 3 cases of the refinement above. Both stop with quadprog's "no
+  solution" on the same 158.
 
 ## `didgpu_bacon()` with always-treated units
 
