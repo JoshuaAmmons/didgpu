@@ -260,6 +260,12 @@ a switcher's switch row is fixed; see NEWS.)
   - eventstudyr's example data, 216 designs: FHS SEs were 1.5% too large
     (eventstudyr's extra small-sample factor); fixed, now 198 agree to
     2e-13, 17 stop in both, 1 is eventstudyr's `1:0` slip (documented).
+- 23 Dec, install without Suggests: `R CMD check` with
+  `_R_CHECK_DEPENDS_ONLY_=true` (only data.table, jsonlite, Rcpp,
+  RcppEigen, sandwich, zoo): install, examples and every check OK; the
+  tests stopped at `library(testthat)`, now guarded. The test suite with
+  only the hard dependencies and testthat: 81 files, 1,760 expectations,
+  0 failures, 146 skipped.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
