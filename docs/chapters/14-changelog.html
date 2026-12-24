@@ -597,6 +597,7 @@ ul.task-list li input[type="checkbox"] {
 <h2 data-number="17.2" class="anchored" data-anchor-id="bootstrap-with-text-or-factor-ids"><span class="header-section-number">17.2</span> Bootstrap with text or factor ids</h2>
 <ul>
 <li><strong>The cluster bootstrap of <code>didgpu()</code> and <code>didgpu_fect()</code> was wrong when the unit ids (or the clusters) were text or a factor.</strong> A unit drawn more than once is given a new id; for text ids that new id was <code>NA</code>, so all repeated draws were merged into one unit. The SEs differed from those with numeric ids (on a simulated panel 0.131 instead of 0.146 for <code>didgpu()</code>, 0.096 instead of 0.121 for <code>didgpu_fect()</code>), and from ‘DIDmultiplegtDYN’, whose bootstrap does not depend on the type of the ids. didgpu now gives DIDmultiplegtDYN’s bootstrap with text and factor ids too. Results with numeric ids are unchanged, to the last bit.</li>
+<li>The same held for the cluster bootstrap of <code>didgpu_cs()</code> (<code>bootstrap_kind = "cluster"</code>): with text ids the SEs of the ATT(g,t) were 0.24 instead of 0.34 on a simulated panel, and factor ids gave slightly different ones. They no longer depend on the type of the ids.</li>
 <li>The resampling is also faster: 100 bootstrap replicates of <code>didgpu_fect(method = "fe")</code> on 4,000 units took 28 s and now take 7 s (fect: 12 s).</li>
 <li>Found by a check of memory and time on large panels: every estimator stays under 1 GB on 640,000 rows (64,000 units, 10 periods), and memory and time grow linearly.</li>
 </ul>
