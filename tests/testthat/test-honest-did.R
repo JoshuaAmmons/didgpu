@@ -95,6 +95,48 @@ test_that("a CS fit gives what HonestDiD gives for did", {
   expect_equal(c(got$num_pre, got$num_post), c(sum(es$egt < -1), sum(es$egt > -1)))
 })
 
+# honest_did() of HonestDiD's README uses 100 grid points for relative
+# magnitudes, and runs with a single period before the reference one.
+test_that("a CS fit gets the bounds of honest_did(), one pre-period too", {
+  skip_if_no_honest()
+  p <- didgpu_simulate_panel(n_units = 300L, n_periods = 4L, min_treat_period = 3L,
+    max_treat_period = 3L, tau_profile = c(0.5, 1), seed = 11L)
+  fit <- suppressWarnings(didgpu_cs(p, "Y", "unit", "period", "D",
+    base_period = "universal", backend = "r", verbose = FALSE))
+  es <- didgpu:::.honest_extract_event_study(fit)
+  expect_equal(es$num_pre, 1L)
+  for (e in 1:2) {
+    l <- didgpu:::.honest_l_vec(es$num_post, e)
+    ref <- suppressWarnings(HonestDiD::createSensitivityResults_relativeMagnitudes(
+      es$beta, es$Sigma, es$num_pre, es$num_post, Mbarvec = c(0, 1), l_vec = l,
+      gridPoints = 100))
+    got <- suppressWarnings(didgpu_honest_did(fit, e, "RM", Mbar = c(0, 1)))
+    expect_identical(got$lb, ref$lb)
+    expect_identical(got$ub, ref$ub)
+    ref <- try(suppressWarnings(HonestDiD::createSensitivityResults(
+      es$beta, es$Sigma, es$num_pre, es$num_post, Mvec = c(0, 0.1), l_vec = l)),
+      silent = TRUE)
+    if (inherits(ref, "try-error")) {
+      # HonestDiD's own FLCI fails here; so does didgpu, as it calls it.
+      expect_error(suppressWarnings(didgpu_honest_did(fit, e, "M", Mbar = c(0, 0.1))))
+    } else {
+      got <- suppressWarnings(didgpu_honest_did(fit, e, "M", Mbar = c(0, 0.1)))
+      expect_identical(got$lb, ref$lb)
+      expect_identical(got$ub, ref$ub)
+    }
+  }
+  # Further arguments reach HonestDiD.
+  fit <- suppressWarnings(didgpu_cs(build_es_panel(seed = 5L), "Y", "unit", "period",
+    "D", base_period = "universal", backend = "r", verbose = FALSE))
+  es <- didgpu:::.honest_extract_event_study(fit)
+  ref <- suppressWarnings(HonestDiD::createSensitivityResults(
+    es$beta, es$Sigma, es$num_pre, es$num_post, Mvec = 0.1,
+    monotonicityDirection = "increasing"))
+  got <- suppressWarnings(didgpu_honest_did(fit, 1, "M", Mbar = 0.1,
+    monotonicityDirection = "increasing"))
+  expect_identical(got$lb, ref$lb)
+})
+
 test_that("a didgpu fit passes its own covariance, oldest placebo first", {
   skip_if_no_honest()
   fit <- suppressMessages(didgpu(build_es_panel(seed = 5L), "Y", "unit", "period",

@@ -37,9 +37,13 @@
 #' that would flip the substantive conclusion.
 #'
 #' The covariance between all the estimates is used. With a [didgpu_cs()] fit
-#' the result is the one HonestDiD's authors give for a 'did' event study.
+#' the result is the one HonestDiD's authors give for a 'did' event study
+#' (`honest_did()` in HonestDiD's README), which uses 100 grid points for
+#' `"RM"` where `createSensitivityResults_relativeMagnitudes()` itself uses
+#' 1000; a [didgpu()] fit gets HonestDiD's own defaults. Pass `gridPoints` to
+#' change it.
 #'
-#' @param fit A `didgpu_result` with at least two placebos, or a
+#' @param fit A `didgpu_result` with at least one placebo, or a
 #'   `didgpu_cs_result` fitted with `base_period = "universal"`.
 #' @param event_post Integer. Which post-treatment event-time to bound.
 #'   Default `1L`.
@@ -52,6 +56,10 @@
 #'   Default `c(0, 0.5, 1, 1.5, 2)`.
 #' @param alpha Numeric. Significance level. Default `0.05`.
 #' @param ci_level Numeric. Same as `(1 - alpha) * 100`. Convenience.
+#' @param ... Further arguments for HonestDiD's
+#'   `createSensitivityResults_relativeMagnitudes()` (`"RM"`) or
+#'   `createSensitivityResults()` (`"M"`), such as `monotonicityDirection`,
+#'   `biasDirection` or `gridPoints`.
 #' @return A `didgpu_honest_did_result`: data.frame with one row per
 #'   Mbar value: `Mbar`, `lb` (lower bound of robust CI), `ub`,
 #'   `crosses_zero` (TRUE if CI includes 0; the conclusion is fragile).
@@ -82,7 +90,7 @@ didgpu_honest_did <- function(
     method   = c("RM", "M"),
     Mbar     = c(0, 0.5, 1, 1.5, 2),
     alpha    = 0.05,
-    ci_level = 100 * (1 - alpha)) {
+    ci_level = 100 * (1 - alpha), ...) {
   if (!requireNamespace("HonestDiD", quietly = TRUE)) {
     stop("didgpu_honest_did requires the HonestDiD package. ",
          "Install with install.packages('HonestDiD').")
@@ -107,31 +115,26 @@ didgpu_honest_did <- function(
                   event_post),
          sprintf("event-times in fit (%d).", num_post))
   }
-  if (num_pre < 2L) {
-    stop("HonestDiD needs at least 2 pre-treatment event-times for the ",
-         "smoothness / relative-magnitudes restrictions to be informative.")
+  if (num_pre < 1L) {
+    stop("HonestDiD needs at least one pre-treatment event time besides the ",
+         "reference period.", call. = FALSE)
   }
 
-  # Dispatch to the appropriate HonestDiD function.
-  hd_res <- if (method == "RM") {
-    HonestDiD::createSensitivityResults_relativeMagnitudes(
-      betahat   = betahat,
-      sigma     = sigma,
-      numPrePeriods  = num_pre,
-      numPostPeriods = num_post,
-      Mbarvec   = Mbar,
-      l_vec     = .honest_l_vec(num_post, event_post),
-      alpha     = alpha)
+  # Dispatch to the appropriate HonestDiD function, with the arguments
+  # honest_did() of HonestDiD's README passes for a 'did' event study.
+  args <- list(betahat = betahat, sigma = sigma, numPrePeriods = num_pre,
+               numPostPeriods = num_post,
+               l_vec = .honest_l_vec(num_post, event_post), alpha = alpha)
+  if (method == "RM") {
+    args$Mbarvec <- Mbar
+    if (inherits(fit, "didgpu_cs_result")) args$gridPoints <- 100
   } else {
-    HonestDiD::createSensitivityResults(
-      betahat   = betahat,
-      sigma     = sigma,
-      numPrePeriods  = num_pre,
-      numPostPeriods = num_post,
-      Mvec      = Mbar,
-      l_vec     = .honest_l_vec(num_post, event_post),
-      alpha     = alpha)
+    args$Mvec <- Mbar
   }
+  args <- utils::modifyList(args, list(...))
+  hd_res <- do.call(if (method == "RM")
+    HonestDiD::createSensitivityResults_relativeMagnitudes else
+    HonestDiD::createSensitivityResults, args)
 
   out <- data.frame(
     Mbar         = if (method == "RM") hd_res$Mbar else hd_res$M,
@@ -213,7 +216,7 @@ didgpu_honest_did <- function(
     ef <- as.numeric(fit$results$Effects[, "Estimate"])
     pl <- if (fit$results$N_Placebos > 0L)
             rev(as.numeric(fit$results$Placebos[, "Estimate"])) else numeric(0)
-    if (length(pl) < 2L) return(NULL)
+    if (length(pl) < 1L) return(NULL)
     beta <- c(pl, ef)
     # The covariance of the estimates, which come as effects, then placebos
     # from the nearest to the furthest.

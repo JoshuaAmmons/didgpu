@@ -230,7 +230,9 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
     # placebo as the leave-one-out estimate, and reported it identically
     # for nearly every entity (dropping one cohort rarely changes the
     # earliest lead). See .loo_extract_headline().
-    agg <- .cs_aggregate(sub, "overall", args)
+    # With no post-treatment cell left, did would stop; here it is NA.
+    agg <- tryCatch(.cs_aggregate(sub, "overall", args),
+                    error = function(e) data.frame())
     est <- if ("estimate" %in% names(agg) && nrow(agg) > 0L)
              as.numeric(agg$estimate[1]) else NA_real_
     delta <- est - full_est
@@ -269,7 +271,8 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
           identical(agg$scheme[1], "overall")) {
         as.numeric(agg$estimate[1])
       } else if (!is.null(fit$att_gt) && nrow(fit$att_gt) > 0L) {
-        ov <- .cs_aggregate(fit$att_gt, "overall", fit$args)
+        ov <- tryCatch(.cs_aggregate(fit$att_gt, "overall", fit$args),
+                       error = function(e) data.frame())
         if ("estimate" %in% names(ov) && nrow(ov) > 0L) {
           as.numeric(ov$estimate[1])
         } else NA_real_

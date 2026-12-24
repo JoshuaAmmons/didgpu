@@ -10,11 +10,12 @@ didgpu_honest_did(
   method = c("RM", "M"),
   Mbar = c(0, 0.5, 1, 1.5, 2),
   alpha = 0.05,
-  ci_level = 100 * (1 - alpha)
+  ci_level = 100 * (1 - alpha),
+  ...
 )
 }
 \arguments{
-\item{fit}{A \code{didgpu_result} with at least two placebos, or a
+\item{fit}{A \code{didgpu_result} with at least one placebo, or a
 \code{didgpu_cs_result} fitted with \code{base_period = "universal"}.}
 
 \item{event_post}{Integer. Which post-treatment event-time to bound.
@@ -32,6 +33,11 @@ Default \code{c(0, 0.5, 1, 1.5, 2)}.}
 \item{alpha}{Numeric. Significance level. Default \code{0.05}.}
 
 \item{ci_level}{Numeric. Same as \code{(1 - alpha) * 100}. Convenience.}
+
+\item{...}{Further arguments for HonestDiD's
+\code{createSensitivityResults_relativeMagnitudes()} (\code{"RM"}) or
+\code{createSensitivityResults()} (\code{"M"}), such as \code{monotonicityDirection},
+\code{biasDirection} or \code{gridPoints}.}
 }
 \value{
 A \code{didgpu_honest_did_result}: data.frame with one row per
@@ -51,7 +57,11 @@ that would flip the substantive conclusion.
 \details{
 The covariance between all the estimates is used. With a
 \code{\link[=didgpu_cs]{didgpu_cs()}} fit the result is the one HonestDiD's authors give
-for a 'did' event study.
+for a 'did' event study
+(\code{honest_did()} in HonestDiD's README), which uses 100 grid points for
+\code{"RM"} where \code{createSensitivityResults_relativeMagnitudes()} itself uses
+1000; a \code{\link[=didgpu]{didgpu()}} fit gets HonestDiD's own defaults. Pass \code{gridPoints} to
+change it.
 }
 \examples{
 \donttest{

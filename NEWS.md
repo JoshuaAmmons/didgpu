@@ -38,6 +38,30 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## `didgpu_honest_did()` gives the bounds of HonestDiD's `honest_did()`
+
+- With `method = "RM"` a `didgpu_cs()` fit now gets the bounds of
+  `honest_did()` from HonestDiD's README, the function its authors give for
+  a 'did' event study: it inverts the test on 100 grid points. didgpu used
+  `createSensitivityResults_relativeMagnitudes()`'s default of 1000, so the
+  bounds differed by up to 0.02 on a simulated panel. Smoothness bounds
+  (`"M"`) were already the same. A `didgpu()` fit keeps HonestDiD's own
+  defaults, as 'DIDmultiplegtDYN' gives only the estimates and their
+  covariance.
+- A single pre-treatment event time (besides the reference period) is now
+  enough, as in HonestDiD. didgpu asked for two.
+- Further arguments go on to HonestDiD (`...`), as in `honest_did()`: for
+  example `monotonicityDirection`, `biasDirection` or `gridPoints`.
+- The estimates and covariance handed to HonestDiD were compared with did's
+  event study (did 2.5.1.906) on 4,000 random panels: unbalanced ones,
+  with time-varying or missing covariates, always-treated units, no
+  never-treated units, text ids and calendar gaps. On the 3,116 that both
+  estimate they agree to 1e-12, and so do the bounds (272 checked). Where
+  did stops, so does didgpu, and both refuse event times that are not
+  consecutive (577). Not followed: on a two-period panel with a calendar
+  step of 2, did labels the reference period -2, and `honest_did()` then
+  takes that zero for a pre-treatment estimate; didgpu stops (16 panels).
+
 ## `didgpu_cs()` follows 'DRDID' 1.4: DR standard errors on unbalanced panels
 
 - With `est_method = "DR"`, covariates and `allow_unbalanced_panel = TRUE`
@@ -127,6 +151,10 @@ did 2.5.1.906 on GitHub, not yet on CRAN, fixes several things in did
   to 1e-11, and the 93 others stop in both packages. A second run (10,986
   aggregations on new panels) found the balancing case above on one panel. With did 2.5.1
   installed, did gives the older results in these cases.
+- When no cell after treatment can be estimated, `"event"`, `"overall"` and
+  `"calendar"` now stop with did's messages, as `"group"` already did;
+  they returned `NA` (with only the pre-treatment rows for `"event"`).
+  `didgpu_loo()` still reports `NA` for a cohort whose removal leaves none.
 
 ## `didgpu_freyaldenhoven()`: FHS standard errors and options of 'eventstudyr'
 

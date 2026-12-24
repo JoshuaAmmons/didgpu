@@ -237,3 +237,33 @@ test_that("when balancing drops the last cohort standing in for the never-treate
     expect_equal(m$se, m$s, tolerance = 1e-10, label = cg)
   }
 })
+
+# With no estimable cell after treatment, did::aggte(na.rm = TRUE) stops for
+# every type; didgpu returned NA for "event", "overall" and "calendar".
+test_that("no post-treatment cell: every aggregation stops, as did does", {
+  set.seed(1)
+  d <- expand.grid(t = 1:4, id = 1:40)[, 2:1]
+  d$g <- ifelse(d$id <= 20, 3, 0)
+  d$D <- as.integer(d$g > 0 & d$t >= d$g)
+  d$y <- stats::rnorm(nrow(d)) + d$t
+  d$y[d$D == 1] <- NA
+  msg <- c(event = "No valid att_gt\\(\\) estimates found",
+           overall = "No valid att_gt\\(\\) estimates found",
+           group = "No groups have non-missing post-treatment",
+           calendar = "No calendar periods have non-missing post-treatment")
+  for (ag in names(msg)) {
+    expect_error(suppressWarnings(didgpu_cs(d, "y", "id", "t", "D",
+      allow_unbalanced_panel = TRUE, first_treat = "g", aggregation = ag,
+      backend = "r", verbose = FALSE)), msg[[ag]])
+  }
+  if (requireNamespace("did", quietly = TRUE) && packageVersion("did") > "2.5.1") {
+    a <- suppressWarnings(did::att_gt("y", "t", "id", "g", data = d,
+      allow_unbalanced_panel = TRUE, bstrap = FALSE, cband = FALSE))
+    for (ty in c("dynamic", "simple", "group", "calendar")) {
+      expect_error(did::aggte(a, type = ty, na.rm = TRUE, bstrap = FALSE,
+                              cband = FALSE),
+                   msg[[c(dynamic = "event", simple = "overall", group = "group",
+                          calendar = "calendar")[[ty]]]])
+    }
+  }
+})

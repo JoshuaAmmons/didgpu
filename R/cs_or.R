@@ -908,6 +908,13 @@
     data.frame(estimate = e, se = se, ci_low = e - z * se,
                ci_high = e + z * se)
   }
+  # did's get_agg_inf_func() on an empty selection: no post-treatment cell to
+  # average ("event", "overall").
+  no_valid <- function() {
+    stop("No valid att_gt() estimates found for this aggregation. ",
+         "This may happen if all estimates for a particular group or time ",
+         "period are NA.", call. = FALSE)
+  }
   no_events <- function() {
     stop("No event times fall within the requested window. Adjust ",
          "'min_e'/'max_e' (and 'balance_e') so at least one event time is ",
@@ -941,6 +948,7 @@
     }
     events <- events[events >= min_e & events <= max_e]
     if (!length(events)) no_events()
+    if (!any(events >= 0)) no_valid()
     lt <- levels_table(events, "event_time",
                        function(e) att_gt$event_time == e & ok & incl)
     post <- lt$table$event_time >= 0
@@ -980,6 +988,11 @@
     return(out)
   }
   if (aggregation == "calendar") {
+    if (!any(att_gt$g <= att_gt$t & ok)) {
+      stop("No calendar periods have non-missing post-treatment att_gt() ",
+           "estimates. Cannot compute calendar aggregation. Check your ",
+           "att_gt() results.", call. = FALSE)
+    }
     lt <- levels_table(sort(unique(att_gt$t)), "t", function(t)
       att_gt$t == t & att_gt$g <= t & ok)
     out <- lt$table
@@ -995,6 +1008,7 @@
          "Adjust 'min_e'/'max_e' so at least one post-treatment cell is included.",
          call. = FALSE)
   }
+  if (!any(post)) no_valid()
   est <- if (any(post)) sum(att_gt$att[post] * w[post]) / sum(w[post])
          else NA_real_
   se  <- na_tiny(se_of(post))
