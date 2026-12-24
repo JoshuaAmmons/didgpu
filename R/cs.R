@@ -175,6 +175,16 @@ didgpu_cs <- function(
     stop("The group variable '", first_treat,
          "' must be numeric. Please convert it.", call. = FALSE)
   }
+  # did (pre_process_did2.R:99-103) stops when a unit is observed twice in
+  # a period, among the rows whose id and period are present; didgpu used
+  # to drop both copies and carry on.
+  .ok <- !is.na(df[[group]]) & !is.na(df[[time]])
+  .id_t <- data.table::data.table(df[[group]][.ok], df[[time]][.ok])
+  if (anyDuplicated(.id_t) > 0L) {
+    stop("The value of idname must be unique (by tname). Some units are ",
+         "observed more than once in a period.", call. = FALSE)
+  }
+  rm(.id_t, .ok)
   if (!is.null(covariates)) {
     miss <- setdiff(covariates, names(df))
     if (length(miss)) stop("covariates not in df: ", paste(miss, collapse = ", "))

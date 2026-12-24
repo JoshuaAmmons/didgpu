@@ -38,6 +38,32 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## Duplicated rows and missing ids or periods
+
+- `didgpu_cs()` now stops, as did does, when a unit is observed more than
+  once in a period ("The value of idname must be unique (by tname)...").
+  It used to drop both copies of the row and estimate on the rest. As in
+  did, rows without an id or a period are left out of this check.
+- `didgpu_fect()` now stops, as fect does, on a duplicated unit-period row
+  ("Observations are not uniquely defined by unit and time indicators.").
+  It used to keep one copy. As in fect, this check comes first and counts
+  two rows with missing ids in the same period as duplicates.
+- Checked with missing outcomes, treatments, periods and ids, duplicated
+  rows, shuffled rows, data.table and tibble input, and unbalanced panels
+  with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,
+  `didgpu_bacon()`, `didgpu_twfe()`, `didgpu_freyaldenhoven()` and
+  `didgpu_did_static()` give their reference's numbers, or stop where it
+  stops, except in the cases below.
+- Not followed: 'DIDmultiplegt' (`mode = "old"`) puts all the rows with a
+  missing id into one unit, so on a simulated panel it counted 58
+  switchers instead of 56. `didgpu_did_static()` drops those rows, as
+  'DIDmultiplegtDYN' does.
+- Not followed: eventstudyr 1.2.1 stops with "missing value where
+  TRUE/FALSE needed" when a period is missing, and with its
+  duplicated-rows message when two rows with missing ids share a period.
+  `didgpu_freyaldenhoven()` drops those rows; where eventstudyr runs
+  (missing ids in different periods), its numbers are the same.
+
 ## Time columns that are dates, date-times, text or factors
 
 - `didgpu()` with a date-time (`POSIXct`) time column stopped with "No

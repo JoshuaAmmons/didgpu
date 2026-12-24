@@ -433,6 +433,12 @@ didgpu_fect <- function(
   for (v in unique(c(group, time))) {
     if (is.factor(df[[v]])) df[[v]] <- as.character(df[[v]])
   }
+  # fect checks this first (fect.default), on every row, a missing id or
+  # period included; didgpu used to keep one copy of a duplicated row.
+  if (anyDuplicated(paste(df[[group]], "_", df[[time]], sep = "")) > 0L) {
+    stop("Observations are not uniquely defined by unit and time indicators.",
+         call. = FALSE)
+  }
   for (v in c(treatment, group, time)) {
     if (anyNA(df[[v]])) {
       stop("Missing values in variable \"", v, "\". Remove those rows first.",
