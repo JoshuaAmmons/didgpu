@@ -83,6 +83,15 @@
   copy of the data it does not use. didgpu places the knots on the treated
   units' doses, so the curve differs slightly (0.03590 against 0.03588 on a
   simulated panel).
+- `didgpu()` was checked against 'DIDmultiplegtDYN' 2.4.2 with weights that
+  are missing, zero for some units or rows, or whole numbers; clusters with
+  missing values; controls that are missing or whole numbers;
+  `trends_nonparam` with missing values or text; and all of these at once.
+  Estimates, SEs and counts agree exactly. Not followed: 'DIDmultiplegtDYN'
+  stops inside polars on a text or factor `cluster` ("conversion from `str`
+  to `f64`", "cannot cast categorical type") and on a logical control
+  ("`subtract` operation not supported"). `didgpu()` runs, and its numbers
+  equal those with the clusters coded as numbers or the control as 0/1.
 - Not followed: 'DIDmultiplegt' (`mode = "old"`) puts all the rows with a
   missing id into one unit, so on a simulated panel it counted 58
   switchers instead of 56. `didgpu_did_static()` drops those rows, as

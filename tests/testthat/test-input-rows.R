@@ -119,3 +119,20 @@ test_that("didgpu_cs_continuous: missing ids, duplicates and the dose's row", {
   expect_error(.ir_cfit(p), "time periods must be positive integers")
   expect_error(.ir_cfit(d[d$G == 2, ]), "none is untreated")
 })
+
+test_that("didgpu(): text or factor clusters and a logical control", {
+  d <- .ir_panel(80L)
+  d$cl <- ((d$id - 1) %/% 4) + 1
+  set.seed(6); d$x <- rnorm(nrow(d))
+  f <- function(p, ...) {
+    r <- suppressMessages(didgpu(p, "Y", "id", "t", "D", effects = 2,
+                                 placebo = 1, graph_off = TRUE, ...))$results
+    unname(rbind(r$Effects, r$Placebos)[, 1:2])
+  }
+  a <- f(d, cluster = "cl")
+  expect_equal(f(transform(d, cl = paste0("c", cl)), cluster = "cl"), a)
+  expect_equal(f(transform(d, cl = factor(cl, levels = rev(unique(cl)))),
+                 cluster = "cl"), a)
+  expect_equal(f(transform(d, x = x > 0), controls = "x"),
+               f(transform(d, x = as.numeric(x > 0)), controls = "x"))
+})
