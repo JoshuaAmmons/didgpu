@@ -179,3 +179,10 @@ test_that("numeric ids beyond 15 significant digits stay distinct units", {
   bc <- function(p) Q(didgpu_bacon(p, "Y", "id", "t", "D"))$beta_twfe
   expect_equal(bc(b), bc(d))
 })
+
+test_that("clusters beyond 15 significant digits stay distinct", {
+  d <- .ir_panel(80L); d$cl <- ((d$id - 1) %/% 4) + 1
+  f <- function(p) suppressMessages(didgpu(p, "Y", "id", "t", "D", effects = 2,
+    placebo = 1, cluster = "cl", graph_off = TRUE))$results$Effects
+  expect_equal(f(transform(d, cl = cl + 1e15)), f(d))
+})

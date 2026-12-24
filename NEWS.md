@@ -56,7 +56,9 @@
   `didgpu_freyaldenhoven()` and `didgpu_fect()` stopped on duplicates
   that were not there, and the cluster bootstraps of `didgpu()`,
   `didgpu_fect()` and `didgpu_did_static()` merged units (SEs 0.369 and
-  0.377 instead of 'DIDmultiplegtDYN''s 0.263 and 0.349). They now number
+  0.377 instead of 'DIDmultiplegtDYN''s 0.263 and 0.349), and so did the
+  analytic clustered SEs of `didgpu()` for such cluster codes (0.219
+  instead of 0.222). They now number
   such ids exactly and give the numbers of the same panel with ids
   1, 2, ...; other ids are unchanged, to the last bit. The estimates of
   `didgpu()` and `didgpu_bacon()` were not affected. Not followed: `lm(y ~ factor(id))`

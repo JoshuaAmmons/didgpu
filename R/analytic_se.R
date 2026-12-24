@@ -375,7 +375,9 @@
 #' @keywords internal
 #' @noRd
 .group_clusters <- function(prepped, cluster_col) {
-  x <- prepped[[cluster_col]]
+  # Numeric clusters as 1, 2, ...: as.character() below writes clusters such
+  # as 1e15 + 1 and 1e15 + 2 alike, which merged them in the clustered SE.
+  x <- .exact_id(prepped[[cluster_col]])
   inp <- prepped[["ref_row_XX"]] %||% rep(TRUE, nrow(prepped))
   own <- inp & (prepped[["ref_real_XX"]] %||% rep(TRUE, nrow(prepped)))
   cl <- data.table::data.table(gq_XX = prepped$group_XX, cx_XX = x, inp_XX = inp, own_XX = own)[
