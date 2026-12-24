@@ -471,6 +471,11 @@
   # named `d` crashed here -- and only here, since bootstrap_reps = 0
   # skips this function, which is why point estimates were unaffected.
   panel   <- as.data.frame(df, stringsAsFactors = FALSE)
+  # Ids that are not numbers are coded first: a repeated draw is relabelled
+  # by shifting its id, and shifting text gave NA, merging every repeated
+  # draw into one unit.
+  if (!is.numeric(panel[[args$group]]))
+    panel[[args$group]] <- .id_code(panel[[args$group]])
   grp_vec <- panel[[args$group]]
   units   <- unique(grp_vec)
   # Row positions per unit, computed once. This also removes a full-panel

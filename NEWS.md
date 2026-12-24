@@ -49,6 +49,10 @@
   'DIDmultiplegtDYN', whose bootstrap does not depend on the type of the
   ids. didgpu now gives DIDmultiplegtDYN's bootstrap with text and factor
   ids too. Results with numeric ids are unchanged, to the last bit.
+- The same held for the cluster bootstrap of `didgpu_cs()`
+  (`bootstrap_kind = "cluster"`): with text ids the SEs of the ATT(g,t)
+  were 0.24 instead of 0.34 on a simulated panel, and factor ids gave
+  slightly different ones. They no longer depend on the type of the ids.
 - The resampling is also faster: 100 bootstrap replicates of
   `didgpu_fect(method = "fe")` on 4,000 units took 28 s and now take 7 s
   (fect: 12 s).

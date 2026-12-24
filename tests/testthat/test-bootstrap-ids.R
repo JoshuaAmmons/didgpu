@@ -48,3 +48,13 @@ test_that("didgpu(): text ids give DIDmultiplegtDYN's bootstrap", {
   expect_equal(unname(m$results$Effects[, "SE"]), unname(r$results$Effects[, "SE"]),
                tolerance = 1e-10)
 })
+
+test_that("didgpu_cs(): the cluster bootstrap does not depend on the type of the ids", {
+  d <- .bi_panel()
+  se <- function(x) .bi_q(didgpu_cs(x, "Y", "id", "t", "D", bootstrap_reps = 15L,
+    bootstrap_kind = "cluster", backend = "r", verbose = FALSE))$att_gt$se
+  s0 <- se(d)
+  expect_identical(se(transform(d, id = sprintf("u%03d", id))), s0)
+  expect_identical(se(transform(d, id = factor(id))), s0)
+  expect_identical(se(transform(d, id = as.character(id))), s0)
+})

@@ -833,14 +833,9 @@ didgpu_backend_info <- function() {
   # their rank among the sorted IDs, the order the clusters are drawn in;
   # shifting the text itself gave NA, so every repeated pick of a text ID
   # became one unit, and the bootstrap SEs differed from the reference's.
-  as_code <- function(v) {
-    if (is.numeric(v)) return(as.numeric(v))
-    n <- suppressWarnings(as.numeric(as.character(v)))
-    if (anyNA(n[!is.na(v)])) as.numeric(as.integer(factor(v))) else n
-  }
-  grp <- as_code(df[[args$group]])
+  grp <- .id_code(df[[args$group]])
   relabel_cl <- !is.null(args$cluster) && args$cluster != args$group
-  cl  <- if (relabel_cl) as_code(df[[args$cluster]]) else NULL
+  cl  <- if (relabel_cl) .id_code(df[[args$cluster]]) else NULL
   OFFSET <- max(grp, cl, na.rm = TRUE) + 1
 
   blocks <- by_clust[picks]
@@ -854,6 +849,17 @@ didgpu_backend_info <- function() {
   out <- out[order(out[[args$group]], out[[args$time]]), , drop = FALSE]
   rownames(out) <- NULL
   out
+}
+
+# Unit or cluster ids as numbers, for relabelling the repeated draws of a
+# bootstrap: numbers stay as they are, text that reads as numbers becomes those
+# numbers, and any other text or factor its rank among the sorted ids.
+#' @keywords internal
+#' @noRd
+.id_code <- function(v) {
+  if (is.numeric(v)) return(as.numeric(v))
+  n <- suppressWarnings(as.numeric(as.character(v)))
+  if (anyNA(n[!is.na(v)])) as.numeric(as.integer(factor(v))) else n
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
