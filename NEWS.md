@@ -54,6 +54,35 @@
   `didgpu_bacon()`, `didgpu_twfe()`, `didgpu_freyaldenhoven()` and
   `didgpu_did_static()` give their reference's numbers, or stop where it
   stops, except in the cases below.
+- **`didgpu_cs()` with a factor or text covariate failed** ("No event times
+  fall within the requested window"). It now builds did's covariates, with
+  `model.matrix()` on the sample did keeps: a dummy for each level but the
+  first, levels absent from that sample dropped, polynomial contrasts for
+  an ordered factor, and text read as a factor. The ATT(g,t) and their SEs
+  equal did's for OR, IPW and DR, also with a factor that has missing
+  values or unused levels, or sits next to a numeric covariate.
+- `didgpu_cs_continuous()`:
+  - rows with a missing id were pooled into one unit; they are now dropped;
+  - a duplicated unit-period row now stops with did's message (contdid
+    fails with "non-conformable arrays"); didgpu used the first copy;
+  - the dose is read from the earlier of the two periods, as contdid reads
+    it from the first period. It came from whichever row came first in the
+    data, so a dose coded 0 in the post period depended on the row order;
+  - the base period is the period before the cohort's, as in ptetools; it
+    was the cohort minus 1, which is not a period when periods are two apart;
+  - ptetools' checks, with its messages: periods must be positive integers,
+    a cohort must be one of the periods, and a cohort after the last period
+    is never treated. With no untreated unit it stops with contdid's message.
+- Not followed in contdid 0.1.3: it fails on a missing outcome, dose, id or
+  period, on an unbalanced panel (all "non-finite response" or similar) and
+  on a dose of whole numbers (0 to 10 on a simulated panel: "invalid
+  argument type");
+  `didgpu_cs_continuous()` drops the incomplete units and estimates. When
+  never-treated units have a positive dose, contdid places its knots using
+  those doses too: it sets them to 0 only after the knots are chosen, on a
+  copy of the data it does not use. didgpu places the knots on the treated
+  units' doses, so the curve differs slightly (0.03590 against 0.03588 on a
+  simulated panel).
 - Not followed: 'DIDmultiplegt' (`mode = "old"`) puts all the rows with a
   missing id into one unit, so on a simulated panel it counted 58
   switchers instead of 56. `didgpu_did_static()` drops those rows, as

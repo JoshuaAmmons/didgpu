@@ -1,8 +1,8 @@
 # Duplicated (unit, period) rows and missing ids or periods, as the reference
 # packages handle them.
 
-.ir_panel <- function() {
-  set.seed(5); n <- 40L; TT <- 6L; g <- sample(c(0, 3:5), n, TRUE)
+.ir_panel <- function(n = 40L) {
+  set.seed(5); TT <- 6L; g <- sample(c(0, 3:5), n, TRUE)
   d <- data.frame(id = rep(seq_len(n), each = TT), t = rep(seq_len(TT), n))
   d$D <- as.integer(g[d$id] > 0 & d$t >= g[d$id])
   d$Y <- rnorm(n)[d$id] + 0.1 * d$t + d$D + rnorm(nrow(d))
@@ -62,4 +62,60 @@ test_that("row order and table class do not change didgpu_cs or didgpu_fect", {
   f <- .ir_fect(d)$results$ATE[1, 1]
   expect_equal(.ir_fect(s)$results$ATE[1, 1], f)
   expect_equal(.ir_fect(data.table::as.data.table(d))$results$ATE[1, 1], f)
+})
+
+test_that("didgpu_cs: factor and text covariates become did's dummies", {
+  d <- .ir_panel(120L)
+  set.seed(2); x <- rnorm(120)[d$id]
+  d$xf <- cut(x, 3, labels = c("lo", "mid", "hi"))
+  d$xc <- as.character(d$xf)
+  d$x_mid <- as.numeric(d$xf == "mid"); d$x_hi <- as.numeric(d$xf == "hi")
+  for (m in c("OR", "DR")) {
+    fit <- function(cv) suppressWarnings(suppressMessages(
+      didgpu_cs(d, "Y", "id", "t", "D", covariates = cv, est_method = m,
+                bootstrap_reps = 0L, backend = "r", verbose = FALSE)))
+    dum <- fit(c("x_mid", "x_hi"))$att_gt
+    expect_equal(fit("xf")$att_gt$att, dum$att, tolerance = 1e-12)
+    expect_equal(fit("xc")$att_gt$se, dum$se, tolerance = 1e-12)
+  }
+  skip_if_not_installed("did")
+  ref <- suppressWarnings(suppressMessages(did::att_gt(
+    "Y", "t", "id", "G", xformla = ~xf, data = d, est_method = "reg",
+    bstrap = FALSE, cband = FALSE)))
+  ours <- suppressWarnings(suppressMessages(didgpu_cs(
+    d, "Y", "id", "t", "D", covariates = "xf", bootstrap_reps = 0L,
+    backend = "r", verbose = FALSE)))
+  expect_equal(ours$att_gt$att, ref$att, tolerance = 1e-10)
+  expect_equal(ours$att_gt$se, ref$se, tolerance = 1e-10)
+})
+
+.ir_cont <- function() {
+  set.seed(3); n <- 300L; dose <- c(rep(0, 100), runif(200))
+  data.frame(id = rep(seq_len(n), 2), t = rep(1:2, each = n), D = rep(dose, 2),
+             G = rep(ifelse(dose > 0, 2, 0), 2),
+             Y = rnorm(2 * n) + rep(c(0, 1), each = n) * (1 + dose - dose^2))
+}
+.ir_cfit <- function(p, tname = "t") didgpu_cs_continuous(
+  p, "Y", "D", "G", tname, "id", dvals = c(0.3, 0.6), degree = 2,
+  num_knots = 1, bootstrap_reps = 0, verbose = FALSE)
+
+test_that("didgpu_cs_continuous: missing ids, duplicates and the dose's row", {
+  skip_if_not_installed("splines2")
+  d <- .ir_cont(); a <- .ir_cfit(d)
+  p <- d; p$id[c(5, 410)] <- NA              # rows dropped, not pooled
+  expect_equal(.ir_cfit(p)$att.d, .ir_cfit(d[-c(5, 410), ])$att.d)
+  expect_error(.ir_cfit(rbind(d, d[7, ])), "must be unique \\(by tname\\)")
+  # The dose is read from the earlier period, whatever the row order.
+  p <- d; p$D[p$t == 2] <- 0
+  set.seed(4); expect_equal(.ir_cfit(p[sample(nrow(p)), ])$att.d, a$att.d)
+  # Periods two apart, and a cohort after the last period (never treated).
+  p <- within(d, { t <- 2 * t; G <- 2 * G })
+  expect_equal(.ir_cfit(p)$att.d, a$att.d)
+  p <- d; p$G[p$id %in% 1:30] <- 3
+  expect_equal(.ir_cfit(p)$att.d, a$att.d)
+  p <- d; p$G[p$G == 2] <- 1.5               # not one of the periods
+  expect_error(.ir_cfit(p), "Every value of gname must be 0")
+  p <- d; p$t <- p$t - 1
+  expect_error(.ir_cfit(p), "time periods must be positive integers")
+  expect_error(.ir_cfit(d[d$G == 2, ]), "none is untreated")
 })

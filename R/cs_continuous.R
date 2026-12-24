@@ -106,7 +106,25 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
   d <- data.table::data.table(Y_XX = df[[yname]], D_XX = df[[dname]],
                               G_XX = df[[gname]], T_XX = df[[tname]],
                               id_XX = df[[idname]])
-  d <- d[!is.na(Y_XX) & !is.na(G_XX) & !is.na(T_XX)]
+  # A row without an id belongs to no unit (it was pooled into one).
+  d <- d[!is.na(Y_XX) & !is.na(G_XX) & !is.na(T_XX) & !is.na(id_XX)]
+  # A unit observed twice in a period: contdid fails ("non-conformable
+  # arrays"); stop with did's message, as didgpu_cs() does. didgpu used the
+  # first copy.
+  if (anyDuplicated(d, by = c("id_XX", "T_XX")) > 0L)
+    stop("The value of idname must be unique (by tname). Some units are ",
+         "observed more than once in a period.", call. = FALSE)
+  # ptetools' setup_pte checks, with its messages.
+  tp <- unique(d$T_XX)
+  if (!(is.numeric(tp) && all(tp == floor(tp)) && all(tp > 0)))
+    stop("time periods must be positive integers (numeric, integer-valued, and > 0).",
+         call. = FALSE)
+  # A cohort first treated after the last period is
+  # never treated, and any other cohort must be one of the periods.
+  if (nrow(d)) d[G_XX > max(T_XX), G_XX := 0]
+  if (any(d$G_XX != 0 & !d$G_XX %in% d$T_XX))
+    stop("Every value of gname must be 0 (never treated) or one of the ",
+         "time periods in tname.", call. = FALSE)
 
   # Treated cohort(s): positive gname. Canonical case: a single cohort.
   cohorts <- sort(unique(d$G_XX[d$G_XX > 0]))
@@ -116,7 +134,11 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
          "vs a never-treated comparison. Got cohorts: ",
          paste(cohorts, collapse = ", "), ".")
   g <- cohorts[1L]
-  base_period <- g - 1L
+  # The period before g, as in ptetools (periods need not be one apart).
+  base_period <- max(c(-Inf, d$T_XX[d$T_XX < g]))
+  if (!is.finite(base_period))
+    stop("No treated group has a base period: each group needs 1 period(s) ",
+         "more than anticipation = 0 before it is first treated.", call. = FALSE)
   if (any(d$T_XX > g)) {
     warning("didgpu_cs_continuous uses only the first treated period (", g,
             "); contdid averages over all periods after treatment.",
@@ -126,7 +148,10 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
   # Per-unit before/after change dY = Y(post=g) - Y(base=g-1); dose zeroed
   # for the comparison group (gname == 0), matching contdid's 2x2 subset.
   wide <- d[T_XX %in% c(base_period, g),
-            list(Y = Y_XX[1L], G = G_XX[1L], D = D_XX[1L],
+            # The dose of the earlier period, as contdid reads it from the
+            # first period (setup_pte_cont); before, the first row in the
+            # data's order.
+            list(Y = Y_XX[1L], G = G_XX[1L], D = D_XX[which.min(T_XX)],
                  dy = Y_XX[match(g, T_XX)] - Y_XX[match(base_period, T_XX)]),
             by = "id_XX"]
   wide <- wide[!is.na(dy)]
@@ -135,7 +160,10 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
   comp    <- wide[G == 0]
   if (nrow(treated) < degree + num_knots + 1L)
     stop("too few treated units for the requested spline (degree + knots).")
-  if (nrow(comp) == 0L) stop("no never-treated (dose 0) comparison units.")
+  if (nrow(comp) == 0L)
+    stop("Every unit is treated at the same time and none is untreated, so ",
+         "ATT(d) and other level parameters are not identified (contdid's ",
+         "slope-only estimate is not available in didgpu).", call. = FALSE)
 
   knots <- .cd_knots_quantile(treated$dose, num_knots)
   if (is.null(dvals))

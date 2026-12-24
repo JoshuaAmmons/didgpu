@@ -213,6 +213,26 @@
   # share of units (pg in compute.aggte), not by the cell's row count.
   cohort_size <- table(F_g_per_unit[is.finite(F_g_per_unit)])
 
+  # Factor and text covariates: did builds its covariates with
+  # model.matrix(xformla) on the sample it keeps, after dropping factor
+  # levels absent from it (pre_process_did2.R, get_did_tensors), so a factor
+  # becomes dummies for all its levels but the first (polynomial contrasts
+  # for an ordered factor) and text is read as a factor. didgpu passed the
+  # columns on as they were and failed inside the estimator.
+  if (has_cov && !all(vapply(cov_cols, function(v)
+        is.numeric(d[[v]]) || is.logical(d[[v]]), logical(1)))) {
+    mf <- as.data.frame(d[, cov_cols, with = FALSE])
+    for (v in cov_cols) if (is.factor(mf[[v]])) mf[[v]] <- droplevels(mf[[v]])
+    mm <- stats::model.matrix(
+      stats::reformulate(paste0("`", cov_cols, "`")),
+      data = stats::model.frame(stats::reformulate(paste0("`", cov_cols, "`")),
+                                data = mf, na.action = stats::na.pass))
+    mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+    new_cols <- paste0("cov", seq_len(ncol(mm)), "_XX")
+    d[, (cov_cols) := NULL]
+    d[, (new_cols) := as.data.frame(unname(mm))]
+    cov_cols <- new_cols
+  }
   if (has_cov) {
     # The covariates of a panel cell are those of the EARLIER of the two
     # periods it compares (did's compute.att_gt: period_mm[[min(t + tfac,
