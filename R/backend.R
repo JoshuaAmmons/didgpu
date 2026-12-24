@@ -825,38 +825,31 @@ didgpu_backend_info <- function() {
   # cartesian-explodes (didgpu's r-backend) or silently collapses them
   # (changing semantics).
   #
-  # Relabel strategy: assign each pick a *fresh integer ID* in a space
-  # that doesn't collide with the originals. This keeps both group and
-  # cluster columns numeric so the reference backend (which coerces
-  # cluster to numeric internally) keeps working. We use:
+  # Relabel strategy: assign each repeated pick a fresh ID in a space that
+  # doesn't collide with the originals:
   #   new_id = (pick_count - 1) * OFFSET + original_id
-  # where OFFSET is large enough to never collide with originals.
-  # OFFSET must be larger than the max ID in BOTH the cluster column
-  # and the group column, so relabeled IDs don't collide with existing
-  # original IDs in either column.
-  orig_ids <- if (is.numeric(ids)) ids else suppressWarnings(as.numeric(ids))
-  if (any(is.na(orig_ids))) orig_ids <- as.integer(factor(ids))
-  orig_groups <- if (is.numeric(df[[args$group]])) df[[args$group]]
-                 else suppressWarnings(as.numeric(df[[args$group]]))
-  if (any(is.na(orig_groups))) orig_groups <- as.integer(factor(df[[args$group]]))
-  OFFSET <- max(orig_ids, orig_groups, na.rm = TRUE) + 1L
-
-  pick_counts <- integer(length(by_clust))
-  out_blocks <- vector("list", length(picks))
-  for (i in seq_along(picks)) {
-    j <- picks[i]
-    pick_counts[j] <- pick_counts[j] + 1L
-    block <- df[by_clust[[j]], , drop = FALSE]
-    if (pick_counts[j] > 1L) {
-      shift <- (pick_counts[j] - 1L) * OFFSET
-      block[[args$group]] <- as.numeric(block[[args$group]]) + shift
-      if (!is.null(args$cluster) && args$cluster != args$group) {
-        block[[args$cluster]] <- as.numeric(block[[args$cluster]]) + shift
-      }
-    }
-    out_blocks[[i]] <- block
+  # where OFFSET is larger than every ID in both the cluster and the group
+  # column. IDs that are not numbers (text, factors) are first replaced by
+  # their rank among the sorted IDs, the order the clusters are drawn in;
+  # shifting the text itself gave NA, so every repeated pick of a text ID
+  # became one unit, and the bootstrap SEs differed from the reference's.
+  as_code <- function(v) {
+    if (is.numeric(v)) return(as.numeric(v))
+    n <- suppressWarnings(as.numeric(as.character(v)))
+    if (anyNA(n[!is.na(v)])) as.numeric(as.integer(factor(v))) else n
   }
-  out <- do.call(rbind, out_blocks)
+  grp <- as_code(df[[args$group]])
+  relabel_cl <- !is.null(args$cluster) && args$cluster != args$group
+  cl  <- if (relabel_cl) as_code(df[[args$cluster]]) else NULL
+  OFFSET <- max(grp, cl, na.rm = TRUE) + 1
+
+  blocks <- by_clust[picks]
+  rows <- unlist(blocks, use.names = FALSE)
+  occ <- stats::ave(seq_along(picks), picks, FUN = seq_along)
+  shift <- rep((occ - 1) * OFFSET, lengths(blocks))
+  out <- df[rows, , drop = FALSE]
+  out[[args$group]] <- grp[rows] + shift
+  if (relabel_cl) out[[args$cluster]] <- cl[rows] + shift
   # Stable order for downstream determinism.
   out <- out[order(out[[args$group]], out[[args$time]]), , drop = FALSE]
   rownames(out) <- NULL

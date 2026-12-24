@@ -38,6 +38,24 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## Bootstrap with text or factor ids
+
+- **The cluster bootstrap of `didgpu()` and `didgpu_fect()` was wrong when
+  the unit ids (or the clusters) were text or a factor.** A unit drawn more
+  than once is given a new id; for text ids that new id was `NA`, so all
+  repeated draws were merged into one unit. The SEs differed from those
+  with numeric ids (on a simulated panel 0.131 instead of 0.146 for
+  `didgpu()`, 0.096 instead of 0.121 for `didgpu_fect()`), and from
+  'DIDmultiplegtDYN', whose bootstrap does not depend on the type of the
+  ids. didgpu now gives DIDmultiplegtDYN's bootstrap with text and factor
+  ids too. Results with numeric ids are unchanged, to the last bit.
+- The resampling is also faster: 100 bootstrap replicates of
+  `didgpu_fect(method = "fe")` on 4,000 units took 28 s and now take 7 s
+  (fect: 12 s).
+- Found by a check of memory and time on large panels: every estimator
+  stays under 1 GB on 640,000 rows (64,000 units, 10 periods), and memory
+  and time grow linearly.
+
 ## `didgpu_honest_did()` gives the bounds of HonestDiD's `honest_did()`
 
 - With `method = "RM"` a `didgpu_cs()` fit now gets the bounds of

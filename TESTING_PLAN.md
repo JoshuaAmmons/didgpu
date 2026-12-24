@@ -324,6 +324,53 @@ a switcher's switch row is fixed; see NEWS.)
     the nominal level at `alpha = 0.01` (5.6% / 5.0%) in these small, clustered
     designs.
 
+- 23 Dec, `didgpu_honest_did()` against `honest_did()` of HonestDiD's README
+  (the authors' function for 'did'; not exported by HonestDiD 0.2.8):
+  - RM bounds on a CS fit differed by up to 0.02: honest_did() uses 100 grid
+    points, didgpu used 1000. A single pre-period was refused; HonestDiD
+    takes it. Both fixed (NEWS), with `...` passed on to HonestDiD.
+  - 4,000 random panels (unbalanced, time-varying and missing covariates,
+    always-treated, no never-treated, text ids, calendar gaps): 3,116
+    agree with did's event study to 1e-12, bounds to 1e-14 (272 checked);
+    577 refused by both (event times not consecutive). 16 two-period panels
+    with a calendar step of 2: honest_did() treats the reference period
+    (labelled -2 by did) as an estimate; didgpu stops (documented).
+  - Found on the way: `didgpu_cs()` returned NA for "event", "overall" and
+    "calendar" where did stops (no estimable post-treatment cell). Fixed.
+  - Harness lesson: on unbalanced panels pass `first_treat`, as did reads
+    cohorts from gname.
+  - Gate passed and pushed (19af143).
+- 23 Dec, `didgpu_bacon()` against bacondecomp 0.1.1 on 10,000 random
+  panels (1-5 cohorts, cohorts adopting in the last period, always-treated
+  and never-treated units or none, spaced and irregular calendars, outcome
+  scales 1e-3 to 1e4, missing outcomes, dropped rows): 8,210 agree on every
+  2x2 estimate (8e-14 of the outcome's scale), weight (3e-16) and type, and
+  the TWFE coefficient (2e-11, also against `lm()`). The 1,790 others stop
+  in both: missing values (533), unbalanced panels (483), a single cohort
+  with nothing to compare (774; bacondecomp fails with "subscript out of
+  bounds", didgpu says why).
+- 24 Dec, `didgpu_twfe()` against its own definition (`lm()` on the same
+  leads and lags, CR1 with every fixed effect counted) on 10,000 random
+  panels (staggered and on/off treatments, up to 60% of rows dropped,
+  missing outcomes and treatments, spaced calendars, text ids, clusters
+  of units): 6,569 agree, coefficients to 5e-13 and SEs to 4e-9; 3,404
+  collinear in both. 27 that `lm()` estimates are exactly collinear
+  (smallest eigenvalue about 1e-31): `lm()` misses it by rounding and
+  gives meaningless numbers, didgpu stops. With no residual degrees of
+  freedom the SE is `Inf` (the formula's 0/0).
+- 24 Dec, memory and time on large panels (1,000 to 64,000 units x 10
+  periods, each run in a fresh R under a 16 GB cap): `didgpu()` (with and
+  without bootstrap), `didgpu_cs()`, `didgpu_fect()`, `didgpu_bacon()`,
+  `didgpu_twfe()`, `didgpu_freyaldenhoven()`, `didgpu_did_static()`: at
+  640,000 rows every one peaks under 1 GB committed, and memory and time
+  grow linearly. The bootstrap was slow (`didgpu_fect()` fe, 100 reps on
+  4,000 units: 28 s, fect 12 s) because of the resampler; rewriting it
+  (now 7 s) showed it gave a wrong bootstrap for text or factor ids
+  (repeated draws relabelled to `NA`) in `didgpu()` and `didgpu_fect()`.
+  Fixed (NEWS); now equal to DIDmultiplegtDYN 2.4.2 for integer, text and
+  factor ids; numeric-id results unchanged to the last bit. `didgpu_cs()`,
+  `didgpu_did_static()` and `didgpu_freyaldenhoven()` were not affected.
+
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
 1. **Use 'DIDmultiplegtDYN' from GitHub as the reference.** Its authors fixed three
@@ -357,16 +404,16 @@ a switcher's switch row is fixed; see NEWS.)
    | `didgpu_by()`, `didgpu_by_path()`, `didgpu_compute_paths()` | DYN `by`/`by_path` (1,600 panels, 21 Dec) | 2, 1, 1 |
    | `didgpu_bootstrap_more()`, `didgpu_resume()`, `didgpu_init_checkpoint()`, `didgpu_load_checkpoint()`, `didgpu_aggregate_cells()` | a resumed run equals one run (fixed 21 Dec); checkpoint round trip | 1, 2, 1, 1, 1 |
    | `didgpu_loo()` | DYN on each subset (fixed 21 Dec) | 4 |
-   | `didgpu_honest_did()` | HonestDiD on DYN's own `coef` | 4 |
+   | `didgpu_honest_did()` | HonestDiD on DYN's own `coef`; HonestDiD's `honest_did()` on did 2.5.1.906's event study (4,000 random panels, 23 Dec) | 4 |
    | `didgpu_equivalence()`, `didgpu_joint_placebo()` | TOST formula; DYN's `p_jointplacebo` and the Wald formula | 1, 2 |
    | `didgpu_cs()` | did 2.5.1 and 2.5.1.906 `att_gt()` with DRDID 1.4.1; random panels | 18 |
    | `didgpu_cs_aggregate()` | `did::aggte()` of did 2.5.1.906, random windows (11,147 panels) | 3 |
    | `didgpu_cs_continuous()` | contdid `cont_did()`: 2-period panels exact; staggered timing not supported | 2 |
    | `didgpu_fect()`, `didgpu_fect_equivalence()` | fect 2.4.1 (its own algorithms and CV, seeded; random panels, simdata, turnout), fect's `diagtest()` TOST | 16, 1 |
    | `didgpu_fect_placebo()` | `fect(placeboTest = TRUE)` | 2 |
-   | `didgpu_bacon()` | bacondecomp | 2 |
+   | `didgpu_bacon()` | bacondecomp: castle, math_reform, divorce; 10,000 random panels (23 Dec) | 2 |
    | `didgpu_freyaldenhoven()` | eventstudyr | 2 |
-   | `didgpu_twfe()` | fixest | 4 |
+   | `didgpu_twfe()` | fixest; `lm()` with its own leads, lags and CR1 SEs (10,000 random panels, 24 Dec) | 4 |
    | `didgpu_test_sharp_null()` | TestMechs 0.1.0 (GitHub head d95a999): 33,000 random data sets, statistic identical to the last bit (23 Dec); size and power 20 Dec | 1 |
    | `didgpu_did_static()` | DIDmultiplegt 2.1.0 `mode = "old"` with its `lag()` import repaired: 3,355 binary and 1,640 mixed random panels agree, also with several rows per cell | 2 |
    | `didgpu_did_continuous()` | simulation with a known dose-response; Monte Carlo in week 2 | 4 |
