@@ -370,6 +370,47 @@ a switcher's switch row is fixed; see NEWS.)
   Fixed (NEWS); now equal to DIDmultiplegtDYN 2.4.2 for integer, text and
   factor ids; numeric-id results unchanged to the last bit. `didgpu_cs()`,
   `didgpu_did_static()` and `didgpu_freyaldenhoven()` were not affected.
+- 24 Dec, column types (each estimator against its reference, one R
+  process per case): time as integers with gaps, negative numbers, Dates,
+  date-times, padded and unpadded text, mixed-case text, and factors in
+  label, numeric, reversed and ordered level order; ids of 7 kinds in the
+  bootstrap; outcomes and treatments that are logical, integer, decimal,
+  text or factors. Fixed (NEWS): `didgpu()` numbers periods as DYN does
+  (polars dense rank; POSIXct had failed), `didgpu_fect()` reads a factor
+  time by its labels, `didgpu_cs()` stops on non-numeric time like did,
+  and `didgpu_twfe()` and `didgpu_freyaldenhoven()` give clear messages.
+- 24 Dec, rows (same harness): missing outcomes, treatments, periods and
+  ids, duplicated unit-period rows, shuffled rows, data.table and tibble
+  input, unbalanced panels with missing outcomes, for `didgpu()`,
+  `didgpu_cs()`, `didgpu_fect()`, `didgpu_bacon()`, `didgpu_twfe()`,
+  `didgpu_freyaldenhoven()` and `didgpu_did_static()`. Fixed: duplicates
+  in `didgpu_cs()` and `didgpu_fect()` now stop as in did and fect.
+  Documented: DIDmultiplegt pools missing ids into one unit, eventstudyr
+  fails on a missing period.
+- 24 Dec, covariates of `didgpu_cs()` (OR, IPW, DR; 13 kinds: missing,
+  time-varying, integer, logical, factor, text, ordered, unused levels,
+  factor with missing values, mixed): 39/39 equal to did after the fix
+  for factor and text covariates (`model.matrix()` as in did).
+- 24 Dec, `didgpu_cs_continuous()` against contdid 0.1.3 (21 variants):
+  fixed missing ids, duplicates, the dose's row, the base period with
+  spaced periods, and ptetools' checks; documented where contdid fails and
+  its knots on never-treated doses. Same id and duplicate fixes in
+  `didgpu_did_continuous()`.
+- 24 Dec, `didgpu()` options against DYN 2.4.2 (41 cases): weights,
+  clusters, controls, `trends_nonparam`, `predict_het`, `trends_lin`,
+  `same_switchers(_pl)`, `normalized`, `continuous`, switchers in/out,
+  `only_never_switchers`, `dont_drop_larger_lower`, with missing values and
+  odd types: all agree exactly; DYN stops in polars on text or factor
+  clusters and logical controls (documented).
+- 24 Dec, `didgpu_test_sharp_null()` against TestMechs with missing values,
+  logical treatment, row order, tibbles, text clusters and mediator types:
+  factor, text and logical mediators now accepted as TestMechs orders them.
+- 24 Dec, `didgpu_loo()`: 118 leave-one-out estimates (CS fast path and
+  refits, `didgpu()` and `didgpu_fect()`, by cohort, unit and cluster, on
+  balanced, unbalanced, text-id, missing-outcome and no-never-treated
+  panels) equal a manual refit to 1e-10.
+- 24 Dec, install without Suggests (hard dependencies and testthat only):
+  84 files, 1,874 expectations, 0 failures, 160 skipped.
 
 ## Week 1 (21–27 Dec): the new reference, and every function covered
 
