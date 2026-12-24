@@ -86,6 +86,9 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
   if (placebo < 0L) stop("`placebo` must be >= 0.")
   cluster_col <- cluster %||% group
   if (!cluster_col %in% names(df)) stop("cluster column not in df: ", cluster_col)
+  if (!(is.numeric(df[[treatment]]) || is.logical(df[[treatment]])))
+    stop("`treatment` must be numeric or logical (0/1 or FALSE/TRUE).",
+         call. = FALSE)
   # The leads and lags are taken by time value (t - 1, t + 1), which text or a
   # factor does not have; those failed inside the join.
   if (!(is.numeric(df[[time]]) || inherits(df[[time]], c("Date", "POSIXt"))))

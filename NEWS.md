@@ -67,6 +67,19 @@
   because the leads and lags are taken by time value.
 - `didgpu_freyaldenhoven()` gives eventstudyr's two messages for a time
   column that is not numeric or not whole numbers.
+- `didgpu_fect()` with a factor time column put the periods in level order;
+  fect reads a factor by its labels, in sorted order. The average effect
+  agreed, but the effects by event time differed from fect's (or were all
+  `NA` when the levels were reversed). They now equal fect 2.4.5 for
+  factor, text, Date and date-time columns, for `"fe"` and `"ife"`, also on
+  unbalanced panels.
+- `didgpu_twfe()` with a factor or text treatment failed with "'x' must be
+  numeric"; it now says that the treatment must be numeric or logical.
+- Not followed: eventstudyr 1.2.1 leaves a logical policy column logical in
+  its last lag, so the regression treats that lag as a factor and reports
+  `z_lagKFALSE` (the coefficient with its sign flipped) and an `NA`
+  `z_lagKTRUE`. `didgpu_freyaldenhoven()` treats a logical policy as 0/1,
+  and its numbers are eventstudyr's on the same column coded 0/1.
 
 ## Bootstrap with text or factor ids
 

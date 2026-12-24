@@ -82,3 +82,31 @@ test_that("didgpu_twfe() and didgpu_freyaldenhoven() say what a time column must
                    didgpu_twfe(d, "Y", "id", "t", "D", effects = 2L,
                                verbose = FALSE)$results$Effects)
 })
+
+test_that("didgpu_twfe(): a treatment that is not numeric or logical stops", {
+  d <- .tt_panel()
+  expect_identical(didgpu_twfe(transform(d, D = D > 0), "Y", "id", "t", "D",
+                               verbose = FALSE)$results$Effects,
+                   didgpu_twfe(d, "Y", "id", "t", "D", verbose = FALSE)$results$Effects)
+  expect_error(didgpu_twfe(transform(d, D = factor(D)), "Y", "id", "t", "D",
+                           verbose = FALSE),
+               "`treatment` must be numeric or logical", fixed = TRUE)
+})
+
+test_that("didgpu_fect(): a factor time column is read by its labels, as fect does", {
+  set.seed(5); n <- 70L; TT <- 11L; g <- sample(c(0, 3:8), n, TRUE)
+  d <- data.frame(id = rep(seq_len(n), each = TT), t = rep(seq_len(TT), n))
+  d$D <- as.integer(g[d$id] > 0 & d$t >= g[d$id])
+  d$Y <- stats::rnorm(n)[d$id] + 0.1 * d$t + d$D * d$t / 2 + stats::rnorm(nrow(d))
+  fit <- function(p) .tt_q(didgpu_fect(p, "Y", "id", "t", "D", method = "fe",
+    effects = 3L, bootstrap_reps = 0L, verbose = FALSE))$results$Effects[, 1]
+  pc <- d; pc$t <- as.character(d$t)
+  pf <- d; pf$t <- factor(d$t, levels = TT:1)       # the level order is not used
+  e <- fit(pc)
+  expect_false(anyNA(e))
+  expect_identical(fit(pf), e)
+  skip_if_not_installed("fect")
+  r <- .tt_q(fect::fect(Y ~ D, data = pf, index = c("id", "t"), method = "fe",
+                        se = FALSE, force = "two-way"))
+  expect_equal(unname(e), unname(r$att[match(1:3, r$time)]), tolerance = 1e-6)
+})

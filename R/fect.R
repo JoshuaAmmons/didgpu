@@ -426,6 +426,13 @@ didgpu_fect <- function(
 #' @keywords internal
 #' @noRd
 .fect_check_input <- function(df, outcome, group, time, treatment) {
+  # fect reads a factor id or time column as its labels, in sorted order
+  # (fect.default: as.character(), then as.factor()); the level order is not
+  # used. A factor whose levels were not in that order put the periods out of
+  # order, and the effects by event time came out NA.
+  for (v in unique(c(group, time))) {
+    if (is.factor(df[[v]])) df[[v]] <- as.character(df[[v]])
+  }
   for (v in c(treatment, group, time)) {
     if (anyNA(df[[v]])) {
       stop("Missing values in variable \"", v, "\". Remove those rows first.",
