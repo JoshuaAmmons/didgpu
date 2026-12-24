@@ -148,3 +148,34 @@ test_that("didgpu_did_continuous: missing ids are dropped, duplicates stop", {
   expect_equal(f(p), f(d[!d$id %in% 1:2, ]))
   expect_error(f(rbind(d, d[3, ])), "must be unique \\(by tname\\)")
 })
+
+test_that("numeric ids beyond 15 significant digits stay distinct units", {
+  # as.character(), paste() and factor() write 1e15 + 1 and 1e15 + 2 alike.
+  d <- .ir_panel(60L)
+  b <- transform(d, id = id + 1e15)
+  expect_equal(nlevels(factor(b$id)) < 60L, TRUE)   # the trap itself
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  cs <- function(p, ...) Q(didgpu_cs(p, "Y", "id", "t", "D", backend = "r",
+                                     verbose = FALSE, ...))$att_gt
+  expect_equal(cs(b, bootstrap_reps = 0L)$att, cs(d, bootstrap_reps = 0L)$att)
+  expect_equal(cs(b, bootstrap_reps = 20L)$se, cs(d, bootstrap_reps = 20L)$se)
+  fe <- function(p, ...) Q(didgpu_fect(p, "Y", "id", "t", "D", method = "fe",
+                                       verbose = FALSE, ...))$results
+  expect_equal(fe(b, bootstrap_reps = 0L)$ATE[1, 1], fe(d, bootstrap_reps = 0L)$ATE[1, 1])
+  expect_equal(fe(b, bootstrap_reps = 20L)$ATE, fe(d, bootstrap_reps = 20L)$ATE)
+  tw <- function(p) unlist(Q(didgpu_twfe(p, "Y", "id", "t", "D",
+                                         verbose = FALSE))$results$Effects[, 1])
+  expect_equal(tw(b), tw(d))
+  fh <- function(p) Q(didgpu_freyaldenhoven(p, "Y", "D", "id", "t", pre = 0L,
+                                            post = 1L, overidpre = 1L,
+                                            verbose = FALSE))$coefficients
+  expect_equal(fh(b), fh(d))
+  st <- function(p) Q(didgpu_did_static(p, "Y", "id", "t", "D",
+                                        bootstrap_reps = 20L, verbose = FALSE))
+  expect_equal(st(b)[c("did", "se")], st(d)[c("did", "se")])
+  dy <- function(p) Q(didgpu(p, "Y", "id", "t", "D", effects = 2, placebo = 1,
+                             bootstrap_reps = 20L, graph_off = TRUE))$results
+  expect_equal(dy(b)$Effects, dy(d)$Effects)
+  bc <- function(p) Q(didgpu_bacon(p, "Y", "id", "t", "D"))$beta_twfe
+  expect_equal(bc(b), bc(d))
+})

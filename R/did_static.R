@@ -171,6 +171,11 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
 
   se <- NA_real_; ci <- c(NA_real_, NA_real_)
   if (bootstrap_reps > 0L && !is.na(pt$did)) {
+    # Numeric ids and clusters as 1, 2, ...: paste0() and factor() below keep
+    # 15 significant digits, so ids such as 1e15 + 1 and 1e15 + 2 merged. The
+    # clusters keep their order, so the draws are the same.
+    data.table::set(d, j = "G", value = .exact_id(d$G))
+    data.table::set(d, j = "CL", value = .exact_id(d$CL))
     clusters <- unique(d$CL[!is.na(d$CL)])
     nc <- length(clusters)
     # Pre-split row indices by cluster ONCE. The naive approach filters

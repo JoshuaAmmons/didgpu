@@ -48,6 +48,21 @@
   ("Observations are not uniquely defined by unit and time indicators.").
   It used to keep one copy. As in fect, this check comes first and counts
   two rows with missing ids in the same period as duplicates.
+- **Numeric ids with more than 15 significant digits** (such as
+  1e15 + 1, 1e15 + 2, ...) were merged into fewer units, because R's
+  `as.character()`, `paste()` and `factor()` write them alike. On a
+  simulated panel of 70 units `didgpu_twfe()` saw 66 (estimate 1.436
+  instead of 1.276), `didgpu_cs()` gave other ATT(g,t),
+  `didgpu_freyaldenhoven()` and `didgpu_fect()` stopped on duplicates
+  that were not there, and the cluster bootstraps of `didgpu()`,
+  `didgpu_fect()` and `didgpu_did_static()` merged units (SEs 0.369 and
+  0.377 instead of 'DIDmultiplegtDYN''s 0.263 and 0.349). They now number
+  such ids exactly and give the numbers of the same panel with ids
+  1, 2, ...; other ids are unchanged, to the last bit. The estimates of
+  `didgpu()` and `didgpu_bacon()` were not affected. Not followed: `lm(y ~ factor(id))`
+  and eventstudyr 1.2.1 merge such ids too (eventstudyr's estimate was 0.05
+  instead of 0.39), and fect 2.4.5 and bacondecomp stop; did,
+  'DIDmultiplegtDYN' and 'DIDmultiplegt' keep them apart.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

@@ -2467,3 +2467,8 @@
   if (is.factor(v)) v <- as.character(v)
   as.integer(data.table::frank(v, ties.method = "dense", na.last = "keep"))
 }
+
+# Numeric unit ids as 1, 2, ... in their sorted order; other ids unchanged.
+# as.character(), paste(), factor() and tapply() keep 15 significant digits,
+# so numeric ids such as 1e15 + 1 and 1e15 + 2 would be taken for one unit.
+.exact_id <- function(v) if (is.numeric(v)) .dyn_rank(v) else v

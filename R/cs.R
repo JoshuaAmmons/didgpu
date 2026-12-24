@@ -217,6 +217,10 @@ didgpu_cs <- function(
   # dispatcher. Covariates supported across all three.
   # The estimation code never sees the user's column names (.safe_columns).
   safe <- .safe_columns(df, args)
+  # Numeric unit ids become 1, 2, ... in their sorted order. The estimation code
+  # keys units by as.character(), which keeps 15 significant digits, so
+  # numeric ids such as 1e15 + 1 and 1e15 + 2 were taken for one unit.
+  safe$df[[safe$args$group]] <- .exact_id(safe$df[[safe$args$group]])
   att_gt <- .cs_compute_att_gt(safe$df, safe$args, verbose = verbose)
   if (bootstrap_reps > 0L) {
     boot_kind <- args$bootstrap_kind %||% "cluster"

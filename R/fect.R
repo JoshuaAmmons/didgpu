@@ -433,6 +433,9 @@ didgpu_fect <- function(
   for (v in unique(c(group, time))) {
     if (is.factor(df[[v]])) df[[v]] <- as.character(df[[v]])
   }
+  # Numeric ids as 1, 2, ... (see .exact_id): fect, and didgpu before, took
+  # ids such as 1e15 + 1 and 1e15 + 2 for one unit.
+  df[[group]] <- .exact_id(df[[group]])
   # fect checks this first (fect.default), on every row, a missing id or
   # period included; didgpu used to keep one copy of a duplicated row.
   if (anyDuplicated(paste(df[[group]], "_", df[[time]], sep = "")) > 0L) {

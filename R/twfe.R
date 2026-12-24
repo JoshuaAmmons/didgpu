@@ -137,7 +137,7 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
   # --- Two-way FE absorption via iterative demeaning (Gaure 2013). ---
   cols <- c("Y_XX", reg_names)
   M <- as.matrix(d[, cols, with = FALSE])
-  g_idx <- as.integer(factor(d$G_XX))
+  g_idx <- as.integer(factor(.exact_id(d$G_XX)))   # exact for ids such as 1e15 + 1
   t_idx <- as.integer(factor(d$T_XX))
   Md <- .twfe_demean(M, g_idx, t_idx, tol = tol, max_iter = max_iter)
 
@@ -248,7 +248,7 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
 #' @keywords internal
 #' @noRd
 .twfe_cluster_vcov <- function(Xd, resid, cluster, XtX_inv, n_obs, k_params) {
-  cl <- as.integer(factor(cluster))
+  cl <- as.integer(factor(.exact_id(cluster)))
   G <- length(unique(cl))
   k <- ncol(Xd)
   meat <- matrix(0, k, k)

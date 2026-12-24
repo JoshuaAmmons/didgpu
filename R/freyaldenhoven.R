@@ -127,7 +127,7 @@
 #' @keywords internal
 #' @noRd
 .fhs_cluster_vcov <- function(bread, Xhat, resid, cl, n_obs, k) {
-  cli <- as.integer(factor(cl))
+  cli <- as.integer(factor(.exact_id(cl)))
   G <- length(unique(cli))
   Xu <- Xhat * resid
   sg <- rowsum(Xu, cli, reorder = FALSE)
@@ -264,9 +264,12 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
     stop("timevar column in dataset should be a vector of integers.")
   .didgpu_keep <- !is.na(dt[[id]]) & !is.na(dt[[time]])
   dt <- dt[.didgpu_keep]
+  # Numeric unit ids as 1, 2, ... in sorted order: paste(), tapply() and factor()
+  # keep 15 significant digits, so ids such as 1e15 + 1 and 1e15 + 2 were
+  # one unit (a false "do not uniquely identify" stop).
+  data.table::set(dt, j = id, value = .exact_id(dt[[id]]))
   # eventstudyr's checks on the panel, with its messages.
-  idt <- paste(dt[[id]], dt[[time]], sep = "\r")
-  n_keys <- length(unique(idt))
+  n_keys <- nrow(unique(data.table::data.table(dt[[id]], dt[[time]])))
   if (n_keys != length(unique(dt[[id]])) * length(unique(dt[[time]])))
     warning("Dataset is unbalanced.", call. = FALSE)
   if (n_keys != nrow(dt))
@@ -319,7 +322,7 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   mdt <- dt[.didgpu_keep]
   if (nrow(mdt) == 0L) stop("no complete rows after building leads/lags.")
 
-  g_idx <- as.integer(factor(mdt[[id]]))
+  g_idx <- as.integer(factor(.exact_id(mdt[[id]])))
   t_idx <- as.integer(factor(mdt[[time]]))
   cl    <- mdt[[cluster_col]]
 

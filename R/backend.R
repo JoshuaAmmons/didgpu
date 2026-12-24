@@ -814,7 +814,9 @@ didgpu_backend_info <- function() {
   cluster_col <- args$cluster %||% args$group
   ids <- df[[cluster_col]]
   # Build index list per cluster level, then sample clusters with replacement.
-  by_clust <- split(seq_len(nrow(df)), ids)
+  # split() goes through factor(), which writes numeric ids such as
+  # 1e15 + 1 and 1e15 + 2 alike; their ranks keep them apart, in the same order.
+  by_clust <- split(seq_len(nrow(df)), .exact_id(ids))
   picks <- if (isTRUE(args$boot_stream)) {
     .boot_picks(length(by_clust), args$seed, iter_seed - args$seed)
   } else sample(length(by_clust), length(by_clust), replace = TRUE)
