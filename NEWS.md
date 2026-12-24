@@ -65,6 +65,13 @@
   and eventstudyr 1.2.1 merge such ids too (eventstudyr's estimate was 0.05
   instead of 0.39), and fect 2.4.5 and bacondecomp stop; did,
   'DIDmultiplegtDYN' and 'DIDmultiplegt' keep them apart.
+- The cluster bootstrap of `didgpu_cs()` and the bootstrap of
+  `didgpu_did_static()` drew units in the order they first appear in the
+  data, so the same panel with its rows in another order gave other SEs
+  (found by checking each estimator against itself on relabelled,
+  shuffled, shifted and rescaled copies of 32 random panels). They now draw
+  in sorted order; on a panel sorted by unit, with the units as clusters
+  (the default), the SEs are unchanged.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

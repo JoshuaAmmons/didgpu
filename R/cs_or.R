@@ -497,7 +497,9 @@
   if (!is.numeric(panel[[args$group]]))
     panel[[args$group]] <- .id_code(panel[[args$group]])
   grp_vec <- panel[[args$group]]
-  units   <- unique(grp_vec)
+  # Units are drawn in sorted order, so the SEs do not depend on the order
+  # of the rows (they did: unique() kept the order the units first appear in).
+  units   <- sort(unique(grp_vec))
   # Row positions per unit, computed once. This also removes a full-panel
   # scan per (replicate x pick), which was O(B * n_units * nrow).
   rows_by_unit <- split(seq_len(nrow(panel)),

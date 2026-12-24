@@ -176,7 +176,10 @@ didgpu_did_static <- function(df, outcome, group, time, treatment,
     # clusters keep their order, so the draws are the same.
     data.table::set(d, j = "G", value = .exact_id(d$G))
     data.table::set(d, j = "CL", value = .exact_id(d$CL))
+    # Sorted, so the SE does not depend on the order of the rows (unique()
+    # kept the order the clusters first appear in).
     clusters <- unique(d$CL[!is.na(d$CL)])
+    clusters <- clusters[order(clusters, method = "radix")]
     nc <- length(clusters)
     # Pre-split row indices by cluster ONCE. The naive approach filters
     # `d[CL == draw[i]]` for every drawn cluster on every replicate, which is

@@ -186,3 +186,14 @@ test_that("clusters beyond 15 significant digits stay distinct", {
     placebo = 1, cluster = "cl", graph_off = TRUE))$results$Effects
   expect_equal(f(transform(d, cl = cl + 1e15)), f(d))
 })
+
+test_that("bootstrap SEs do not depend on the order of the rows", {
+  d <- .ir_panel(60L); set.seed(9); s <- d[sample(nrow(d)), ]
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  cs <- function(p) Q(didgpu_cs(p, "Y", "id", "t", "D", bootstrap_reps = 15L,
+                                backend = "r", verbose = FALSE))$att_gt$se
+  expect_equal(cs(s), cs(d))
+  st <- function(p) Q(didgpu_did_static(p, "Y", "id", "t", "D",
+                                        bootstrap_reps = 15L, verbose = FALSE))$se
+  expect_equal(st(s), st(d))
+})
