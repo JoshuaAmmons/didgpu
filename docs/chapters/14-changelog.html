@@ -601,6 +601,9 @@ ul.task-list li input[type="checkbox"] {
 <li><code>didgpu_cs()</code> now stops, as did does, when the time column or <code>first_treat</code> is not numeric (“The time variable ‘t’ must be numeric. Please convert it.”). With a Date column it counted event time in days: the event study split cohorts between event times 365 and 366, and averaged the wrong cells. Group and calendar labels were day numbers. Text and factor columns failed inside the estimator.</li>
 <li><code>didgpu_twfe()</code> with a text or factor time column failed inside a join. It now says that the column must be numeric, a Date or a date-time, because the leads and lags are taken by time value.</li>
 <li><code>didgpu_freyaldenhoven()</code> gives eventstudyr’s two messages for a time column that is not numeric or not whole numbers.</li>
+<li><code>didgpu_fect()</code> with a factor time column put the periods in level order; fect reads a factor by its labels, in sorted order. The average effect agreed, but the effects by event time differed from fect’s (or were all <code>NA</code> when the levels were reversed). They now equal fect 2.4.5 for factor, text, Date and date-time columns, for <code>"fe"</code> and <code>"ife"</code>, also on unbalanced panels.</li>
+<li><code>didgpu_twfe()</code> with a factor or text treatment failed with “‘x’ must be numeric”; it now says that the treatment must be numeric or logical.</li>
+<li>Not followed: eventstudyr 1.2.1 leaves a logical policy column logical in its last lag, so the regression treats that lag as a factor and reports <code>z_lagKFALSE</code> (the coefficient with its sign flipped) and an <code>NA</code> <code>z_lagKTRUE</code>. <code>didgpu_freyaldenhoven()</code> treats a logical policy as 0/1, and its numbers are eventstudyr’s on the same column coded 0/1.</li>
 </ul>
 </section>
 <section id="bootstrap-with-text-or-factor-ids" class="level2" data-number="17.3">
