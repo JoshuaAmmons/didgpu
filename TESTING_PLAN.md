@@ -409,6 +409,23 @@ a switcher's switch row is fixed; see NEWS.)
   refits, `didgpu()` and `didgpu_fect()`, by cohort, unit and cluster, on
   balanced, unbalanced, text-id, missing-outcome and no-never-treated
   panels) equal a manual refit to 1e-10.
+- 24 Dec, Monte Carlo of `didgpu_fect_placebo()` ("fe", 100 units x 12
+  periods, 3 placebos): estimates unbiased (|mean| < 0.005, SE 0.11),
+  bootstrap SEs within 2% of the Monte Carlo spread, per-horizon size
+  4.3–6.0% (300 panels, MC se 1.3%), power 99.5% against an anticipation
+  effect of 0.5 at -1. The joint Wald test (didgpu's own; fect pools the
+  placebos instead) has size 7.7% with 99 bootstrap draws and 6.0% with
+  299; with the true covariance 5.0%. A Hotelling F correction would give
+  6.3% at 99 draws. Not changed: question for the maintainer.
+- 24 Dec, a new paper's data: the Medicaid-expansion panel of HonestDiD's
+  README (Mixtape Sessions' `ehec_data.dta`, 46 states x 2008-2019,
+  cohorts 2014-2019), read with haven, both as Stata-labelled columns and
+  as plain numbers. `didgpu_cs()` (never/not-yet x OR/IPW/DR, and the
+  universal-base event study), `didgpu()` (5 effects, 4 placebos, with
+  and without the survey weights), `didgpu_fect()` (fe, ife),
+  `didgpu_bacon()`, `didgpu_twfe()`, `didgpu_freyaldenhoven()` and
+  `didgpu_did_static()`: all equal their references to 1e-9, labelled or
+  not.
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
