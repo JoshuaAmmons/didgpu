@@ -132,7 +132,13 @@ didgpu_did_continuous <- function(df, outcome, treatment, id, time,
   # same name, so the user's names must not reach it.
   d <- data.table::data.table(id_XX = df[[id]], T_XX = df[[time]],
                               Y_XX = df[[outcome]], D_XX = df[[treatment]])
-  d <- d[!is.na(Y_XX) & !is.na(D_XX) & !is.na(T_XX)]
+  # A row without an id belongs to no unit (it was pooled into one), and a
+  # unit observed twice in a period has no first difference (the copy that
+  # came first or last in the data was used), as in didgpu_cs_continuous().
+  d <- d[!is.na(Y_XX) & !is.na(D_XX) & !is.na(T_XX) & !is.na(id_XX)]
+  if (anyDuplicated(d, by = c("id_XX", "T_XX")) > 0L)
+    stop("The value of idname must be unique (by tname). Some units are ",
+         "observed more than once in a period.", call. = FALSE)
   # One span for everybody: over a shorter one the common trend is another.
   span <- range(d$T_XX)
   whole <- d[, list(ok = all(span %in% T_XX)), by = "id_XX"]

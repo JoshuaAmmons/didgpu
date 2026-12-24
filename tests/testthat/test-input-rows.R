@@ -136,3 +136,15 @@ test_that("didgpu(): text or factor clusters and a logical control", {
   expect_equal(f(transform(d, x = x > 0), controls = "x"),
                f(transform(d, x = as.numeric(x > 0)), controls = "x"))
 })
+
+test_that("didgpu_did_continuous: missing ids are dropped, duplicates stop", {
+  set.seed(8); nU <- 400L; dD <- rnorm(nU)
+  d <- data.frame(id = rep(seq_len(nU), each = 2L), t = rep(1:2, nU),
+                  D = as.numeric(rbind(0, dD)),
+                  Y = as.numeric(rbind(0, 0.3 + 2 * dD + rnorm(nU, 0, 0.5))))
+  f <- function(p) suppressMessages(didgpu_did_continuous(
+    p, "Y", "D", "id", "t", bootstrap_reps = 0, verbose = FALSE))$effect.d
+  p <- d; p$id[c(1, 4)] <- NA                # unit 1's first row, unit 2's last
+  expect_equal(f(p), f(d[!d$id %in% 1:2, ]))
+  expect_error(f(rbind(d, d[3, ])), "must be unique \\(by tname\\)")
+})

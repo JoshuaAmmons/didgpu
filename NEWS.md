@@ -73,6 +73,10 @@
   - ptetools' checks, with its messages: periods must be positive integers,
     a cohort must be one of the periods, and a cohort after the last period
     is never treated. With no untreated unit it stops with contdid's message.
+- `didgpu_did_continuous()` likewise drops rows with a missing id (they
+  formed one unit when they covered the first and the last period) and
+  stops on a duplicated unit-period row (it used whichever copy came first
+  or last in the data).
 - Not followed in contdid 0.1.3: it fails on a missing outcome, dose, id or
   period, on an unbalanced panel (all "non-finite response" or similar) and
   on a dose of whole numbers (0 to 10 on a simulated panel: "invalid
@@ -87,7 +91,11 @@
   are missing, zero for some units or rows, or whole numbers; clusters with
   missing values; controls that are missing or whole numbers;
   `trends_nonparam` with missing values or text; and all of these at once.
-  Estimates, SEs and counts agree exactly. Not followed: 'DIDmultiplegtDYN'
+  So do `predict_het`, `trends_lin` (alone and with `trends_nonparam`),
+  `same_switchers` (with `same_switchers_pl`), `normalized`, `continuous`,
+  `switchers = "in"` and `"out"`, `only_never_switchers` and
+  `dont_drop_larger_lower`, with and without missing outcomes and
+  treatments. Estimates, SEs and counts agree exactly. Not followed: 'DIDmultiplegtDYN'
   stops inside polars on a text or factor `cluster` ("conversion from `str`
   to `f64`", "cannot cast categorical type") and on a logical control
   ("`subtract` operation not supported"). `didgpu()` runs, and its numbers
