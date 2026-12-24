@@ -86,6 +86,11 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
   if (placebo < 0L) stop("`placebo` must be >= 0.")
   cluster_col <- cluster %||% group
   if (!cluster_col %in% names(df)) stop("cluster column not in df: ", cluster_col)
+  # The leads and lags are taken by time value (t - 1, t + 1), which text or a
+  # factor does not have; those failed inside the join.
+  if (!(is.numeric(df[[time]]) || inherits(df[[time]], c("Date", "POSIXt"))))
+    stop("`time` must be numeric, a Date or a date-time: the leads and lags ",
+         "are taken by time value.", call. = FALSE)
 
   # Build the working table by direct extraction so a cluster column
   # that coincides with group/time/treatment doesn't create duplicate

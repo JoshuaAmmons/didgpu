@@ -164,6 +164,17 @@ didgpu_cs <- function(
            "period a unit is first treated, 0 if never).")
     }
   }
+  # did's own checks (pre_process_did2.R): its periods and cohorts are
+  # numbers. A Date or text time column would count event time in days or
+  # fail inside the estimator, so stop as did does.
+  if (!is.numeric(df[[time]])) {
+    stop("The time variable '", time, "' must be numeric. Please convert it.",
+         call. = FALSE)
+  }
+  if (!is.null(first_treat) && !is.numeric(df[[first_treat]])) {
+    stop("The group variable '", first_treat,
+         "' must be numeric. Please convert it.", call. = FALSE)
+  }
   if (!is.null(covariates)) {
     miss <- setdiff(covariates, names(df))
     if (length(miss)) stop("covariates not in df: ", paste(miss, collapse = ", "))

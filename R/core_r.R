@@ -92,8 +92,8 @@
   d[, `:=`(grp_orig_XX = group_XX, time_orig_XX = time_XX)]
   # Recode group and time to consecutive integers so the U-statistic
   # arithmetic doesn't depend on raw labels.
-  d[, group_XX := as.integer(factor(group_XX, levels = sort(unique(group_XX))))]
-  d[, time_XX  := as.integer(factor(time_XX,  levels = sort(unique(time_XX))))]
+  d[, group_XX := .dyn_rank(group_XX)]
+  d[, time_XX  := .dyn_rank(time_XX)]
   data.table::setkeyv(d, c("group_XX", "time_XX"))
 
   # Un-aggregated data: collapse to one row per (group, time) cell.
@@ -2455,4 +2455,15 @@
       backend        = "r"
     )
   }
+}
+
+# Number groups or periods 1, 2, ... the way DIDmultiplegtDYN does, with
+# polars' dense rank (did_multiplegt_main.R:362-363): numbers, Dates and
+# date-times by value; text by byte order, so "B" comes before "a" and "10"
+# before "9"; a factor by the byte order of its labels, not by its level
+# order. factor() gave every date-time NA, so a POSIXct time column left
+# nothing to estimate.
+.dyn_rank <- function(v) {
+  if (is.factor(v)) v <- as.character(v)
+  as.integer(data.table::frank(v, ties.method = "dense", na.last = "keep"))
 }

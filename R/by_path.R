@@ -70,10 +70,10 @@ didgpu_compute_paths <- function(df, outcome, group, time, treatment,
   d[, time_path_XX := d[[time]]]
   d[, treatment_path_XX := d[[treatment]]]
   # Stable integer encodings for sorting.
-  d[, group_path_int_XX := as.integer(factor(group_path_XX,
-                                               levels = sort(unique(group_path_XX))))]
-  d[, time_path_int_XX := as.integer(factor(time_path_XX,
-                                              levels = sort(unique(time_path_XX))))]
+  # Numbered as the estimator numbers them (.dyn_rank), so a path's
+  # periods are the ones DIDmultiplegtDYN's time_XX gives.
+  d[, group_path_int_XX := .dyn_rank(group_path_XX)]
+  d[, time_path_int_XX := .dyn_rank(time_path_XX)]
 
   # Per-group baseline treatment: value at the group's OWN first period
   # with non-missing treatment (same rule as core_r.R and the reference).

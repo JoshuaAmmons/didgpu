@@ -38,6 +38,36 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## Time columns that are dates, date-times, text or factors
+
+- `didgpu()` with a date-time (`POSIXct`) time column stopped with "No
+  treatment effect can be estimated": every period became `NA`. It now
+  numbers the periods as 'DIDmultiplegtDYN' does, with polars' dense rank.
+  Numbers, Dates and date-times sort by value. Text sorts by byte order,
+  so `"B"` comes before `"a"` and `"10"` before `"9"`. A factor sorts by the
+  byte order of its labels, not by its level order, as in
+  'DIDmultiplegtDYN'. Before, didgpu used the locale's order for text and
+  the level order for factors, which gave other estimates for mixed-case
+  text and for factors whose levels are not in label order. Integer,
+  numeric and Date columns give the numbers they gave before. On twelve
+  kinds of time column (integers, gaps, negative numbers, Dates,
+  date-times in UTC and local time, padded and unpadded text, mixed-case
+  text, and factors in label, numeric, reversed and ordered level order),
+  `didgpu()` now gives the estimates of 'DIDmultiplegtDYN' 2.4.2
+  exactly, and so do `by_path` and the bootstrap. So does
+  `didgpu_did_static()`, against 'DIDmultiplegt'.
+- `didgpu_cs()` now stops, as did does, when the time column or
+  `first_treat` is not numeric ("The time variable 't' must be numeric.
+  Please convert it."). With a Date column it counted event time in days:
+  the event study split cohorts between event times 365 and 366, and
+  averaged the wrong cells. Group and calendar labels were day numbers.
+  Text and factor columns failed inside the estimator.
+- `didgpu_twfe()` with a text or factor time column failed inside a join.
+  It now says that the column must be numeric, a Date or a date-time,
+  because the leads and lags are taken by time value.
+- `didgpu_freyaldenhoven()` gives eventstudyr's two messages for a time
+  column that is not numeric or not whole numbers.
+
 ## Bootstrap with text or factor ids
 
 - **The cluster bootstrap of `didgpu()` and `didgpu_fect()` was wrong when

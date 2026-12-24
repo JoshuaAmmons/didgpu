@@ -257,8 +257,11 @@ didgpu_freyaldenhoven <- function(df, outcome, policy, id, time,
   # columns with exactly these names.
   # A row without an outcome still says what the policy was, so it stays until
   # the leads and lags are built.
-  if (!is.numeric(dt[[time]]) || any(dt[[time]] %% 1 != 0, na.rm = TRUE))
-    stop("`time` must be a column of whole numbers.")
+  # eventstudyr's two checks, with its messages (EventStudy.R:204-207).
+  if (!is.numeric(dt[[time]]))
+    stop("timevar column in dataset should be numeric.")
+  if (any(dt[[time]] %% 1 != 0, na.rm = TRUE))
+    stop("timevar column in dataset should be a vector of integers.")
   .didgpu_keep <- !is.na(dt[[id]]) & !is.na(dt[[time]])
   dt <- dt[.didgpu_keep]
   # eventstudyr's checks on the panel, with its messages.
