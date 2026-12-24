@@ -40,9 +40,10 @@
 #' @param df A data.frame. Cross-sectional; one row per observation. Rows with
 #'   a missing `d`, `m` or `y` are left out.
 #' @param d Character. Column name of the binary treatment (0/1).
-#' @param m Character. Column name of the mediator: numeric, with at least two
-#'   levels, in the order in which the treatment can move it. Any values will
-#'   do; 'TestMechs' needs them to be 0, 1, ..., K - 1.
+#' @param m Character. Column name of the mediator, with at least two
+#'   levels, in the order in which the treatment can move it: numbers
+#'   (any values will do; 'TestMechs' needs them to be 0, 1, ..., K - 1),
+#'   a factor (in level order), text (in sorted order) or logical.
 #' @param y Character. Column name of the outcome.
 #' @param method Only `"CS"` (Cox-Shi).
 #' @param num_Ybins Integer or NULL. The number of quantile bins for `y`. `NULL`
@@ -98,7 +99,18 @@ didgpu_test_sharp_null <- function(df, d, m, y, method = "CS",
   if (!setequal(unique(as.numeric(D)), c(0, 1))) {
     stop("`", d, "` must be 0 or 1, with both present.")
   }
-  if (!is.numeric(M)) stop("`", m, "` must be numeric.")
+  # A factor mediator is ordered by its levels and text by its sorted values
+  # (C locale), as 'TestMechs' orders them (dplyr::arrange) with three or
+  # more levels; a logical one is 0/1. didgpu refused all three.
+  if (is.factor(M)) {
+    M <- as.integer(droplevels(M))
+  } else if (is.character(M)) {
+    M <- match(M, sort(unique(M), method = "radix"))
+  } else if (is.logical(M)) {
+    M <- as.integer(M)
+  } else if (!is.numeric(M)) {
+    stop("`", m, "` must be numeric, logical, text or a factor.")
+  }
   M <- match(M, sort(unique(M)))
   K <- max(M)
   if (K < 2L) stop("Mediator must have at least 2 levels.")

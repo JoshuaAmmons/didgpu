@@ -21,9 +21,10 @@ a missing \code{d}, \code{m} or \code{y} are left out.}
 
 \item{d}{Character. Column name of the binary treatment (0/1).}
 
-\item{m}{Character. Column name of the mediator: numeric, with at least two
-levels, in the order in which the treatment can move it. Any values will
-do; 'TestMechs' needs them to be 0, 1, ..., K - 1.}
+\item{m}{Character. Column name of the mediator, with at least two
+levels, in the order in which the treatment can move it: numbers
+(any values will do; 'TestMechs' needs them to be 0, 1, ..., K - 1),
+a factor (in level order), text (in sorted order) or logical.}
 
 \item{y}{Character. Column name of the outcome.}
 

@@ -128,3 +128,17 @@ test_that("sharp null: no degrees of freedom and a positive statistic reject, as
   expect_true(o$reject)
   expect_identical(o$pval, 0)
 })
+
+test_that("sharp null: factor, text and logical mediators", {
+  skip_if_not_installed("quadprog")
+  skip_if_not_installed("osqp")
+  skip_if_not_installed("Rglpk")
+  g <- function(p) unlist(didgpu_test_sharp_null(p, "D", "M", "Y")[c("test_stat", "cv", "pval")])
+  d <- .sn_data(3, 0.25); a <- g(d)
+  expect_equal(g(transform(d, M = factor(M))), a)
+  expect_equal(g(transform(d, M = c("a", "b", "c")[M + 1])), a)
+  expect_equal(g(transform(d, M = factor(2 - M, levels = 2:0))), a)
+  expect_equal(g(transform(d, M = c("c", "b", "a")[M + 1])), g(transform(d, M = 2 - M)))
+  d <- .sn_data(2, 0.25)
+  expect_equal(g(transform(d, M = M == 1)), g(d))
+})

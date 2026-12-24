@@ -92,6 +92,14 @@
   to `f64`", "cannot cast categorical type") and on a logical control
   ("`subtract` operation not supported"). `didgpu()` runs, and its numbers
   equal those with the clusters coded as numbers or the control as 0/1.
+- `didgpu_test_sharp_null()` takes a factor mediator (in level order), a
+  text one (in sorted order) and a logical one, as 'TestMechs' does; it
+  asked for numbers. With three or more levels its numbers are those of
+  'TestMechs' for each. With two levels 'TestMechs' compares the labels
+  with 0 and 1, so it tests something else on text, and on a factor whose
+  levels are not in the order of its labels (not followed, as for numbers
+  other than 0 and 1). Missing values, a logical treatment, row order,
+  tibbles and text clusters give the numbers of 'TestMechs'.
 - Not followed: 'DIDmultiplegt' (`mode = "old"`) puts all the rows with a
   missing id into one unit, so on a simulated panel it counted 58
   switchers instead of 56. `didgpu_did_static()` drops those rows, as
