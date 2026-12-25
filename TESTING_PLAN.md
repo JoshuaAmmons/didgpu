@@ -466,6 +466,11 @@ a switcher's switch row is fixed; see NEWS.)
   periods; didgpu equals DIDmultiplegt there, checked to 3e-16), twfe 3 SEs
   off by up to 3e-4 (fixest drops a singleton unit; didgpu keeps it, as
   `lm()` does).
+- 24 Dec, regression rerun of the random `didgpu()` audit with random options
+  (aud2/dynD.R, dynC.R) against DIDmultiplegtDYN 2.4.2, 40 minutes: 2,164
+  runs, 1,895 match, 238 both stop, 28 only DYN stops (its own internal
+  errors), 3 differ only where nothing is estimable (DYN's `Av_tot_eff`
+  0 with SE 0, didgpu `NA`; documented in NEWS).
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
