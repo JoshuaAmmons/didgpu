@@ -152,26 +152,28 @@ print(fit)
 ```
 
 ```
-didgpu result
-  backend         : r
-  effects         : 4
-  placebos        : 1
-  bootstrap reps  : 100 (used 101 cells)
-  checkpoint_dir  : checkpoints/example
+----------------------------------------------------------------------
+       Estimation of treatment effects: Event-study effects
+----------------------------------------------------------------------
+             Estimate SE      LB CI   UB CI   N   Switchers
+Effect_1     0.44881  0.09772 0.25728 0.64033 807 60       
+Effect_2     0.97629  0.08222 0.81514 1.13744 752 60       
+Effect_3     1.25838  0.09693 1.06840 1.44836 701 60       
+Effect_4     1.00268  0.09319 0.82003 1.18533 657 60       
 
-Effects:
-         Estimate     SE  LB.CI  UB.CI    N  Switchers   N.w  Switchers.w
-Effect_1   0.5079 0.0671 0.3764 0.6394  364         44  364           44
-Effect_2   0.8701 0.0699 0.7332 1.0070  321         40  321           40
-Effect_3   1.0478 0.0758 0.8993 1.1963  281         36  281           36
-Effect_4   ...
+Test of joint nullity of the effects : p-value = 0.0000
+----------------------------------------------------------------------
+    Average cumulative (total) effect per treatment unit
+----------------------------------------------------------------------
+ Estimate        SE     LB CI     UB CI         N Switchers 
+  0.92154   0.07082   0.78273   1.06035     1,107       240 
+Average number of time periods over which a treatment effect is accumulated: 2.5000
 
-Placebos:
-          Estimate     SE  ...
-Placebo_1  -0.1778 0.1110 ...
-
-Joint test of all effects:  p = 0.0000
-Joint test of all placebos: p = 0.4530
+----------------------------------------------------------------------
+     Testing the parallel trends and no anticipation assumptions
+----------------------------------------------------------------------
+ Estimate        SE     LB CI     UB CI         N Switchers 
+  0.02132   0.11009  -0.19445   0.23709       807        60
 ```
 
 ## Checkpoint & resume
