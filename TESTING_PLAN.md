@@ -526,6 +526,13 @@ a switcher's switch row is fixed; see NEWS.)
   result without estimates, and `didgpu_glance()`'s message. The rest stop
   by design with clear messages (tidy/glance only for `didgpu()` and CS
   results, HonestDiD needs placebos and a universal CS base).
+- 25 Dec, checkpoints with every id type (integer, text, factor, 1e15;
+  with and without clusters): 6 replicates + `didgpu_bootstrap_more(6)` equal
+  a 12-replicate run, and `didgpu_resume()` equals the run. The remaining
+  helpers (`didgpu_summarize_panel()`, `didgpu_estimate_runtime()`,
+  `didgpu_compute_paths()`, `didgpu_event_study_data()`, `didgpu_compare()`
+  (passes), `didgpu_aggregate_cells()`, `didgpu_simulate_panel_bidir()`) run
+  on panels with text, factor and 1e15 ids, missing values, gaps and years.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
