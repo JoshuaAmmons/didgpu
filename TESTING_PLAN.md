@@ -545,6 +545,12 @@ a switcher's switch row is fixed; see NEWS.)
   with old numbers; replaced with the actual output. `print()` of a
   `didgpu()` fit is line for line DIDmultiplegtDYN 2.4.2's, apart from DYN's
   funding acknowledgement.
+- 25 Dec, memory and time at 640,000 rows rerun after the 24 Dec changes:
+  every estimator as fast as before or faster (fect fe 477 -> 137 s, the
+  `didgpu()` bootstrap 524 -> 387 s), peak commit under 0.9 GB; a factor
+  covariate adds 1.3 s to `didgpu_cs()`. The CS cluster bootstrap, not
+  measured before, took 2,353 s for 20 replicates; rewritten (38 s,
+  bit-identical SEs on 6 panels).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

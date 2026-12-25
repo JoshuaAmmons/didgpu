@@ -84,6 +84,12 @@
   anything but a `didgpu()` result says so, as `didgpu_tidy()` does, instead
   of "inherits(x, "didgpu_result") is not TRUE". Found by calling every
   method on 308 fits of 40 random panels.
+- The cluster bootstrap of `didgpu_cs()` is about 60 times faster on large
+  panels: 20 replicates on 64,000 units took 39 minutes and now take 38
+  seconds. Each replicate was built one drawn unit at a time; it is now
+  gathered at once. The SEs are the same to the last bit. Found by
+  rerunning the memory and time audit at 640,000 rows, where every other
+  estimator was as fast as on 24 Dec or faster.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

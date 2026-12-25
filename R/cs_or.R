@@ -510,21 +510,15 @@
     set.seed(args$seed + b, kind = "Mersenne-Twister")
     picks <- sample(units, length(units), replace = TRUE)
     OFFSET <- max(as.numeric(units), na.rm = TRUE) + 1L
-    rep_dfs <- vector("list", length(picks))
-    pcount <- integer(length(units))
-    names(pcount) <- as.character(units)
-    for (i in seq_along(picks)) {
-      u <- picks[i]
-      key <- as.character(u)
-      pcount[key] <- pcount[key] + 1L
-      block <- panel[rows_by_unit[[key]], , drop = FALSE]
-      if (pcount[key] > 1L) {
-        shift <- (pcount[key] - 1L) * OFFSET
-        block[[args$group]] <- as.numeric(block[[args$group]]) + shift
-      }
-      rep_dfs[[i]] <- block
-    }
-    df_b <- data.table::rbindlist(rep_dfs)
+    # The drawn units' rows, in the order drawn; the k-th draw of a unit gets
+    # its id shifted by (k - 1) * OFFSET. Built in one gather: one subset per
+    # drawn unit took 2 minutes a replicate on 64,000 units.
+    idx <- rows_by_unit[match(picks, units)]
+    occ <- stats::ave(seq_along(picks), match(picks, units), FUN = seq_along)
+    df_b <- panel[unlist(idx, use.names = FALSE), , drop = FALSE]
+    shift <- rep((occ - 1L) * OFFSET, lengths(idx))
+    if (any(shift > 0)) df_b[[args$group]] <- as.numeric(df_b[[args$group]]) + shift
+    rownames(df_b) <- NULL
     att_b <- tryCatch(
       .cs_compute_att_gt(as.data.frame(df_b), c(args, in_bootstrap = TRUE),
                          verbose = FALSE),
