@@ -510,6 +510,14 @@ a switcher's switch row is fixed; see NEWS.)
   `Av_tot_eff` only: a replicate where DYN reports its placeholder 0
   (nothing estimable, or one direction's dose changes summing to 0) enters
   DYN's SE as 0. Documented in NEWS.
+- 25 Dec, backends after the id and bootstrap changes (RTX PRO 5000; 12
+  panels x base, text, 1e15 and shuffled ids): `didgpu()` r = cpu = cuda
+  to 1e-10, with and without a seeded bootstrap; `didgpu_cs()` r = cuda for
+  estimates and analytic SEs, with and without a factor covariate. The CS
+  bootstraps on cuda use other draws (unchanged since before 24 Dec);
+  documented in its help. Question for the maintainer: should
+  `backend = "auto"` use r for CS bootstraps, so SEs do not depend on the
+  machine?
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

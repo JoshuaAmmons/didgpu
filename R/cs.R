@@ -85,7 +85,12 @@
 #'   influence functions; much faster for large B). Default `"cluster"`.
 #' @param ci_level Numeric in (0, 100). Default `95`.
 #' @param seed Integer.
-#' @param backend One of `"auto"`, `"r"`, `"cuda"`.
+#' @param backend One of `"auto"`, `"r"`, `"cuda"`. `"auto"` uses the GPU when
+#'  one is available. Estimates and analytic SEs are the same on both; the
+#'  bootstraps are not: on the GPU they resample the influence functions
+#'  with their own draws, so with the same `seed` their SEs differ from
+#'  those of `backend = "r"` by bootstrap noise. Use `backend = "r"` for
+#'  SEs that are the same on every machine.
 #' @param verbose Logical. Print progress per (g, t).
 #' @param base_period `"varying"` (the default, as in `did::att_gt`) or
 #'   `"universal"`. Under `"varying"` a pre-treatment cell compares period
