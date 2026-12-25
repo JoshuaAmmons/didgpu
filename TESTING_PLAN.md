@@ -485,6 +485,12 @@ a switcher's switch row is fixed; see NEWS.)
   on all 80; `didgpu_bacon()` and `didgpu_cs()` agree or both stop. (DYN
   runs out of memory under the job cap after a few such calls in one
   process: one process per panel.)
+- 24 Dec, factor, ordered and text+numeric covariates on unbalanced panels
+  (allow_unbalanced_panel on and off, never/not-yet, OR/IPW/DR, varying and
+  universal base; 432 comparisons against did 2.5.1.906): 414 equal to
+  1e-8. The other 18 are one panel where every ATT(g,t) of did is NA after
+  balancing; did's `aggte()` then stops, and `didgpu_cs()`, which
+  aggregates in the same call, stops too (with its own message).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
