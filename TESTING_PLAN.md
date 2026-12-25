@@ -551,6 +551,12 @@ a switcher's switch row is fixed; see NEWS.)
   covariate adds 1.3 s to `didgpu_cs()`. The CS cluster bootstrap, not
   measured before, took 2,353 s for 20 replicates; rewritten (38 s,
   bit-identical SEs on 6 panels).
+- 25 Dec, every other bootstrap and resampling path at 64,000 units (one
+  process each): static bootstrap 20 reps 10 s, CS multiplier 200 draws
+  35 s, `didgpu_cs_continuous()` 200 reps 0.7 s, `didgpu_did_continuous()`
+  200 reps 1.7 s (nonparametric 50 reps 1.3 s), fect placebo 20 reps 28 s,
+  HonestDiD on a CS fit 18 s, leave-one-out by cohort 3 s (CS) and 26 s
+  (`didgpu()`); at most 0.52 GB.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
