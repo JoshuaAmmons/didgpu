@@ -449,6 +449,12 @@ a switcher's switch row is fixed; see NEWS.)
   and 1e15 clusters): all invariant. The HonestDiD bounds move by up to
   1e-4 when the event-study inputs move by 1e-16 (its solver reports
   "Solution may be inaccurate"); the inputs themselves agree to 1e-16.
+- 24 Dec, metamorphic audit of options (24 panels, on/off designs): `didgpu()`
+  with weights x 7, a shifted and rescaled control, text clusters, text
+  `trends_nonparam`, `trends_lin`, `predict_het`, `normalized`,
+  `continuous` and `didgpu_by_path()` under relabelled ids and shuffled
+  rows, and `didgpu_cs()` OR/IPW/DR with a shifted and rescaled covariate:
+  all invariant.
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
