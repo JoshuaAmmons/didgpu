@@ -604,6 +604,10 @@ Please rerun `didgpu_loo()`.
 - When no effect can be estimated (every `Effect_k` is `NA`), `Av_tot_eff` is
   `NA` as well. 'DIDmultiplegtDYN', 2.4.1 and 2.4.2 alike, reports
   an estimate of 0 with a standard error of 0 there, which is not an estimate.
+  In a bootstrap, a replicate where this happens enters its SE of
+  `Av_tot_eff` as a 0; didgpu leaves it out, as it does for the effects. On
+  a random panel with 4 replicates, one of them empty, the SE was 1.137 in
+  'DIDmultiplegtDYN' and 0.412 in didgpu, the effects' SEs being equal.
 - With a treatment that takes decimal values a computer does not store
   exactly (0.1, 0.7, ...), on a panel with missing periods, 'DIDmultiplegtDYN'
   (2.4.1 and 2.4.2) can count fewer switchers than didgpu. After filling the
@@ -631,7 +635,8 @@ Please rerun `didgpu_loo()`.
   the other direction's estimate and standard error as 'DIDmultiplegtDYN'
   computes them. 'DIDmultiplegtDYN' itself shows 0 with a standard error
   of 0 there: the direction it leaves out is NaN, 0 times NaN makes its
-  sum NaN, and it reports a NaN sum as 0.
+  sum NaN, and it reports a NaN sum as 0. Its bootstrap SE of `Av_tot_eff`
+  counts such replicates as 0 too (0.0977 where didgpu gives 0.110).
 - With `controls`, a status-quo level with more than one switch date but
   no comparison row for the control regression is taken out of the panel
   by 'DIDmultiplegtDYN' before it counts the switchers. When no other

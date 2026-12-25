@@ -501,6 +501,15 @@ a switcher's switch row is fixed; see NEWS.)
   with random options, 90 min: 2,580 runs, 2,267 match, 244 both stop, 64
   only DYN stops (its internal errors), 5 differ only where nothing is
   estimable (DYN's 0 with SE 0).
+- 25 Dec, bootstrap regression audit after the id and row-order changes
+  (aud2/bootaud2.R with 30% of panels given ids near 1e15; DYN 2.4.2's own
+  bootstrap with a seed, 2-4 reps, random options), 1 h: 248 runs, 217 equal
+  to 1e-8 (74 with large ids), 10 both stop, 19 only DYN stops (its
+  bootstrap subprocesses, `coefs_sq`, `delta_D_pl`), 10 crash in DYN's
+  subprocesses (didgpu alone runs all 10). 2 differ in the SE of
+  `Av_tot_eff` only: a replicate where DYN reports its placeholder 0
+  (nothing estimable, or one direction's dose changes summing to 0) enters
+  DYN's SE as 0. Documented in NEWS.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
