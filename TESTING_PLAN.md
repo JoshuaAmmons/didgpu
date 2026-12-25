@@ -557,6 +557,10 @@ a switcher's switch row is fixed; see NEWS.)
   200 reps 1.7 s (nonparametric 50 reps 1.3 s), fect placebo 20 reps 28 s,
   HonestDiD on a CS fit 18 s, leave-one-out by cohort 3 s (CS) and 26 s
   (`didgpu()`); at most 0.52 GB.
+- 25 Dec, long panels (5,000 units x 100 periods, 50 cohorts): `didgpu()`
+  with 20 effects and 10 placebos 16 s (cuda 20 s), `didgpu_cs()` (about
+  5,000 cells) 52 s, `didgpu_fect()`, `didgpu_twfe()` and `didgpu_bacon()`
+  about 1 s; under 0.5 GB.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
