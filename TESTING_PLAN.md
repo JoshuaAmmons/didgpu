@@ -533,6 +533,14 @@ a switcher's switch row is fixed; see NEWS.)
   `didgpu_compute_paths()`, `didgpu_event_study_data()`, `didgpu_compare()`
   (passes), `didgpu_aggregate_cells()`, `didgpu_simulate_panel_bidir()`) run
   on panels with text, factor and 1e15 ids, missing values, gaps and years.
+- 25 Dec, second long run on fresh seeds: `didgpu()` against DYN 2.4.2 with
+  random options, 2 h: 4,988 runs, 4,333 match, 529 both stop, 121 only DYN
+  stops (its internal errors), 5 differ only where nothing is estimable.
+  Seeded bootstrap against DYN's, 1 h (30% of panels with 1e15 ids): 331 runs,
+  290 equal to 1e-8 (91 with large ids), 20 both stop, 20 only DYN stops,
+  1 differs in the SE of `Av_tot_eff` only (an empty replicate enters DYN's SE
+  as 0; NEWS). All 6 differing cases reproduced and checked replicate by
+  replicate.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
