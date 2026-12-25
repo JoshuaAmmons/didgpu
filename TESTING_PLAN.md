@@ -455,6 +455,17 @@ a switcher's switch row is fixed; see NEWS.)
   `continuous` and `didgpu_by_path()` under relabelled ids and shuffled
   rows, and `didgpu_cs()` OR/IPW/DR with a shifted and rescaled covariate:
   all invariant.
+- 24 Dec, regression rerun of the 22 Dec random differential audit
+  (aud2/audit.R) on the current code, against did 2.5.1.906, DRDID 1.4.1,
+  fect 2.4.5, bacondecomp, eventstudyr 1.2.1, contdid 0.1.3 and fixest:
+  63,000 panels. Agree: bacon 7,407, contdid 15,436, cs 4,240 (54 both
+  stop), fect fe/ife 1,385, eventstudyr 8,745 (5,829 both stop), static
+  4,017, twfe 16,157. Explained: fect mc 108 (the harness still multiplies
+  lambda by N T, the old convention; NEWS), static 2,005 on panels with
+  missing rows (the harness formula compares consecutive calendar
+  periods; didgpu equals DIDmultiplegt there, checked to 3e-16), twfe 3 SEs
+  off by up to 3e-4 (fixest drops a singleton unit; didgpu keeps it, as
+  `lm()` does).
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
