@@ -491,6 +491,16 @@ a switcher's switch row is fixed; see NEWS.)
   1e-8. The other 18 are one panel where every ATT(g,t) of did is NA after
   balancing; did's `aggte()` then stops, and `didgpu_cs()`, which
   aggregates in the same call, stops too (with its own message).
+- 24-25 Dec overnight, random differential audit on fresh seeds (aud2/audit2.R:
+  fect mc given fect's lambda, static against DIDmultiplegt), 2.5 h:
+  bacon 21,338, contdid 48,440, cs 14,120 (217 both stop), fect 3,740,
+  eventstudyr 22,152 (14,768 both stop), static 4,750, twfe 41,397 agree.
+  Explained: fect mc 539 (the harness scaled lambda by the whole panel; fect
+  keeps only units with enough pre-periods. With the same lambda both agree
+  to 1e-14), twfe 3 SEs (fixest singletons). `didgpu()` against DYN 2.4.2
+  with random options, 90 min: 2,580 runs, 2,267 match, 244 both stop, 64
+  only DYN stops (its internal errors), 5 differ only where nothing is
+  estimable (DYN's 0 with SE 0).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
