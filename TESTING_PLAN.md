@@ -426,6 +426,22 @@ a switcher's switch row is fixed; see NEWS.)
   `didgpu_bacon()`, `didgpu_twfe()`, `didgpu_freyaldenhoven()` and
   `didgpu_did_static()`: all equal their references to 1e-9, labelled or
   not.
+- 24 Dec, joint tests of `didgpu()` (`p_jointeffects`, `p_jointplacebo`,
+  `effects_equal`) and `didgpu_joint_placebo()` against DYN 2.4.2 on 40
+  random panels (gaps, missing outcomes, on/off designs): all agree.
+- 24 Dec, numeric scale (outcome x 1e9 + 1e10 and x 1e-9, ids + 1e15,
+  negative and decimal ids, periods + 1e6), each result also compared
+  with its own base case: numeric ids and clusters beyond 15 significant
+  digits were merged (as.character/paste/factor/split) in `didgpu_twfe()`,
+  `didgpu_cs()`, `didgpu_freyaldenhoven()`, `didgpu_fect()`, the cluster
+  bootstraps and `didgpu()`'s analytic clustered SEs. Fixed (`.exact_id`);
+  `lm()` and eventstudyr share the bug, fect and bacondecomp stop.
+- 24 Dec, metamorphic audit (no reference): 11 estimator set-ups x 32
+  random panels x 7 transformations (order-preserving, random and text
+  relabels, row shuffle, period shift, outcome shift and rescale). Fixed:
+  the `didgpu_cs()` cluster bootstrap and the `didgpu_did_static()`
+  bootstrap depended on row order. fect's rescaling error (1e-7) is its
+  convergence tolerance, the same in fect.
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
