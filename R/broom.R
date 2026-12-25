@@ -218,7 +218,10 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
 #' didgpu_glance(fit)
 #' @export
 didgpu_glance <- function(x, ...) {
-  stopifnot(inherits(x, "didgpu_result"))
+  if (!inherits(x, "didgpu_result")) {
+    stop("didgpu_glance(): `x` must be a didgpu_result; got ",
+         paste(class(x), collapse = "/"), ".", call. = FALSE)
+  }
   e <- x$results$Effects
   p <- x$results$Placebos
   n_switch_e1 <- if (!is.null(e) && nrow(e) > 0L) as.integer(e[1, "Switchers"]) else NA_integer_

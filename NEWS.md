@@ -78,6 +78,12 @@
   differ from those of `backend = "r"` by bootstrap noise (200 draws: 0.3966
   against 0.3927 on a simulated panel). Estimates, analytic SEs and
   `didgpu()`'s bootstrap are the same on every backend.
+- `plot()` of a `didgpu_loo()` result in which no leave-out has an estimate
+  failed ("need finite 'xlim' values"); it now says there is nothing to
+  plot. Leave-outs without an estimate get no bar. `didgpu_glance()` on
+  anything but a `didgpu()` result says so, as `didgpu_tidy()` does, instead
+  of "inherits(x, "didgpu_result") is not TRUE". Found by calling every
+  method on 308 fits of 40 random panels.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

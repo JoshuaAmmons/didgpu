@@ -418,7 +418,14 @@ print.didgpu_loo_result <- function(x, n = 10L, ...) {
 #' @export
 plot.didgpu_loo_result <- function(x, n_show = 20L, ...) {
   full <- attr(x, "full")
-  top <- utils::head(x, n_show)
+  # Leave-outs without an estimate (an NA delta) have no bar; with none left,
+  # barplot() failed with "need finite 'xlim' values".
+  ok <- x[is.finite(x$delta), , drop = FALSE]
+  if (!nrow(ok)) {
+    message("Nothing to plot: no leave-one-out estimate is finite.")
+    return(invisible(x))
+  }
+  top <- utils::head(ok, n_show)
   top <- top[order(top$delta), , drop = FALSE]   # smallest at bottom
   par_old <- graphics::par(mar = c(4, 8, 4, 2))
   on.exit(graphics::par(par_old), add = TRUE)

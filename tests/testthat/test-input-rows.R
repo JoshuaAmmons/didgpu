@@ -197,3 +197,15 @@ test_that("bootstrap SEs do not depend on the order of the rows", {
                                         bootstrap_reps = 15L, verbose = FALSE))$se
   expect_equal(st(s), st(d))
 })
+
+test_that("methods on edge results: glance's message, loo plot without estimates", {
+  d <- .ir_panel(40L)
+  cs <- suppressWarnings(suppressMessages(didgpu_cs(d, "Y", "id", "t", "D", backend = "r",
+                                                   bootstrap_reps = 0L, verbose = FALSE)))
+  expect_error(didgpu_glance(cs), "must be a didgpu_result; got didgpu_cs_result")
+  l <- structure(data.frame(leave_out = c("3", "4"), estimate = NA_real_, delta = NA_real_,
+                            delta_pct = NA_real_, note = ""),
+                 full = 1, class = c("didgpu_loo_result", "data.frame"))
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  expect_message(plot(l), "Nothing to plot")
+})

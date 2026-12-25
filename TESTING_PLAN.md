@@ -518,6 +518,14 @@ a switcher's switch row is fixed; see NEWS.)
   documented in its help. Question for the maintainer: should
   `backend = "auto"` use r for CS bootstraps, so SEs do not depend on the
   machine?
+- 25 Dec, every method on 308 fits of 40 random panels (4 to 60 units,
+  with and without never-treated units, on/off, missing outcomes,
+  bootstraps): print, summary, plot, coef, vcov, confint, tidy, glance,
+  joint placebo, equivalence, HonestDiD, leave-one-out, CS aggregations,
+  fect placebo and its equivalence test. Fixed: `plot()` of a leave-one-out
+  result without estimates, and `didgpu_glance()`'s message. The rest stop
+  by design with clear messages (tidy/glance only for `didgpu()` and CS
+  results, HonestDiD needs placebos and a universal CS base).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
