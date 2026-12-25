@@ -471,6 +471,11 @@ a switcher's switch row is fixed; see NEWS.)
   runs, 1,895 match, 238 both stop, 28 only DYN stops (its own internal
   errors), 3 differ only where nothing is estimable (DYN's `Av_tot_eff`
   0 with SE 0, didgpu `NA`; documented in NEWS).
+- 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
+  2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
+  0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
+  DYN c20b1d0 (21 Dec, = 2.4.2), fect, DRDID, contdid, eventstudyr and
+  ptetools at their releases, TestMechs d95a999. Nothing new since 22 Dec.
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
