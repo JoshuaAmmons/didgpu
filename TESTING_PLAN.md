@@ -478,6 +478,13 @@ a switcher's switch row is fixed; see NEWS.)
   dummy once singletons are absorbed (all units treated at once), so D is
   not identified; `lm()` keeps it only because it comes first in the
   formula and drops the time dummy instead.
+- 24 Dec, long panels (20-40 units x 15-40 periods, cohorts every other
+  period, some without never-treated units; 80 panels x 7 estimator pairs,
+  `didgpu()` with 8 effects and 5 placebos): `didgpu()`, `didgpu_fect()`,
+  `didgpu_freyaldenhoven()`, `didgpu_did_static()` and `didgpu_twfe()` agree
+  on all 80; `didgpu_bacon()` and `didgpu_cs()` agree or both stop. (DYN
+  runs out of memory under the job cap after a few such calls in one
+  process: one process per panel.)
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
