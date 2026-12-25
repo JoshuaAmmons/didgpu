@@ -561,6 +561,13 @@ a switcher's switch row is fixed; see NEWS.)
   with 20 effects and 10 placebos 16 s (cuda 20 s), `didgpu_cs()` (about
   5,000 cells) 52 s, `didgpu_fect()`, `didgpu_twfe()` and `didgpu_bacon()`
   about 1 s; under 0.5 GB.
+- 25 Dec, collation locale (`LC_COLLATE` C against English) with mixed-case
+  text ids: DIDmultiplegtDYN's own bootstrap depends on the locale (SE 0.355
+  against 0.368), and `didgpu()` equals it in both. Estimates do not depend
+  on the locale. The `didgpu_did_static()` bootstrap does not either; the
+  fect bootstrap does, as fect's own does (`as.factor()`), and so does the
+  `didgpu_cs()` cluster bootstrap with text ids (did refuses text ids, so
+  there is no reference order). Left as is.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
