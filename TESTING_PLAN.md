@@ -442,6 +442,13 @@ a switcher's switch row is fixed; see NEWS.)
   the `didgpu_cs()` cluster bootstrap and the `didgpu_did_static()`
   bootstrap depended on row order. fect's rescaling error (1e-7) is its
   convergence tolerance, the same in fect.
+- 24 Dec, metamorphic audit, second round (24 panels): `didgpu_bacon()`,
+  the four `didgpu_cs_aggregate()` schemes, `didgpu_cs_continuous()`,
+  `didgpu_did_continuous()`, `didgpu_fect_placebo()`, fect "mc",
+  `didgpu_honest_did()` and `didgpu_test_sharp_null()` (row order, text
+  and 1e15 clusters): all invariant. The HonestDiD bounds move by up to
+  1e-4 when the event-study inputs move by 1e-16 (its solver reports
+  "Solution may be inaccurate"); the inputs themselves agree to 1e-16.
 - 24 Dec, install without Suggests (hard dependencies and testthat only):
   84 files, 1,874 expectations, 0 failures, 160 skipped.
 
