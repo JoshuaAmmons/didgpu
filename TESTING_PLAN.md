@@ -600,6 +600,13 @@ a switcher's switch row is fixed; see NEWS.)
   weights fixed per unit and changing over time; unweighted output
   bit-identical on 192 fits incl. bootstraps). The weights test also
   passes against CRAN did 2.5.1.
+- 29 Dec, weights with everything else (80 random panels against did's GitHub
+  version: weights fixed, time-varying, zero for some units or missing for
+  some rows; anticipation 0/1; never/not-yet; OR/IPW/DR; both bases;
+  numeric or factor covariate; unbalanced; cohorts inferred; text ids): 80
+  of 80 agree once the unbalanced panels with inferred cohorts are given
+  `first_treat` (the documented, warned case). Weights x 7 change nothing
+  and constant weights equal the unweighted fit, on all 79 fits.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
