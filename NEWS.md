@@ -53,6 +53,12 @@
   the ATT(g,t), their SEs, the four aggregations and the pre-test equal
   did 2.5.1.906's in 1,080 of 1,080 configurations (in 36 both stop at
   aggregation, as nothing post-treatment is left).
+- did 2.5.1 on CRAN counts the anticipation periods as pre-treatment in its
+  pre-test (p = 0 on a panel where they carry the anticipation effect; did's
+  GitHub version gives 0.419) and, under a varying base period, compares the
+  cells inside the anticipation window with another period than g - a - 1,
+  which its own code says they use. did's GitHub version fixes both, and
+  didgpu follows it.
 
 ## Duplicated rows and missing ids or periods
 

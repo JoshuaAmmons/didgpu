@@ -241,6 +241,10 @@ test_that("didgpu_cs(anticipation =) gives did's ATT(g,t), aggregations and pre-
   expect_message(didgpu_cs(d, "Y", "id", "t", "D", anticipation = 1, backend = "r", verbose = FALSE),
                  "Note: anticipation = 1")
   skip_if_not_installed("did")
+  # did 2.5.1 (CRAN) counts the anticipation periods in its pre-test and gives
+  # the cell just before treatment another base period; its GitHub version
+  # fixes both, and didgpu follows it.
+  skip_if(utils::packageVersion("did") <= "2.5.1", "did's anticipation fixes are on GitHub")
   for (a in 1:2) for (cg in c("never", "notyet")) for (bp in c("varying", "universal")) {
     o <- Q(didgpu_cs(d, "Y", "id", "t", "D", anticipation = a, control_group = cg, base_period = bp,
                      first_treat = "G", est_method = "DR", backend = "r", verbose = FALSE))
