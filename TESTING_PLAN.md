@@ -621,6 +621,10 @@ a switcher's switch row is fixed; see NEWS.)
   base period, aggregation and unbalanced panels; did 2.5.1.906), 1 h on
   two streams: 37,838 agree, 633 both stop, 0 differ, in each of the nine
   anticipation x weights combinations.
+- 29 Dec, aggregation windows on weighted fits (fixed and time-varying
+  weights, anticipation 0/1): event (`min_e`/`max_e`, `balance_e`, both),
+  group and calendar with `min_e`/`max_e`, incl. the overall summaries: 48
+  of 48 equal did's `aggte()`.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
