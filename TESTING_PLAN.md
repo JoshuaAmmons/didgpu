@@ -568,6 +568,12 @@ a switcher's switch row is fixed; see NEWS.)
   fect bootstrap does, as fect's own does (`as.factor()`), and so does the
   `didgpu_cs()` cluster bootstrap with text ids (did refuses text ids, so
   there is no reference order). Left as is.
+- 25 Dec, third random differential run on fresh seeds (2 h): bacon 28,245,
+  contdid 54,904, cs 16,762 (285 both stop), fect fe/ife 4,621, eventstudyr
+  31,311 (20,874 both stop), static 5,707, twfe 59,046 agree; twfe 4 SEs
+  (fixest singletons). fect mc 677 differed only because the harness gave
+  the two packages different lambdas; with fect's own lambda passed to
+  both (harness fixed 28 Dec), 56 of 56 mc panels agree to 8e-16.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
