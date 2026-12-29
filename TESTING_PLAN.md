@@ -574,6 +574,17 @@ a switcher's switch row is fixed; see NEWS.)
   (fixest singletons). fect mc 677 differed only because the harness gave
   the two packages different lambdas; with fect's own lambda passed to
   both (harness fixed 28 Dec), 56 of 56 mc panels agree to 8e-16.
+- 28-29 Dec overnight, fresh seeds (5 h): random differential audit, all
+  agree or both stop (bacon 27,958, contdid 56,047, cs 16,723, fect fe/ife/mc
+  5,458 with 0 differing, eventstudyr 31,069, static 5,646, twfe 54,498;
+  twfe 2 SEs from fixest singletons). `didgpu()` against DYN with random
+  options, 2 h: 7,938 runs, 6,952 match, 801 both stop, 177 only DYN stops,
+  5 differ only where nothing is estimable; 3 "cannot allocate" stops of
+  1-31 Kb (2 didgpu, 1 DYN) were the shared 20 GB cap: both seeds run alone.
+  Seeded bootstrap, 1 h: 309 runs, 265 equal (76 with 1e15 ids), 8 crashes
+  in DYN's subprocesses (didgpu alone runs all). 1 differed: with 2
+  replicates, one empty, didgpu reported the analytic SEs; fixed (NEWS),
+  now NA as in DYN.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

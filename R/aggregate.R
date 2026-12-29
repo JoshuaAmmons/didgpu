@@ -65,6 +65,7 @@
     if (length(v) >= n) v[seq_len(n)] else c(v, rep(NA_real_, n - length(v)))
   }
   n_boot_dropped <- 0L
+  n_boot_asked <- length(boot_iters)   # before dropping empty resamples
   if (length(boot_iters) > 0L) {
     ok <- vapply(as.character(boot_iters), function(i) {
       ce <- cells[[i]]$effects
@@ -126,7 +127,9 @@
   # SEs are analytic (R/analytic_se.R) unless a bootstrap was asked for. Then
   # the SE and CI columns are the bootstrap's, and the covariance and the
   # joint tests stay analytic: that is what DIDmultiplegtDYN does.
-  boot_asked <- nrow(e_mat) >= 2L
+  # Asked for, not kept: with fewer than two usable replicates the SEs are
+  # NA, as in DIDmultiplegtDYN; they used to fall back to the analytic ones.
+  boot_asked <- n_boot_asked > 0L
   cell0 <- cells[["0"]]
   se_an_e <- cell0$se_effects  %||% NULL
   se_an_p <- cell0$se_placebos %||% NULL

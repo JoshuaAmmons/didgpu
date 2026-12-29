@@ -92,6 +92,10 @@
   gathered at once. The SEs are the same to the last bit. Found by
   rerunning the memory and time audit at 640,000 rows, where every other
   estimator was as fast as on 24 Dec or faster.
+- `didgpu()` with a bootstrap of which fewer than two replicates can be used
+  (with 1 replicate, or 2 of which one estimates nothing) reported the
+  analytic SEs, as if no bootstrap had been asked for. The SEs are now NA,
+  as in 'DIDmultiplegtDYN', whose bootstrap SE needs two draws.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

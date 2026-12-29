@@ -219,3 +219,13 @@ test_that("didgpu_cs(backend = 'auto') is the R backend, GPU or not", {
   skip_if_not(isTRUE(tryCatch(didgpu_has_cuda_support(), error = function(e) FALSE)))
   expect_equal(f("cuda")$att, f("r")$att, tolerance = 1e-10)
 })
+
+test_that("a bootstrap with fewer than two usable replicates gives NA SEs", {
+  # As in DIDmultiplegtDYN: the SE of a bootstrap needs two draws. didgpu
+  # fell back to the analytic SEs, as if no bootstrap had been asked for.
+  d <- .ir_panel(60L)
+  r <- suppressWarnings(suppressMessages(didgpu(d, "Y", "id", "t", "D", effects = 2,
+         bootstrap_reps = 1L, seed = 2L, graph_off = TRUE)))$results
+  expect_true(all(is.na(r$Effects[, "SE"])))
+  expect_true(is.na(r$ATE[1, "SE"]))
+})
