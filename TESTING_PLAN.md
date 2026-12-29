@@ -612,6 +612,9 @@ a switcher's switch row is fixed; see NEWS.)
   event study; `didgpu_loo()` by cohort (fast path) equals weighted refits;
   the cluster and multiplier bootstraps track the analytic SEs (ratios
   0.93-1.15 with 50 draws).
+- 29 Dec, anticipation downstream: with anticipation = 1 and a universal
+  base, the event study equals did's and `didgpu_honest_did()` (RM, first
+  and second post periods) equals HonestDiD's `honest_did()`.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
