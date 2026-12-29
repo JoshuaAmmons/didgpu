@@ -72,11 +72,13 @@
   shuffled, shifted and rescaled copies of 32 random panels). They now draw
   in sorted order; on a panel sorted by unit, with the units as clusters
   (the default), the SEs are unchanged.
-- The help of `didgpu_cs()` now says that its bootstraps on the GPU (the
-  default `backend = "auto"` on a machine with one) resample the influence
-  functions with their own draws: with the same `seed` the bootstrap SEs
-  differ from those of `backend = "r"` by bootstrap noise (200 draws: 0.3966
-  against 0.3927 on a simulated panel). Estimates, analytic SEs and
+- **`didgpu_cs(backend = "auto")`, the default, now runs in R on every
+  machine.** On a machine with a GPU it used to run the bootstraps there.
+  The GPU bootstraps resample the influence functions with their own
+  draws, so with the same `seed` their SEs differed from those of
+  `backend = "r"` by bootstrap noise (200 draws: 0.3966 against 0.3927 on a
+  simulated panel), and the same script gave other SEs on another machine.
+  `backend = "cuda"` still uses the GPU. Estimates, analytic SEs and
   `didgpu()`'s bootstrap are the same on every backend.
 - `plot()` of a `didgpu_loo()` result in which no leave-out has an estimate
   failed ("need finite 'xlim' values"); it now says there is nothing to

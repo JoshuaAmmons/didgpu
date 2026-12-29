@@ -85,12 +85,12 @@
 #'   influence functions; much faster for large B). Default `"cluster"`.
 #' @param ci_level Numeric in (0, 100). Default `95`.
 #' @param seed Integer.
-#' @param backend One of `"auto"`, `"r"`, `"cuda"`. `"auto"` uses the GPU when
-#'  one is available. Estimates and analytic SEs are the same on both; the
-#'  bootstraps are not: on the GPU they resample the influence functions
-#'  with their own draws, so with the same `seed` their SEs differ from
-#'  those of `backend = "r"` by bootstrap noise. Use `backend = "r"` for
-#'  SEs that are the same on every machine.
+#' @param backend One of `"auto"` (the default), `"r"`, `"cuda"`. `"auto"` and
+#'  `"r"` run in R, so the bootstrap SEs for a given `seed` are the same on
+#'  every machine. `"cuda"` runs the bootstraps on the GPU when one is
+#'  available: they resample the influence functions with their own draws,
+#'  so their SEs differ from R's by bootstrap noise. Estimates and analytic
+#'  SEs are the same on every backend.
 #' @param verbose Logical. Print progress per (g, t).
 #' @param base_period `"varying"` (the default, as in `did::att_gt`) or
 #'   `"universal"`. Under `"varying"` a pre-treatment cell compares period
@@ -200,8 +200,10 @@ didgpu_cs <- function(
   # Resolve backend.
   cuda_ok <- isTRUE(tryCatch(didgpu_has_cuda_support(),
                               error = function(e) FALSE))
-  resolved_backend <- if (backend %in% c("auto", "cuda") && cuda_ok) "cuda"
-                       else "r"
+  # "auto" is the R backend: its bootstraps give the same SEs on every
+  # machine. The GPU bootstraps resample the influence functions with their
+  # own draws, so they are used only when asked for.
+  resolved_backend <- if (identical(backend, "cuda") && cuda_ok) "cuda" else "r"
 
   args <- list(
     outcome = outcome, group = group, time = time, treatment = treatment,

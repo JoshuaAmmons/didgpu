@@ -56,12 +56,12 @@ influence functions; much faster for large B). Default \code{"cluster"}.}
 
 \item{seed}{Integer.}
 
-\item{backend}{One of \code{"auto"}, \code{"r"}, \code{"cuda"}. \code{"auto"} uses the GPU when
-one is available. Estimates and analytic SEs are the same on both; the
-bootstraps are not: on the GPU they resample the influence functions
-with their own draws, so with the same \code{seed} their SEs differ from
-those of \code{backend = "r"} by bootstrap noise. Use \code{backend = "r"} for
-SEs that are the same on every machine.}
+\item{backend}{One of \code{"auto"} (the default), \code{"r"}, \code{"cuda"}. \code{"auto"} and
+\code{"r"} run in R, so the bootstrap SEs for a given \code{seed} are the same on
+every machine. \code{"cuda"} runs the bootstraps on the GPU when one is
+available: they resample the influence functions with their own draws,
+so their SEs differ from R's by bootstrap noise. Estimates and analytic
+SEs are the same on every backend.}
 
 \item{verbose}{Logical. Print progress per (g, t).}
 

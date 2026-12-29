@@ -209,3 +209,13 @@ test_that("methods on edge results: glance's message, loo plot without estimates
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
   expect_message(plot(l), "Nothing to plot")
 })
+
+test_that("didgpu_cs(backend = 'auto') is the R backend, GPU or not", {
+  d <- .ir_panel(60L)
+  f <- function(bk, kind = "cluster") suppressWarnings(suppressMessages(
+    didgpu_cs(d, "Y", "id", "t", "D", backend = bk, bootstrap_reps = 15L,
+              bootstrap_kind = kind, seed = 4L, verbose = FALSE)))$att_gt
+  for (k in c("cluster", "multiplier")) expect_identical(f("auto", k), f("r", k))
+  skip_if_not(isTRUE(tryCatch(didgpu_has_cuda_support(), error = function(e) FALSE)))
+  expect_equal(f("cuda")$att, f("r")$att, tolerance = 1e-10)
+})

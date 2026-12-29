@@ -515,9 +515,9 @@ a switcher's switch row is fixed; see NEWS.)
   to 1e-10, with and without a seeded bootstrap; `didgpu_cs()` r = cuda for
   estimates and analytic SEs, with and without a factor covariate. The CS
   bootstraps on cuda use other draws (unchanged since before 24 Dec);
-  documented in its help. Question for the maintainer: should
-  `backend = "auto"` use r for CS bootstraps, so SEs do not depend on the
-  machine?
+  documented in its help. Decided by the maintainer 28 Dec: `backend =
+  "auto"` is now R for `didgpu_cs()`, so its SEs do not depend on the
+  machine; `backend = "cuda"` still uses the GPU.
 - 25 Dec, every method on 308 fits of 40 random panels (4 to 60 units,
   with and without never-treated units, on/off, missing outcomes,
   bootstraps): print, summary, plot, coef, vcov, confint, tidy, glance,
