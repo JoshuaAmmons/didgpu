@@ -18,6 +18,9 @@
     c(args$outcome, args$group, args$time, args$treatment),
     c("Y_XX", "G_XX", "T_XX", "D_XX"))
   d[, ord_XX := .I]                 # the user's row order, for did's messages
+  # Sampling weights (1 without them), kept under a fixed name.
+  if (!is.null(args$weight)) data.table::setnames(d, args$weight, "W_XX")
+  else data.table::set(d, j = "W_XX", value = 1)
   data.table::setorder(d, G_XX, T_XX)
 
   # Covariates: keep them under their original names but pull as a
@@ -56,7 +59,7 @@
 
   # ---- did's preprocessing (pre_process_did) -------------------------
   # Rows with a missing outcome, treatment or covariate are dropped first.
-  keep_cols <- c("Y_XX", "T_XX", "D_XX", if (has_cov) cov_cols)
+  keep_cols <- c("Y_XX", "T_XX", "D_XX", "W_XX", if (has_cov) cov_cols)
   d <- d[stats::complete.cases(d[, keep_cols, with = FALSE])]
   # A cohort first treated after the last observed period is never
   # treated within the sample (did: asif_never_treated).
@@ -215,6 +218,23 @@
   # Cohort sizes in UNITS: did weights every ATT(g,t) by its cohort's
   # share of units (pg in compute.aggte), not by the cell's row count.
   cohort_size <- table(F_g_per_unit[is.finite(F_g_per_unit)])
+  # Each unit's weight in the aggregation, as did's compute.aggte takes it:
+  # its first-period row on a panel, the mean of its rows otherwise; and the
+  # cohorts' weighted sizes (did's pg = mean(w * 1{G = g})).
+  if (!rc_mode) {
+    r1 <- d$T_XX == tlist[1L]
+    w_unit <- d$W_XX[r1][match(units, d$G_XX[r1])]
+  } else w_unit <- rep(NA_real_, length(units))
+  if (anyNA(w_unit)) {
+    wm <- tapply(d$W_XX, d$G_XX, mean)
+    w_unit[is.na(w_unit)] <- as.numeric(wm[as.character(units[is.na(w_unit)])])
+  }
+  fin <- is.finite(F_g_per_unit)
+  cohort_w <- tapply(w_unit[fin], F_g_per_unit[fin], sum)
+  # A 2x2 cell's weights are those of the earlier of its two periods (did's
+  # default for weights that change over time).
+  W_by_t <- lapply(split(d[, c("G_XX", "W_XX"), with = FALSE], d$T_XX),
+                   function(x) stats::setNames(x$W_XX, as.character(x$G_XX)))
 
   # Factor and text covariates: did builds its covariates with
   # model.matrix(xformla) on the sample it keeps, after dropping factor
@@ -281,6 +301,7 @@
           g = g, t = cur, n_total = length(treated_units),
           n_treated = length(treated_units), n_control = NA_integer_,
           n_cohort = as.integer(cohort_size[as.character(g)]),
+          w_cohort = as.numeric(cohort_w[as.character(g)]),
           units = treated_units, zero = TRUE)
         cell_data[[length(cell_data) + 1L]] <- list(zero = TRUE,
           units = treated_units)
@@ -309,9 +330,11 @@
           g = g, t = cur, n_total = nrow(merged),
           n_treated = sum(D_mask), n_control = sum(!D_mask),
           n_cohort = as.integer(cohort_size[as.character(g)]),
+          w_cohort = as.numeric(cohort_w[as.character(g)]),
           units = merged$G_XX)
         cell_data[[length(cell_data) + 1L]] <- list(
           delta = merged$delta_XX, D_mask = D_mask, X = Xm,
+          w = as.numeric(W_by_t[[as.character(min(base, cur))]][as.character(merged$G_XX)]),
           n_total = nrow(merged), units = merged$G_XX)
       } else {
         rows <- d[T_XX %in% c(base, cur) &
@@ -323,10 +346,11 @@
           g = g, t = cur, n_total = nrow(rows),
           n_treated = sum(Dr), n_control = sum(1 - Dr),
           n_cohort = as.integer(cohort_size[as.character(g)]),
+          w_cohort = as.numeric(cohort_w[as.character(g)]),
           units = unique(rows$G_XX))
         cell_data[[length(cell_data) + 1L]] <- list(
           rc = TRUE, y = rows$Y_XX, post = as.numeric(rows$T_XX == cur),
-          D = Dr, C = 1 - Dr, X = Xr, row_unit = rows$G_XX)
+          D = Dr, C = 1 - Dr, X = Xr, w = rows$W_XX, row_unit = rows$G_XX)
       }
     }
   }
@@ -436,7 +460,7 @@
       }
       if (isTRUE(ce$rc)) {
         rc <- .cs_rc_cell(args$est_method, ce$y, ce$post, ce$D, ce$C,
-                          ce$X, ce$row_unit, n_units)
+                          ce$X, ce$row_unit, n_units, w = ce$w)
         solver_atts[c_idx] <- as.numeric(rc$att)
         IF_list[[c_idx]] <- list(
           g = cell_meta[[c_idx]]$g, t = cell_meta[[c_idx]]$t,
@@ -444,7 +468,7 @@
         next
       }
       inner <- .cs_inner_dispatch(args$est_method, ce$delta, ce$D_mask,
-                                    ce$X, ce$n_total)
+                                    ce$X, ce$n_total, w = ce$w)
       solver_atts[c_idx] <- as.numeric(inner$att)
       IF_list[[c_idx]] <- list(
         g = cell_meta[[c_idx]]$g, t = cell_meta[[c_idx]]$t,
@@ -464,6 +488,7 @@
       n_treated = as.integer(m$n_treated),
       n_control = as.integer(m$n_control),
       n_cohort  = as.integer(m$n_cohort %||% m$n_treated),
+      w_cohort  = as.numeric(m$w_cohort %||% m$n_cohort %||% m$n_treated),
       stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, results)
@@ -474,6 +499,7 @@
   attr(out, "units")        <- units
   attr(out, "periods")      <- tlist
   attr(out, "panel_mode")   <- if (rc_mode) "repeated_cross_section" else "panel"
+  attr(out, "w_unit")       <- w_unit
   out
 }
 
@@ -748,7 +774,7 @@
 #' @keywords internal
 #' @noRd
 .cs_agg_if <- function(cell_idx, att_cells, pg_cells, g_cells,
-                       IF_list, units, F_g_per_unit) {
+                       IF_list, units, F_g_per_unit, w_unit = NULL) {
   K <- length(cell_idx)
   if (K == 0L) return(NULL)
   if (is.null(IF_list) || is.null(units)) return(NULL)
@@ -784,6 +810,8 @@
     for (k in seq_len(K)) {
       Gind[, k] <- as.numeric(!is.na(Gu) & Gu == g_cells[k])
     }
+    # did's wif: weights.ind * 1{G = g} - pg.
+    if (!is.null(w_unit) && length(w_unit) == n) Gind <- Gind * w_unit
     dev <- sweep(Gind, 2L, pg, "-")
     if1 <- dev / spg
     if2 <- rowSums(dev) %*% t(pg / (spg^2))
@@ -804,11 +832,19 @@
   if (!length(idx)) return(NA_real_)
   fun(cell_idx = idx,
       att_cells = att_gt$att[idx],
-      pg_cells  = (if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort
-                   else att_gt$n_treated)[idx] / n_units,
+      pg_cells  = .cs_cohort_w(att_gt)[idx] / n_units,
       g_cells   = att_gt$g[idx],
       IF_list   = IF_list, units = units,
-      F_g_per_unit = F_g_per_unit)
+      F_g_per_unit = F_g_per_unit, w_unit = attr(att_gt, "w_unit"))
+}
+
+# A cell's cohort weight in the aggregation: its weighted size (did's pg
+# times n), its unit count without weights.
+#' @keywords internal
+#' @noRd
+.cs_cohort_w <- function(att_gt) {
+  if ("w_cohort" %in% names(att_gt)) att_gt$w_cohort
+  else if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort else att_gt$n_treated
 }
 
 
@@ -822,7 +858,7 @@
   # balanced panel that equals the cell's treated count; under the
   # repeated-cross-section path the cell count is in ROWS, so the cohort
   # size is used explicitly.
-  w <- if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort else att_gt$n_treated
+  w <- .cs_cohort_w(att_gt)
   # Cells that could not be estimated -- typically a cohort with no
   # treated unit left in period t on an unbalanced panel -- carry
   # att = NA with weight n_treated = 0. In R, NA * 0 is still NA, so a
@@ -1000,8 +1036,9 @@
     wif <- NULL
     if (!is.null(F_g_per_unit) && !is.null(units) && length(pgg)) {
       Gu <- F_g_per_unit[as.character(units)]
+      wu <- attr(att_gt, "w_unit"); if (is.null(wu) || length(wu) != length(units)) wu <- 1
       dev <- vapply(seq_along(out$g), function(k)
-        as.numeric(!is.na(Gu) & Gu == out$g[k]) - pgg[k],
+        wu * as.numeric(!is.na(Gu) & Gu == out$g[k]) - pgg[k],
         numeric(length(units)))
       dev <- matrix(dev, nrow = length(units))
       spg <- sum(pgg)
@@ -1067,7 +1104,7 @@
     return(list(per_event = data.frame(), joint_pval = NA_real_,
                  message = "no pre-treatment cells available"))
   }
-  w <- if ("n_cohort" %in% names(att_gt)) att_gt$n_cohort else att_gt$n_treated
+  w <- .cs_cohort_w(att_gt)
   IF <- attr(att_gt, "IF_per_cell"); units <- attr(att_gt, "units")
   Fg <- attr(att_gt, "F_g_per_unit")
   events <- sort(unique(att_gt$event_time[pre]))

@@ -115,6 +115,14 @@
 #'   Cohort g's post-treatment cells are compared with period g - a - 1,
 #'   not-yet-treated controls must be untreated a periods later, and the
 #'   pre-test uses only event times before -a.
+#' @param weight Optional name of a column of sampling weights, as
+#'  `did::att_gt`'s `weightsname`: non-negative with a positive mean. Each
+#'  cell's estimator uses them as DRDID does (normalized to mean 1); when
+#'  they change over time a panel cell takes them from the earlier of its two
+#'  periods, as did does by default (its `fix_weights` options are not
+#'  offered), and an unbalanced panel gives each row its own. The
+#'  aggregations weight cohorts by their weighted size (`w_cohort` in
+#'  `att_gt`). Weighted fits run in R.
 #' @return An object of class `didgpu_cs_result`:
 #'   \itemize{
 #'     \item `att_gt`: long-form data.frame of ATT(g, t) estimates.
@@ -151,7 +159,8 @@ didgpu_cs <- function(
     base_period   = c("varying", "universal"),
     allow_unbalanced_panel = FALSE,
     first_treat   = NULL,
-    anticipation  = 0) {
+    anticipation  = 0,
+    weight        = NULL) {
   bootstrap_kind <- match.arg(bootstrap_kind)
   base_period    <- match.arg(base_period)
 
@@ -203,6 +212,23 @@ didgpu_cs <- function(
   bootstrap_reps <- as.integer(bootstrap_reps)
   seed <- as.integer(seed)
 
+  # Sampling weights (did's `weightsname`), with did's checks.
+  if (!is.null(weight)) {
+    if (!is.character(weight) || length(weight) != 1L || !weight %in% names(df))
+      stop("`weight` must name a column of df (did's `weightsname`).", call. = FALSE)
+    wv <- df[[weight]]
+    if (!is.numeric(wv)) stop("The weights variable '", weight, "' must be numeric.", call. = FALSE)
+    if (any(wv < 0, na.rm = TRUE) || isTRUE(mean(wv, na.rm = TRUE) <= 0))
+      stop("The weights variable '", weight, "' must be non-negative with a positive mean.", call. = FALSE)
+    rng <- tapply(wv, df[[group]], function(v) diff(range(v, na.rm = TRUE)))
+    if (any(rng > .Machine$double.eps^0.5, na.rm = TRUE))
+      message("Time-varying weights detected. For balanced panel data, the default ",
+              "behavior uses the weight from the earlier of the two time periods in ",
+              "each 2x2 comparison (the base period for post-treatment cells); for ",
+              "unbalanced panel data, each observation carries its own ",
+              "period-specific weight.")
+  }
+
   # did's checks and note on anticipation (utility_functions.R, att_gt.R).
   if (!is.numeric(anticipation))
     stop("anticipation must be numeric. Please convert it.", call. = FALSE)
@@ -220,7 +246,8 @@ didgpu_cs <- function(
   # "auto" is the R backend: its bootstraps give the same SEs on every
   # machine. The GPU bootstraps resample the influence functions with their
   # own draws, so they are used only when asked for.
-  resolved_backend <- if (identical(backend, "cuda") && cuda_ok) "cuda" else "r"
+  # The GPU paths take no weights.
+  resolved_backend <- if (identical(backend, "cuda") && cuda_ok && is.null(weight)) "cuda" else "r"
 
   args <- list(
     outcome = outcome, group = group, time = time, treatment = treatment,
@@ -234,6 +261,7 @@ didgpu_cs <- function(
     allow_unbalanced_panel = isTRUE(allow_unbalanced_panel),
     first_treat = first_treat,
     anticipation = anticipation,
+    weight = weight,
     verbose = verbose
   )
 

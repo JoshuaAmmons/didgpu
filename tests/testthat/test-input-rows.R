@@ -260,3 +260,40 @@ test_that("didgpu_cs(anticipation =) gives did's ATT(g,t), aggregations and pre-
     expect_equal(o$placebo$joint_pval, as.numeric(r$Wpval), tolerance = 1e-8, info = info)
   }
 })
+
+test_that("didgpu_cs(weight =) gives did's weighted ATT(g,t), SEs, aggregations and pre-test", {
+  set.seed(32); n <- 120L; TT <- 7L; g <- sample(c(0, 3:6), n, TRUE)
+  d <- data.frame(id = rep(seq_len(n), each = TT), t = rep(seq_len(TT), n))
+  d$G <- as.numeric(g[d$id]); d$D <- as.integer(d$G > 0 & d$t >= d$G); d$x <- rnorm(n)[d$id]
+  d$Y <- rnorm(n)[d$id] + 0.2 * d$t + d$D * (1 + d$x) + 0.3 * d$x + rnorm(nrow(d))
+  d$w <- runif(n, 0.2, 3)[d$id]; d$wt <- d$w * runif(nrow(d), 0.5, 1.5)
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  expect_error(didgpu_cs(transform(d, w = -w), "Y", "id", "t", "D", weight = "w", verbose = FALSE),
+               "must be non-negative with a positive mean")
+  expect_message(didgpu_cs(d, "Y", "id", "t", "D", weight = "wt", backend = "r", verbose = FALSE),
+                 "Time-varying weights detected")
+  skip_if_not_installed("did")
+  for (wv in c("w", "wt")) for (m in c("OR", "IPW", "DR")) for (cg in c("never", "notyet")) {
+    o <- Q(didgpu_cs(d, "Y", "id", "t", "D", weight = wv, est_method = m, control_group = cg,
+                     covariates = if (m != "OR") "x", first_treat = "G", backend = "r", verbose = FALSE))
+    r <- Q(did::att_gt("Y", "t", "id", "G", data = d, weightsname = wv, xformla = if (m != "OR") ~x,
+                       est_method = c(OR = "reg", IPW = "ipw", DR = "dr")[m],
+                       control_group = c(never = "nevertreated", notyet = "notyettreated")[cg],
+                       bstrap = FALSE, cband = FALSE))
+    i <- match(paste(r$group, r$t), paste(o$att_gt$g, o$att_gt$t))
+    info <- paste(wv, m, cg)
+    expect_equal(o$att_gt$att[i], r$att, tolerance = 1e-8, info = info)
+    expect_equal(o$att_gt$se[i], r$se, tolerance = 1e-8, info = info)
+    for (ty in c("event", "group", "overall")) {
+      ag <- Q(did::aggte(r, c(event = "dynamic", group = "group", overall = "simple")[ty],
+                         bstrap = FALSE, cband = FALSE, na.rm = TRUE))
+      oa <- didgpu_cs_aggregate(o, ty)$aggregation
+      if (ty == "overall") {
+        expect_equal(c(oa$estimate, oa$se), c(ag$overall.att, ag$overall.se), tolerance = 1e-8, info = info)
+      } else {
+        expect_equal(oa$estimate, ag$att.egt, tolerance = 1e-8, info = info)
+        expect_equal(oa$se, ag$se.egt, tolerance = 1e-8, info = info)
+      }
+    }
+  }
+})

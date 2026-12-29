@@ -232,7 +232,7 @@
 # so the stored value is did's times (units in the cell) / n.
 #' @keywords internal
 #' @noRd
-.cs_rc_cell <- function(method, y, post, D, C, X, row_unit, n_units) {
+.cs_rc_cell <- function(method, y, post, D, C, X, row_unit, n_units, w = NULL) {
   G <- D
   n_t_post <- sum(G * post); n_t_pre <- sum(G * (1 - post))
   n_c_post <- sum(C * post); n_c_pre <- sum(C * (1 - post))
@@ -244,7 +244,7 @@
   }
   fun <- switch(toupper(method), OR = .cs_rc_or, IPW = .cs_rc_ipw,
                 DR = .cs_rc_dr, stop("unknown est_method: ", method))
-  est <- tryCatch(fun(y = y, post = post, D = D, X = X), error = function(e) NULL)
+  est <- tryCatch(fun(y = y, post = post, D = D, X = X, w = w), error = function(e) NULL)
   if (is.null(est) || !is.finite(est$att)) return(empty)
   n1 <- length(y)
   per_unit <- rowsum((n_units / n1) * est$IF, row_unit, reorder = FALSE)

@@ -38,8 +38,22 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
-## `didgpu_cs()` takes `anticipation`
+## `didgpu_cs()` takes `anticipation` and sampling weights
 
+- **`weight`**, did's `weightsname`: sampling weights, non-negative with a
+  positive mean (did's check and message). Each cell's OR, IPW and DR
+  estimator uses them as DRDID does, normalized to mean 1. When they change
+  over time a panel cell takes them from the earlier of its two periods, as
+  did does by default (with did's note), and an unbalanced panel gives each
+  row its own; did's `fix_weights` options are not offered. The
+  aggregations weight cohorts by their weighted size, as did's `pg`, with
+  the weighted correction for estimated weights; `att_gt` gains a
+  `w_cohort` column. On 30 random panels with weights fixed per unit and
+  weights that change over time (never and not-yet-treated controls, OR,
+  IPW, DR, varying and universal base, balanced and unbalanced, with and
+  without a covariate) the ATT(g,t), SEs, four aggregations and pre-test
+  equal did 2.5.1.906's in 720 of 720 configurations. Without weights the
+  results are the same to the last bit. Weighted fits run in R.
 - **`anticipation`**, as in `did::att_gt()`: units may respond a periods
   before they are treated. Cohort g's post-treatment cells are compared
   with period g - a - 1; the not-yet-treated controls must be untreated a

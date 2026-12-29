@@ -184,12 +184,12 @@
 #' @keywords internal
 #' @noRd
 .cs_inner_or <- function(delta, D_mask, X_treated, X_control, n_total,
-                          X = NULL) {
+                          X = NULL, w = NULL) {
   n_t <- sum(D_mask); n_c <- length(delta) - n_t
   if (n_t == 0L || n_c == 0L) return(.cs_na_cell(n_t, n_c, n_total))
   n  <- length(delta)
   D  <- as.numeric(D_mask)
-  iw <- rep(1, n)
+  iw <- if (is.null(w)) rep(1, n) else w / mean(w)   # DRDID's i.weights
   if (is.null(X) && !is.null(X_control) && ncol(X_control) > 0L) {
     X <- matrix(NA_real_, nrow = n, ncol = ncol(X_control))
     X[D_mask, ] <- X_treated
@@ -232,12 +232,12 @@
 # IPW: mirrors DRDID::std_ipw_did_panel (Hajek / standardised weights).
 #' @keywords internal
 #' @noRd
-.cs_inner_ipw <- function(delta, D_mask, X, n_total, trim.level = 0.995) {
+.cs_inner_ipw <- function(delta, D_mask, X, n_total, trim.level = 0.995, w = NULL) {
   n_t <- sum(D_mask); n_c <- length(delta) - n_t
   if (n_t == 0L || n_c == 0L) return(.cs_na_cell(n_t, n_c, n_total))
   n  <- length(delta)
   D  <- as.numeric(D_mask)
-  iw <- rep(1, n)
+  iw <- if (is.null(w)) rep(1, n) else w / mean(w)   # DRDID's i.weights
   int.cov <- .cs_int_cov(X, n)
 
   ps.fit <- .cs_pscore(int.cov, D, iw)
@@ -277,17 +277,17 @@
 # DR: mirrors DRDID::drdid_panel.
 #' @keywords internal
 #' @noRd
-.cs_inner_dr <- function(delta, D_mask, X, n_total, trim.level = 0.995) {
+.cs_inner_dr <- function(delta, D_mask, X, n_total, trim.level = 0.995, w = NULL) {
   n_t <- sum(D_mask); n_c <- length(delta) - n_t
   if (n_t == 0L || n_c == 0L) return(.cs_na_cell(n_t, n_c, n_total))
   n  <- length(delta)
   D  <- as.numeric(D_mask)
-  iw <- rep(1, n)
+  iw <- if (is.null(w)) rep(1, n) else w / mean(w)   # DRDID's i.weights
   int.cov <- .cs_int_cov(X, n)
 
   ps.fit <- .cs_pscore(int.cov, D, iw)
   if (is.null(ps.fit)) {
-    return(.cs_inner_or(delta, D_mask, NULL, NULL, n_total, X = X))
+    return(.cs_inner_or(delta, D_mask, NULL, NULL, n_total, X = X, w = w))
   }
   trim.ps <- (ps.fit < 1.01)
   trim.ps[D == 0] <- (ps.fit[D == 0] < trim.level)
@@ -342,14 +342,14 @@
 # Method dispatch.
 #' @keywords internal
 #' @noRd
-.cs_inner_dispatch <- function(method, delta, D_mask, X, n_total) {
+.cs_inner_dispatch <- function(method, delta, D_mask, X, n_total, w = NULL) {
   switch(method,
     "OR"  = .cs_inner_or(delta, D_mask,
                           X_treated = if (!is.null(X)) X[D_mask, , drop = FALSE] else NULL,
                           X_control = if (!is.null(X)) X[!D_mask, , drop = FALSE] else NULL,
-                          n_total = n_total),
-    "IPW" = .cs_inner_ipw(delta, D_mask, X, n_total),
-    "DR"  = .cs_inner_dr(delta, D_mask, X, n_total),
+                          n_total = n_total, w = w),
+    "IPW" = .cs_inner_ipw(delta, D_mask, X, n_total, w = w),
+    "DR"  = .cs_inner_dr(delta, D_mask, X, n_total, w = w),
     stop("Unknown method: ", method)
   )
 }

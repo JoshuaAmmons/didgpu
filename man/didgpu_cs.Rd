@@ -23,7 +23,8 @@ didgpu_cs(
   base_period = c("varying", "universal"),
   allow_unbalanced_panel = FALSE,
   first_treat = NULL,
-  anticipation = 0
+  anticipation = 0,
+  weight = NULL
 )
 }
 \arguments{
@@ -92,6 +93,15 @@ may already respond, as \code{did::att_gt}'s \code{anticipation} (default 0).
 Cohort g's post-treatment cells are compared with period g - a - 1,
 not-yet-treated controls must be untreated a periods later, and the
 pre-test uses only event times before -a.}
+
+\item{weight}{Optional name of a column of sampling weights, as
+\code{did::att_gt}'s \code{weightsname}: non-negative with a positive mean. Each
+cell's estimator uses them as DRDID does (normalized to mean 1); when
+they change over time a panel cell takes them from the earlier of its two
+periods, as did does by default (its \code{fix_weights} options are not
+offered), and an unbalanced panel gives each row its own. The
+aggregations weight cohorts by their weighted size (\code{w_cohort} in
+\code{att_gt}). Weighted fits run in R.}
 }
 \value{
 An object of class \code{didgpu_cs_result}:

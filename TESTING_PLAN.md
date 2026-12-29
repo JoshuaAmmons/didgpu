@@ -593,6 +593,13 @@ a switcher's switch row is fixed; see NEWS.)
   contdid: event-study aggregation, `target_parameter = "slope"`, staggered
   timing. Each stops with R's "unused argument" (nothing is silently
   ignored); the help pages do not list them. Question for the maintainer.
+- 29 Dec, new `didgpu_cs()` options (maintainer chose to add some before the
+  freeze): `anticipation` (1,080 of 1,080 configurations equal to did's
+  GitHub version; CRAN 2.5.1 differs in its pre-test and one base period,
+  NEWS) and `weight` (did's `weightsname`; 720 of 720 configurations with
+  weights fixed per unit and changing over time; unweighted output
+  bit-identical on 192 fits incl. bootstraps). The weights test also
+  passes against CRAN did 2.5.1.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

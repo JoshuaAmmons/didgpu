@@ -218,6 +218,7 @@ didgpu_loo <- function(fit, by = "cohort", df = NULL, verbose = TRUE) {
     attr(sub, "IF_per_cell")  <- attr(att_gt, "IF_per_cell")
     attr(sub, "F_g_per_unit") <- attr(att_gt, "F_g_per_unit")
     attr(sub, "units")        <- attr(att_gt, "units")
+    attr(sub, "w_unit")       <- attr(att_gt, "w_unit")
     if (nrow(sub) == 0L) {
       return(data.frame(leave_out = format(gstar), estimate = NA_real_,
                         delta = NA_real_, delta_pct = NA_real_,
