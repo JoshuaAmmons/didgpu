@@ -22,7 +22,8 @@ didgpu_cs(
   verbose = TRUE,
   base_period = c("varying", "universal"),
   allow_unbalanced_panel = FALSE,
-  first_treat = NULL
+  first_treat = NULL,
+  anticipation = 0
 )
 }
 \arguments{
@@ -85,6 +86,12 @@ is observed with \code{treatment == 1}. That is identical on a balanced
 panel, but under \code{allow_unbalanced_panel = TRUE} a unit whose adoption
 period is unobserved would land in a later cohort, so pass it there
 (a warning says so when it matters).}
+
+\item{anticipation}{Number of periods before treatment in which units
+may already respond, as \code{did::att_gt}'s \code{anticipation} (default 0).
+Cohort g's post-treatment cells are compared with period g - a - 1,
+not-yet-treated controls must be untreated a periods later, and the
+pre-test uses only event times before -a.}
 }
 \value{
 An object of class \code{didgpu_cs_result}:

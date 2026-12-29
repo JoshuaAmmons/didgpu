@@ -110,6 +110,11 @@
 #'   panel, but under `allow_unbalanced_panel = TRUE` a unit whose adoption
 #'   period is unobserved would land in a later cohort, so pass it there
 #'   (a warning says so when it matters).
+#' @param anticipation Number of periods before treatment in which units
+#'   may already respond, as `did::att_gt`'s `anticipation` (default 0).
+#'   Cohort g's post-treatment cells are compared with period g - a - 1,
+#'   not-yet-treated controls must be untreated a periods later, and the
+#'   pre-test uses only event times before -a.
 #' @return An object of class `didgpu_cs_result`:
 #'   \itemize{
 #'     \item `att_gt`: long-form data.frame of ATT(g, t) estimates.
@@ -145,7 +150,8 @@ didgpu_cs <- function(
     verbose       = TRUE,
     base_period   = c("varying", "universal"),
     allow_unbalanced_panel = FALSE,
-    first_treat   = NULL) {
+    first_treat   = NULL,
+    anticipation  = 0) {
   bootstrap_kind <- match.arg(bootstrap_kind)
   base_period    <- match.arg(base_period)
 
@@ -197,6 +203,17 @@ didgpu_cs <- function(
   bootstrap_reps <- as.integer(bootstrap_reps)
   seed <- as.integer(seed)
 
+  # did's checks and note on anticipation (utility_functions.R, att_gt.R).
+  if (!is.numeric(anticipation))
+    stop("anticipation must be numeric. Please convert it.", call. = FALSE)
+  if (length(anticipation) != 1L || is.na(anticipation) || !is.finite(anticipation))
+    stop("anticipation must be a single finite non-missing number. Please check your arguments.", call. = FALSE)
+  if (anticipation < 0 || anticipation != round(anticipation))
+    stop("anticipation must be a non-negative whole number. Please check your arguments.", call. = FALSE)
+  if (anticipation > 0)
+    message("Note: anticipation = ", anticipation, ". Never-treated units (with group status 0 or Inf) ",
+            "are assumed to never anticipate treatment. Anticipation only applies to eventually-treated units.")
+
   # Resolve backend.
   cuda_ok <- isTRUE(tryCatch(didgpu_has_cuda_support(),
                               error = function(e) FALSE))
@@ -216,6 +233,7 @@ didgpu_cs <- function(
     base_period = base_period,
     allow_unbalanced_panel = isTRUE(allow_unbalanced_panel),
     first_treat = first_treat,
+    anticipation = anticipation,
     verbose = verbose
   )
 

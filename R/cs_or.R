@@ -60,7 +60,10 @@
   d <- d[stats::complete.cases(d[, keep_cols, with = FALSE])]
   # A cohort first treated after the last observed period is never
   # treated within the sample (did: asif_never_treated).
-  d[is.finite(F_g_XX) & F_g_XX > max(T_XX), F_g_XX := Inf]
+  # Anticipation (did's `anticipation`, a periods): a unit is affected from
+  # g - a on, so every cutoff below moves by a.
+  ant <- args$anticipation %||% 0
+  d[is.finite(F_g_XX) & F_g_XX > max(T_XX) + ant, F_g_XX := Inf]
   # With not-yet-treated controls did leaves the cohort that stands in for
   # the never-treated under its own label; didgpu codes it Inf, and keeps
   # the label for did's small-group warning.
@@ -78,7 +81,7 @@
               "after that is being filtered out (no available comparison groups).",
               call. = FALSE)
     }
-    d <- d[T_XX < latest]
+    d <- d[T_XX < latest - ant]
     if (nrow(d) == 0L) stop("No periods before the last treated cohort's treatment date (net of anticipation) remain. Check that 'gname' is measured on the same scale as 'tname'.", call. = FALSE)
     d[F_g_XX == latest, F_g_XX := Inf]
   }
@@ -86,7 +89,7 @@
   # Units already treated in the first period have no pre-period: did
   # drops them from the data entirely, so they are neither cohorts nor
   # controls, and do not count in n.
-  first_treated <- unique(d$G_XX[is.finite(d$F_g_XX) & d$F_g_XX <= T_min])
+  first_treated <- unique(d$G_XX[is.finite(d$F_g_XX) & d$F_g_XX <= T_min + ant])
   if (length(first_treated)) {
     if (isTRUE(verbose)) {
       message(sprintf("[didgpu] Dropped %d units that were already treated in the first period.",
@@ -131,7 +134,7 @@
               "(as did::att_gt does by default); pass allow_unbalanced_panel = TRUE ",
               "for did's repeated-cross-section estimators instead.")
     }
-    coh_before <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min]))
+    coh_before <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min + ant]))
     d <- d[G_XX %in% keep_u]
     if (nrow(d) == 0L) stop("All units dropped converting to a balanced panel.")
     # did >= 2.5.1.906: a cohort that loses all its units is dropped with a
@@ -157,7 +160,7 @@
                 ", and data from periods after that is being filtered out (no ",
                 "available comparison groups).", call. = FALSE)
       }
-      d <- d[T_XX < latest]
+      d <- d[T_XX < latest - ant]
       if (nrow(d) == 0L) stop("No periods before the last treated cohort's treatment date (net of anticipation) remain. Check that 'gname' is measured on the same scale as 'tname'.", call. = FALSE)
       d[F_g_XX == latest, F_g_XX := Inf]
       tlist <- sort(unique(d$T_XX))
@@ -172,7 +175,7 @@
   names(F_g_per_unit) <- as.character(d[!duplicated(G_XX), G_XX])
   F_g_per_unit <- F_g_per_unit[as.character(units)]
 
-  cohorts <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min]))
+  cohorts <- sort(unique(d$F_g_XX[is.finite(d$F_g_XX) & d$F_g_XX > T_min + ant]))
   if (length(cohorts) == 0L) {
     if (!is.na(latest_g)) {
       stop("No valid groups: with no never-treated group, the last treated cohort ",
@@ -265,13 +268,13 @@
   cell_meta <- list()
   cell_data <- list()
   for (g in cohorts) {
-    pre_g <- utils::tail(which(tlist < g), 1L)
+    pre_g <- utils::tail(which(tlist + ant < g), 1L)
     if (!length(pre_g)) next
     treated_units <- units[is.finite(F_g_per_unit) & F_g_per_unit == g]
     for (ti in seq_len(nT - tfac)) {
       cur <- tlist[ti + tfac]
       pret <- if (tfac == 0L) pre_g else ti
-      if (g <= cur) pret <- pre_g
+      if (g - ant <= cur) pret <- pre_g
       base <- tlist[pret]
       if (tfac == 0L && base == cur) {
         cell_meta[[length(cell_meta) + 1L]] <- list(
@@ -283,7 +286,7 @@
           units = treated_units)
         next
       }
-      thr <- tlist[max(ti, pret) + tfac]
+      thr <- tlist[max(ti, pret) + tfac] + ant
       control_units <- if (args$control_group == "never") {
         units[!is.finite(F_g_per_unit)]
       } else {
@@ -1047,16 +1050,18 @@
 #' @keywords internal
 #' @noRd
 .cs_placebo_test <- function(att_gt, args) {
+  # Anticipation periods are not pre-treatment (did: group - anticipation > t).
+  ant <- args$anticipation %||% 0
   # did's pre-test counts the pre-treatment cells but the universal base
   # period's own cell (normalized to 0), to tell "none exist" from "all were
   # dropped" in its warning.
   per <- attr(att_gt, "periods")
   is_base <- if (identical(args$base_period, "universal") && length(per))
-    att_gt$t == vapply(att_gt$g, function(g) max(c(-Inf, per[per < g])), numeric(1))
+    att_gt$t == vapply(att_gt$g, function(g) max(c(-Inf, per[per + ant < g])), numeric(1))
     else rep(FALSE, nrow(att_gt))
-  n_pre_cells <- sum(att_gt$event_time < 0L & !is_base)
+  n_pre_cells <- sum(att_gt$event_time < -ant & !is_base)
   # Unestimable (NA) cells are excluded here too, as in .cs_aggregate.
-  pre <- att_gt$event_time < 0L & !is.na(att_gt$att)
+  pre <- att_gt$event_time < -ant & !is.na(att_gt$att)
   if (!any(pre)) {
     .cs_wald_warn(if (n_pre_cells > 0) "dropped" else "none")
     return(list(per_event = data.frame(), joint_pval = NA_real_,

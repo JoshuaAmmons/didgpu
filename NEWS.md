@@ -38,6 +38,22 @@
   near 1.4). Like fect, `"mc"` now needs a `lambda` in a placebo test;
   without one it stops with fect's message.
 
+## `didgpu_cs()` takes `anticipation`
+
+- **`anticipation`**, as in `did::att_gt()`: units may respond a periods
+  before they are treated. Cohort g's post-treatment cells are compared
+  with period g - a - 1; the not-yet-treated controls must be untreated a
+  periods later; a cohort treated in the first a + 1 periods, or after the
+  last period plus a, is handled as did handles it; without never-treated
+  units the periods from the last cohort's g - a on are dropped (also after
+  balancing); and the pre-test uses only event times before -a. did's
+  checks and its note are given. On 30 random panels (a = 0, 1, 2; never
+  and not-yet-treated controls; OR, IPW, DR; varying and universal base;
+  balanced, unbalanced, without never-treated units, with a covariate),
+  the ATT(g,t), their SEs, the four aggregations and the pre-test equal
+  did 2.5.1.906's in 1,080 of 1,080 configurations (in 36 both stop at
+  aggregation, as nothing post-treatment is left).
+
 ## Duplicated rows and missing ids or periods
 
 - `didgpu_cs()` now stops, as did does, when a unit is observed more than

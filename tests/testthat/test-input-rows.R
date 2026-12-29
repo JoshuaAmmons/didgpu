@@ -229,3 +229,30 @@ test_that("a bootstrap with fewer than two usable replicates gives NA SEs", {
   expect_true(all(is.na(r$Effects[, "SE"])))
   expect_true(is.na(r$ATE[1, "SE"]))
 })
+
+test_that("didgpu_cs(anticipation =) gives did's ATT(g,t), aggregations and pre-test", {
+  set.seed(31); n <- 120L; TT <- 8L; g <- sample(c(0, 4:7), n, TRUE)
+  d <- data.frame(id = rep(seq_len(n), each = TT), t = rep(seq_len(TT), n))
+  d$G <- as.numeric(g[d$id]); d$D <- as.integer(d$G > 0 & d$t >= d$G)
+  d$Y <- rnorm(n)[d$id] + 0.2 * d$t + d$D + 0.5 * (d$G > 0 & d$t == d$G - 1) + rnorm(nrow(d))
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  expect_error(didgpu_cs(d, "Y", "id", "t", "D", anticipation = -1, verbose = FALSE),
+               "non-negative whole number")
+  expect_message(didgpu_cs(d, "Y", "id", "t", "D", anticipation = 1, backend = "r", verbose = FALSE),
+                 "Note: anticipation = 1")
+  skip_if_not_installed("did")
+  for (a in 1:2) for (cg in c("never", "notyet")) for (bp in c("varying", "universal")) {
+    o <- Q(didgpu_cs(d, "Y", "id", "t", "D", anticipation = a, control_group = cg, base_period = bp,
+                     first_treat = "G", est_method = "DR", backend = "r", verbose = FALSE))
+    r <- Q(did::att_gt("Y", "t", "id", "G", data = d, anticipation = a, base_period = bp,
+                       control_group = c(never = "nevertreated", notyet = "notyettreated")[cg],
+                       est_method = "dr", bstrap = FALSE, cband = FALSE))
+    i <- match(paste(r$group, r$t), paste(o$att_gt$g, o$att_gt$t))
+    info <- paste(a, cg, bp)
+    expect_equal(o$att_gt$att[i], r$att, tolerance = 1e-8, info = info)
+    expect_equal(o$att_gt$se[i], r$se, tolerance = 1e-8, info = info)
+    ag <- Q(did::aggte(r, "dynamic", bstrap = FALSE, cband = FALSE, na.rm = TRUE))
+    expect_equal(o$aggregation$estimate, ag$att.egt, tolerance = 1e-8, info = info)
+    expect_equal(o$placebo$joint_pval, as.numeric(r$Wpval), tolerance = 1e-8, info = info)
+  }
+})
