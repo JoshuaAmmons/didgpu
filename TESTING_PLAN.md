@@ -585,6 +585,14 @@ a switcher's switch row is fixed; see NEWS.)
   in DYN's subprocesses (didgpu alone runs all). 1 differed: with 2
   replicates, one empty, didgpu reported the analytic SEs; fixed (NEWS),
   now NA as in DYN.
+- 29 Dec, arguments of the references without a didgpu counterpart (names
+  that are only renamed left out). None for DIDmultiplegtDYN. did
+  `att_gt()`: `weightsname`, `anticipation`, `clustervars`, `panel = FALSE`,
+  `cband`; `aggte()`: `cband`, `clustervars`. fect: `X`, `W`, `force`, the CV
+  options. eventstudyr: `controls`, `FE`/`TFE`. bacondecomp: covariates.
+  contdid: event-study aggregation, `target_parameter = "slope"`, staggered
+  timing. Each stops with R's "unused argument" (nothing is silently
+  ignored); the help pages do not list them. Question for the maintainer.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
