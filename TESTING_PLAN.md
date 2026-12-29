@@ -629,6 +629,11 @@ a switcher's switch row is fixed; see NEWS.)
   panels from 8 units, both bases, some bootstrapped, some with missing
   outcomes): print, tidy, the four aggregations, HonestDiD and
   leave-one-out run without error.
+- 29 Dec, all-family random differential audit on fresh seeds after the new
+  options (aud2/audit3.R, 2 h): bacon 28,095, contdid 55,700, cs 18,586
+  (random weights and anticipation; 336 both stop), fect 5,334, eventstudyr
+  30,847 (20,564 both stop), static 5,751, twfe 57,440 agree; twfe 4 SEs from
+  fixest singletons (estimates to 4e-16). No other difference.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
