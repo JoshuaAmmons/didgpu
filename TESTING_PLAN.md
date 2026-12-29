@@ -615,6 +615,12 @@ a switcher's switch row is fixed; see NEWS.)
 - 29 Dec, anticipation downstream: with anticipation = 1 and a universal
   base, the event study equals did's and `didgpu_honest_did()` (RM, first
   and second post periods) equals HonestDiD's `honest_did()`.
+- 29 Dec, random differential audit of `didgpu_cs()` with the new options
+  (aud2/audit3.R: random anticipation 0-2 and weights none / fixed /
+  time-varying on top of the usual random OR/IPW/DR, controls, covariate,
+  base period, aggregation and unbalanced panels; did 2.5.1.906), 1 h on
+  two streams: 37,838 agree, 633 both stop, 0 differ, in each of the nine
+  anticipation x weights combinations.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
