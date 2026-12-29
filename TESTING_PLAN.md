@@ -657,6 +657,19 @@ a switcher's switch row is fixed; see NEWS.)
   factor ids; with and without clusters) are bit-identical before and after.
   Kept: `by` values beyond 15 digits merge in DYN as well
   (`levels(factor())`), and TestMechs' mixed-case text mediators.
+- 29 Dec, fect's bootstrap reproduced (aud3/fid). Its replicates: treated,
+  control and reversing units drawn separately, again until every period
+  has an untreated observation, replicate j from doRNG's j-th stream
+  (draws identical, 6/6, both of fect's paths); with mc + CV the streams
+  start from the state the CV leaves; mc replicates refitted as two-way FE
+  when the point fit has validF = 0 (fect's accu(abs(low-rank)) < 1e-10,
+  read in fect's C++; checked against fect:::inter_fe_mc). Audit: 30 random
+  panels x fe, ife (r = 1, 2), mc (CV, fixed lambda), 50 replicates,
+  reversals, missing cells, text ids, no never-treated: 145/150 ATT, SE and
+  event-time SEs to 2e-13; the other 5 are mc CV where fect stops (no unit
+  with min.T0 + 3 untreated periods), and didgpu now stops as well (it ran
+  a CV of its own). A resumed mc run equals one straight through (it used a
+  default lambda: SE 0.307 vs 0.245 before).
 - 29 Dec, fect mc cross-validation by id type (aud3/fid): 12 random panels x
   integer, text and permuted ids. fect's CV draws depend on the unit order
   (text ids sort "10" before "2"), and didgpu follows: 36/36 agree to

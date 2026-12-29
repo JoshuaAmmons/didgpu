@@ -155,18 +155,23 @@
   TT <- nrow(y); N <- ncol(y); nt <- N * TT
   out <- II == 0L
   fit <- fit_old <- Y0
-  dif <- 1; niter <- 0L; nz <- 0L
+  dif <- 1; niter <- 0L; nz <- 0L; low <- 0
   while (dif > tol && niter <= max_iter) {
     YY <- y; YY[out] <- fit[out]
     mu <- mean(YY); a <- colMeans(YY); x <- rowMeans(YY)
     FEadd <- outer(x, a, "+") - mu
     s <- svd((YY - FEadd) / nt)
     dd <- pmax(s$d - lambda, 0); nz <- sum(dd > 0)
-    fit <- FEadd + (s$u %*% (dd * t(s$v))) * nt
+    L <- (s$u %*% (dd * t(s$v))) * nt
+    low <- sum(abs(L))
+    fit <- FEadd + L
     dif <- sqrt(sum((fit - fit_old)^2)) / (sqrt(sum(fit_old^2)) + 1e-10)
     fit_old <- fit; niter <- niter + 1L
   }
-  list(fit = fit, niter = niter, dif = dif, n_nonzero = nz)
+  # fect's validF (ife_sub.cpp fe_ad_inter_iter): the last pass's
+  # soft-thresholded part is not all zero, accu(abs()) >= 1e-10. A
+  # singular value a rounding error above lambda counts in `nz`, not here.
+  list(fit = fit, niter = niter, dif = dif, n_nonzero = nz, validF = low >= 1e-10)
 }
 
 # fect's fits for methods "fe" and "ife", ported from fect 2.4.1 (MIT
@@ -542,7 +547,7 @@
 #' @keywords internal
 #' @noRd
 .fect_mc_one_iter <- function(df, args, iter_seed) {
-  df_use <- if (iter_seed == 0L) df else .cluster_resample(df, args, iter_seed)
+  df_use <- if (iter_seed == 0L) df else .fect_boot_resample(df, args, iter_seed - args$seed)
   mats <- .fect_build_matrices(df_use, args$outcome, args$group,
                                  args$time, args$treatment)
   t0 <- Sys.time()
@@ -583,14 +588,19 @@
       cv <- .fect_mc_cv_fect(mats$Y, mats$M, min_T0 = args$min_T0 %||% 5L,
                              tol = args$tol %||% 1e-5,
                              max_iter = args$max_iter %||% 1000L)
-      l <- if (!is.null(cv)) cv$lambda else
-        .fect_mc_cv_lambda(mats$Y, mats$M,
-                           n_grid  = args$mc_cv_grid %||% 10L,
-                           cv_nobs = args$mc_cv_nobs %||% 3L,
-                           folds   = args$mc_cv_folds %||% 3L,
-                           tol = args$tol %||% 1e-5,
-                           max_iter = (args$max_iter %||% 500L) / 2L,
-                           seed = args$seed %||% 1L) / nt
+      # fect's replicate streams start from the state its CV leaves.
+      if (isTRUE(args$bootstrap_reps > 0L) && !is.null(args$seed) &&
+          exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+        data.table::setattr(df, "didgpu_boot_rng", get(".Random.seed", envir = globalenv()))
+      # No unit with min_T0 + cv_nobs untreated periods: fect stops (its
+      # .build_cv_mask_rolling); didgpu ran a rolling-origin CV of its own
+      # and reported a lambda and an estimate fect does not give.
+      if (is.null(cv))
+        stop(sprintf(paste0(".build_cv_mask_rolling: no eligible units have ",
+                            "enough observations (need >= min.T0 + cv.nobs = %d). ",
+                            "Pass `lambda` to fit without cross-validation."),
+                     as.integer((args$min_T0 %||% 5L) + 3L)), call. = FALSE)
+      l <- cv$lambda
       data.table::setattr(df, "didgpu_mc_lambda_cv", l)
       l
     } else {
@@ -606,10 +616,22 @@
     if (is.null(cv)) {
       y <- t(mats$Y); II <- t(!is.na(mats$Y) & mats$M == 0L) * 1L
       y[is.na(y)] <- 0
-      cv <- .fect_mc_iter(y, .fect_initial_fit(y, II), II, lam,
-                          tol = args$tol %||% 1e-5,
-                          max_iter = args$max_iter %||% 500L)
+      # fect refits a bootstrap replicate with hasF = validF of the point
+      # fit (fect_boot -> fect_mc): when that kept no singular value, the
+      # replicate is the two-way fixed-effects fit (inter_fe_mc with
+      # hasF = 0, which is fect's "fe" iteration). didgpu refitted the
+      # penalised model, which could keep a factor, so its SEs differed.
+      if (iter_seed != 0L && identical(attr(df, "didgpu_mc_validF"), FALSE)) {
+        f0 <- .fect_fe_iter(y, .fect_initial_fit(y, II), II, tol = args$tol %||% 1e-5)
+        cv <- list(fit = f0$fit, niter = f0$niter, dif = f0$dif, n_nonzero = 0L)
+      } else {
+        cv <- .fect_mc_iter(y, .fect_initial_fit(y, II), II, lam,
+                            tol = args$tol %||% 1e-5,
+                            max_iter = args$max_iter %||% 500L)
+      }
     }
+    if (iter_seed == 0L)
+      data.table::setattr(df, "didgpu_mc_validF", isTRUE(cv$validF %||% (cv$n_nonzero > 0L)))
     # A cross-validated fit stops at fect's CV tolerance, max(tol, 1e-3).
     ftol <- if (is.null(args$lambda) && iter_seed == 0L && !is.null(cv$lambda))
       max(args$tol %||% 1e-5, 1e-3) else (args$tol %||% 1e-5)
@@ -647,6 +669,8 @@
     fect_delta     = fit$delta,
     fect_lambda    = fit$lambda / nt,   # on fect's scale, as `lambda`
     fect_tol       = fit$tol %||% (args$tol %||% 1e-5),
-    fect_n_nonzero = fit$n_nonzero_singular
+    fect_n_nonzero = fit$n_nonzero_singular,
+    fect_boot_rng  = if (iter_seed == 0L) attr(df, "didgpu_boot_rng"),
+    fect_validF    = if (iter_seed == 0L) attr(df, "didgpu_mc_validF")
   )
 }

@@ -101,6 +101,19 @@
 #' @param max_iter Integer. Maximum iterations for `"ife"` and `"mc"`
 #'   (fect's `max.iteration`; `"fe"` stops after 500, as in fect).
 #'   Default `5000L`, fect's default since 'fect' 2.4.5.
+#' @param bootstrap_reps Integer. Number of bootstrap iterations (fect's
+#'   `nboots`; default 200, as in fect). The replicates are fect's: treated,
+#'   control and reversing units are drawn separately, each replicate from the
+#'   random-number stream `fect(se = TRUE, seed = )` gives it on its default
+#'   (parallel) path, so the SEs are fect's.
+#' @param seed Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
+#'   the deterministic point estimate). Replicate j is drawn from fect's j-th
+#'   random-number stream of `seed`.
+#'   With `method = "mc"`, no `lambda` and `bootstrap_reps > 0`,
+#'   the cross-validation folds are drawn after `set.seed(seed)`, as
+#'   `fect(se = TRUE, seed = )` does; with `bootstrap_reps = 0` they
+#'   come from the session's random-number stream, as with
+#'   `fect(se = FALSE)`.
 #'
 #' @return An object of class `didgpu_fect_result` — same general shape
 #'   as `didgpu_result` (effects table, placebo table, ATE, S3 methods
@@ -138,7 +151,7 @@ didgpu_fect <- function(
     lambda         = NULL,
     tol            = 1e-5,
     max_iter       = 5000L,
-    bootstrap_reps = 100L,
+    bootstrap_reps = 200L,
     seed           = 1L,
     checkpoint_dir = NULL,
     backend        = "auto",
@@ -218,6 +231,10 @@ didgpu_fect <- function(
   # after: a stale one made a later call on the same data skip its CV.
   data.table::setattr(df, "didgpu_mc_lambda_cv", NULL)
   on.exit(data.table::setattr(df, "didgpu_mc_lambda_cv", NULL), add = TRUE)
+  data.table::setattr(df, "didgpu_mc_validF", NULL)
+  on.exit(data.table::setattr(df, "didgpu_mc_validF", NULL), add = TRUE)
+  data.table::setattr(df, "didgpu_boot_rng", NULL)
+  on.exit(data.table::setattr(df, "didgpu_boot_rng", NULL), add = TRUE)
   n_units_dropped  <- .kept$n_dropped
   n_always_treated <- .kept$n_always_treated
 
@@ -305,6 +322,19 @@ didgpu_fect <- function(
       n_nonzero_singular = value$fect_n_nonzero %||% NA_integer_
     )
     store(0L, value, 1L)
+  } else if (method == "mc" && !is.null(checkpoint_dir) && length(todo)) {
+    # Resumed with the point estimate on disk: its cross-validated lambda
+    # and whether it kept a factor are what the replicates are refitted
+    # with (they used the default lambda, and the penalised fit).
+    c0 <- file.path(checkpoint_dir, "cells", "b0000.rds")
+    v0 <- if (file.exists(c0)) readRDS(c0) else NULL
+    v0 <- v0$value %||% v0
+    if (!is.null(v0$fect_lambda) && is.null(lambda))
+      data.table::setattr(df, "didgpu_mc_lambda_cv", as.numeric(v0$fect_lambda))
+    vf <- v0$fect_validF %||% (if (!is.null(v0$fect_n_nonzero)) v0$fect_n_nonzero > 0L)
+    if (!is.null(vf)) data.table::setattr(df, "didgpu_mc_validF", isTRUE(vf))
+    if (!is.null(v0$fect_boot_rng))
+      data.table::setattr(df, "didgpu_boot_rng", v0$fect_boot_rng)
   }
   boot <- setdiff(todo, 0L)
   done <- length(todo) - length(boot)
@@ -506,4 +536,125 @@ didgpu_fect <- function(
     stop("`min_T0` must be a positive integer.", call. = FALSE)
   }
   min_T0
+}
+
+
+# ---- fect's bootstrap draw ---------------------------------------------------
+# fect(se = TRUE, seed = s) on its default (parallel) path resamples, for
+# replicate j, from the random-number stream doRNG gives task j: set.seed(s),
+# then the generator switched to "L'Ecuyer-CMRG" (stream 1), each next stream
+# parallel::nextRNGStream() of the one before (rngtools::RNGseq). With
+# method "mc" and a cross-validated lambda, fect's CV runs between the
+# set.seed(seed) and the replicates, and registerDoRNG() seeds only once:
+# stream 1 is then the generator switched from the state the CV leaves
+# (`base`). In that
+# stream it draws the units of each class with replacement (fect_boot):
+# controls, then treated, then units whose treatment reverses, again until
+# every period has an untreated observation; the replicate is the treated
+# draw, then the controls (reversing units first). didgpu resampled all units
+# together with its own draws, so its SEs were other numbers than fect's.
+#' @keywords internal
+#' @noRd
+.fect_boot_stream <- function(seed, iter, base = NULL) {
+  ge <- globalenv()
+  had <- exists(".Random.seed", envir = ge, inherits = FALSE)
+  old <- if (had) get(".Random.seed", envir = ge) else NULL
+  kind <- RNGkind()
+  on.exit({
+    suppressWarnings(RNGkind(kind[1L], kind[2L], kind[3L]))
+    if (had) assign(".Random.seed", old, envir = ge)
+    else if (exists(".Random.seed", envir = ge, inherits = FALSE))
+      rm(".Random.seed", envir = ge)
+  })
+  if (!is.null(base)) {
+    assign(".Random.seed", base, envir = ge)
+    if (RNGkind()[1L] != "L'Ecuyer-CMRG") RNGkind("L'Ecuyer-CMRG")
+  } else if (kind[1L] != "L'Ecuyer-CMRG") {
+    set.seed(seed); RNGkind("L'Ecuyer-CMRG")
+  } else {
+    set.seed(seed, kind = "L'Ecuyer-CMRG")
+  }
+  s <- get(".Random.seed", envir = ge)
+  for (i in seq_len(iter - 1L)) s <- parallel::nextRNGStream(s)
+  list(stream = s, kind = c("L'Ecuyer-CMRG", kind[2L], kind[3L]))
+}
+
+#' @keywords internal
+#' @noRd
+.fect_boot_ids <- function(D, I, seed, iter, base = NULL) {
+  TT <- nrow(D)
+  II <- I; II[which(D == 1)] <- 0
+  D.fake <- apply(D, 2, cumsum); if (is.null(dim(D.fake))) D.fake <- matrix(D.fake, nrow = TT)
+  D.fake <- ifelse(D.fake > 0, 1, 0); D.fake[which(I == 0)] <- 0
+  rev <- which(colSums(D.fake == D) != TT)
+  co <- which(colSums(D) == 0)
+  tr.all <- which(colSums(D) > 0)
+  tr <- if (length(rev)) tr.all[!tr.all %in% rev] else tr.all
+  Nco <- length(co); Ntr <- length(tr); Nrev <- length(rev)
+  ok <- function(b) sum(rowSums(II[, b, drop = FALSE]) >= 1) == TT
+
+  st <- .fect_boot_stream(seed, iter, base)
+  ge <- globalenv()
+  had <- exists(".Random.seed", envir = ge, inherits = FALSE)
+  old <- if (had) get(".Random.seed", envir = ge) else NULL
+  kind <- RNGkind()
+  on.exit({
+    suppressWarnings(RNGkind(kind[1L], kind[2L], kind[3L]))
+    if (had) assign(".Random.seed", old, envir = ge)
+    else if (exists(".Random.seed", envir = ge, inherits = FALSE))
+      rm(".Random.seed", envir = ge)
+  })
+  suppressWarnings(RNGkind(st$kind[1L], st$kind[2L], st$kind[3L]))
+  assign(".Random.seed", st$stream, envir = ge)
+  # fect's own calls, sample(x, n) included (a single control is x = 1:co).
+  # fect redraws without end when no draw can cover every period; stop.
+  tries <- 0L
+  repeat {
+    tries <- tries + 1L
+    if (tries > 10000L)
+      stop("No bootstrap draw gives every period an untreated observation ",
+           "(10,000 draws tried; fect keeps drawing). Too few control units ",
+           "for a bootstrap: set bootstrap_reps = 0.", call. = FALSE)
+    if (Nrev == 0L) {
+      if (Nco > 0L) {
+        fake.co <- sample(co, Nco, replace = TRUE)
+        fake.tr <- sample(tr, Ntr, replace = TRUE)
+        b <- c(fake.tr, fake.co)
+      } else b <- sample(tr, Ntr, replace = TRUE)
+    } else if (Ntr > 0L) {
+      if (Nco > 0L) {
+        fake.co <- sample(co, Nco, replace = TRUE)
+        fake.tr <- sample(tr, Ntr, replace = TRUE)
+        fake.rev <- sample(rev, Nrev, replace = TRUE)
+        b <- c(fake.rev, fake.tr, fake.co)
+      } else {
+        fake.tr <- sample(tr, Ntr, replace = TRUE)
+        fake.rev <- sample(rev, Nrev, replace = TRUE)
+        b <- c(fake.rev, fake.tr)
+      }
+    } else if (Nco > 0L) {
+      fake.co <- sample(co, Nco, replace = TRUE)
+      fake.rev <- sample(rev, Nrev, replace = TRUE)
+      b <- c(fake.rev, fake.co)
+    } else b <- sample(rev, Nrev, replace = TRUE)
+    if (ok(b)) break
+  }
+  b
+}
+
+# The replicate panel: the drawn units in fect's order, each copy its own unit.
+#' @keywords internal
+#' @noRd
+.fect_boot_resample <- function(df, args, iter) {
+  mats <- .fect_build_matrices(df, args$outcome, args$group, args$time, args$treatment)
+  D <- t(mats$M) * 1; I <- t(!is.na(mats$Y)) * 1
+  b <- .fect_boot_ids(D, I, args$seed, iter, attr(df, "didgpu_boot_rng"))
+  units <- rownames(mats$Y)
+  rows <- split(seq_len(nrow(df)), factor(as.character(df[[args$group]]), levels = units))
+  pick <- rows[b]
+  out <- df[unlist(pick, use.names = FALSE), , drop = FALSE]
+  out[[args$group]] <- rep(seq_along(b), lengths(pick))
+  out <- out[order(out[[args$group]], out[[args$time]]), , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }

@@ -140,6 +140,28 @@
   (with 1 replicate, or 2 of which one estimates nothing) reported the
   analytic SEs, as if no bootstrap had been asked for. The SEs are now NA,
   as in 'DIDmultiplegtDYN', whose bootstrap SE needs two draws.
+- **`didgpu_fect()`'s bootstrap is now fect's**, and so are its SEs (to
+  4e-16 on random panels, `fe`, `ife` and `mc`, with reversals and missing
+  cells). It resampled all units together with draws of its own, so its SEs
+  were other numbers (0.180 where fect gives 0.188). Now, as
+  `fect(se = TRUE, seed = )` on its default path:
+  - treated, control and reversing units are drawn separately, again until
+    every period has an untreated observation, replicate j from the j-th
+    random-number stream doRNG gives it (`set.seed(seed)`, the generator
+    switched to "L'Ecuyer-CMRG", `parallel::nextRNGStream()`; with `mc`
+    and a cross-validated `lambda`, from the state fect's cross-validation
+    leaves). The session's random-number state is left as it was;
+  - with `mc`, a replicate is refitted as two-way fixed effects when the
+    point estimate kept no factor (fect's `validF`: its low-rank part is
+    below 1e-10 in absolute sum). didgpu refitted the penalised model;
+  - the default `bootstrap_reps` is fect's `nboots`, 200 (was 100);
+  - a resumed `mc` run (`checkpoint_dir`) refitted its replicates with a
+    default `lambda` instead of the cross-validated one.
+- `didgpu_fect(method = "mc")` without `lambda` now stops, with fect's
+  message, when no unit has `min_T0 + 3` untreated periods for fect's
+  cross-validation (for example when every unit is treated early). It ran
+  a rolling-origin cross-validation of its own there and reported an
+  estimate fect does not give. Pass `lambda` to fit such a panel.
 - `didgpu_fect(method = "mc")` with bootstrap SEs and no `lambda` now
   cross-validates after `set.seed(seed)`, as `fect(se = TRUE, seed = )` does
   on its default path. It drew the folds from the session's random-number

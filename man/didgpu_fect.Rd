@@ -17,7 +17,7 @@ didgpu_fect(
   lambda = NULL,
   tol = 1e-05,
   max_iter = 5000L,
-  bootstrap_reps = 100L,
+  bootstrap_reps = 200L,
   seed = 1L,
   checkpoint_dir = NULL,
   backend = "auto",
@@ -69,10 +69,15 @@ fect.}
 (fect's \code{max.iteration}; \code{"fe"} stops after 500, as in fect).
 Default \code{5000L}, fect's default since 'fect' 2.4.5.}
 
-\item{bootstrap_reps}{Integer. Number of bootstrap iterations.}
+\item{bootstrap_reps}{Integer. Number of bootstrap iterations (fect's
+\code{nboots}; default 200, as in fect). The replicates are fect's: treated,
+control and reversing units are drawn separately, each replicate from the
+random-number stream \code{fect(se = TRUE, seed = )} gives it on its default
+(parallel) path, so the SEs are fect's.}
 
 \item{seed}{Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
-the deterministic point estimate). Per-iter seed is \code{seed + iter}.
+the deterministic point estimate). Replicate j is drawn from fect's j-th
+random-number stream of \code{seed}.
 With \code{method = "mc"}, no \code{lambda} and \code{bootstrap_reps > 0},
 the cross-validation folds are drawn after \code{set.seed(seed)}, as
 \code{fect(se = TRUE, seed = )} does; with \code{bootstrap_reps = 0} they

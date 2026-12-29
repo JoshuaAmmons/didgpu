@@ -62,7 +62,7 @@ Counterfactual-prediction DiD.
   - `method = "ife"` — Bai (2009) interactive fixed effects (alternating
     fe + rank-r SVD).
   - `method = "mc"` — Athey et al. (2021) matrix completion via iterative
-    soft-thresholded SVD; `lambda` selected by k-fold CV if NULL.
+    soft-thresholded SVD; `lambda` selected by fect's cross-validation if NULL.
 - `didgpu_fect_placebo(df, ..., method, n_placebos, bootstrap_reps)` —
   refit the chosen method pretending the M periods before F_g are
   treated; report placebo estimates + joint chi-square test.
@@ -112,11 +112,11 @@ identical output up to floating-point reduction order.
 
 | didgpu function | Reference package | Status |
 |---|---|---|
-| `didgpu()` | `DIDmultiplegtDYN` | Bit-identical (≤ 1e-10) across every supported option |
-| `didgpu_cs()` (OR) | `did::att_gt()` | Max abs diff < 0.25 on event-study estimates |
-| `didgpu_fect()` | `fect` package | Same algorithms; not bit-identical due to different convergence tolerances |
-| `didgpu_honest_did()` | `HonestDiD` | Direct wrapper; bit-identical (calls the same internals) |
-| `didgpu_test_sharp_null()` | `TestMechs` | Same methodology; v1 power lower on the alternative (known limitation, see code comments) |
+| `didgpu()` | `DIDmultiplegtDYN` 2.4.2 | Same estimates, SEs and seeded bootstrap across the supported options; documented exceptions in NEWS.md |
+| `didgpu_cs()` | `did` (GitHub 2.5.1.906) | ATT(g, t), aggregations and SEs to about 1e-15 (OR, IPW, DR; weights, anticipation); differences from CRAN did 2.5.1 in NEWS.md |
+| `didgpu_fect()` | `fect` 2.4.5 | fect's estimates, cross-validated `lambda` and bootstrap SEs (to about 1e-13) |
+| `didgpu_honest_did()` | `HonestDiD` | Same bounds as HonestDiD's `honest_did()` (to about 1e-14) |
+| `didgpu_test_sharp_null()` | `TestMechs` | Bit-identical statistic; documented exceptions in NEWS.md |
 
 ## Suggested R packages
 
