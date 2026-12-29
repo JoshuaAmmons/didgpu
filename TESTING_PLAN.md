@@ -625,6 +625,10 @@ a switcher's switch row is fixed; see NEWS.)
   weights, anticipation 0/1): event (`min_e`/`max_e`, `balance_e`, both),
   group and calendar with `min_e`/`max_e`, incl. the overall summaries: 48
   of 48 equal did's `aggte()`.
+- 29 Dec, methods on 54 weighted fits with anticipation 0/1 (20 random
+  panels from 8 units, both bases, some bootstrapped, some with missing
+  outcomes): print, tidy, the four aggregations, HonestDiD and
+  leave-one-out run without error.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
