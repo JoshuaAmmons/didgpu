@@ -607,6 +607,11 @@ a switcher's switch row is fixed; see NEWS.)
   of 80 agree once the unbalanced panels with inferred cohorts are given
   `first_treat` (the documented, warned case). Weights x 7 change nothing
   and constant weights equal the unweighted fit, on all 79 fits.
+- 29 Dec, a weighted `didgpu_cs()` fit downstream: `didgpu_honest_did()`
+  (RM, Mbar 0/0.5/1) equals HonestDiD's `honest_did()` on did's weighted
+  event study; `didgpu_loo()` by cohort (fast path) equals weighted refits;
+  the cluster and multiplier bootstraps track the analytic SEs (ratios
+  0.93-1.15 with 50 draws).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,
