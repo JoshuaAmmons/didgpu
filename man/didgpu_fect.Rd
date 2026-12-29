@@ -72,7 +72,12 @@ Default \code{5000L}, fect's default since 'fect' 2.4.5.}
 \item{bootstrap_reps}{Integer. Number of bootstrap iterations.}
 
 \item{seed}{Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
-the deterministic point estimate). Per-iter seed is \code{seed + iter}.}
+the deterministic point estimate). Per-iter seed is \code{seed + iter}.
+With \code{method = "mc"}, no \code{lambda} and \code{bootstrap_reps > 0},
+the cross-validation folds are drawn after \code{set.seed(seed)}, as
+\code{fect(se = TRUE, seed = )} does; with \code{bootstrap_reps = 0} they
+come from the session's random-number stream, as with
+\code{fect(se = FALSE)}.}
 
 \item{checkpoint_dir}{Character or NULL. If non-NULL, every cell is
 saved here and the run is resumable. If NULL, all work is in-memory

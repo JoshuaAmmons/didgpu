@@ -82,6 +82,24 @@ test_that("mc gives the fect package's estimate, cross-validation included", {
   expect_equal(ours, unname(theirs), tolerance = 1e-8)
 })
 
+test_that("with bootstrap SEs and a seed, mc cross-validates after set.seed(seed), as fect does", {
+  skip_on_cran()
+  d <- .mc_panel()
+  fit <- function(s) { set.seed(s); suppressWarnings(didgpu_fect(df = d, outcome = "Y",
+    group = "unit", time = "period", treatment = "D", method = "mc",
+    bootstrap_reps = 2L, seed = 4L, verbose = FALSE))$results$ATE[1, 1] }
+  ours <- fit(10)
+  expect_identical(fit(99), ours)   # the session's state does not matter
+  skip_if_not_installed("fect")
+  # fect(se = TRUE, seed = 4) on its default (parallel) path: set.seed(4),
+  # then the folds; cores = 1 keeps it to one worker.
+  set.seed(55)
+  theirs <- suppressMessages(suppressWarnings(
+    fect::fect(Y ~ D, data = d, index = c("unit", "period"), method = "mc",
+               se = TRUE, nboots = 2, seed = 4, cores = 1, force = "two-way")))$att.avg
+  expect_equal(ours, unname(theirs), tolerance = 1e-8)
+})
+
 test_that("mc gives fect's estimate on fect's own simdata", {
   skip_on_cran()
   skip_if_not_installed("fect")

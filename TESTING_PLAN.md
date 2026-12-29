@@ -657,6 +657,15 @@ a switcher's switch row is fixed; see NEWS.)
   factor ids; with and without clusters) are bit-identical before and after.
   Kept: `by` values beyond 15 digits merge in DYN as well
   (`levels(factor())`), and TestMechs' mixed-case text mediators.
+- 29 Dec, fect mc cross-validation by id type (aud3/fid): 12 random panels x
+  integer, text and permuted ids. fect's CV draws depend on the unit order
+  (text ids sort "10" before "2"), and didgpu follows: 36/36 agree to
+  1.3e-15 after the same set.seed() (se = FALSE). With bootstrap SEs fect
+  sets the seed before its CV (set.seed(seed) on its default parallel path,
+  seed + 1 with parallel = FALSE); didgpu did not, and picked another lambda
+  on 6/36 (ATT up to 0.08). Fixed; 36/36 agree to 1.8e-15 under different
+  session seeds. The bootstrap SEs themselves use didgpu's own draws
+  (checked by coverage, 94.5-95.7%), not fect's.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

@@ -140,6 +140,13 @@
   (with 1 replicate, or 2 of which one estimates nothing) reported the
   analytic SEs, as if no bootstrap had been asked for. The SEs are now NA,
   as in 'DIDmultiplegtDYN', whose bootstrap SE needs two draws.
+- `didgpu_fect(method = "mc")` with bootstrap SEs and no `lambda` now
+  cross-validates after `set.seed(seed)`, as `fect(se = TRUE, seed = )` does
+  on its default path. It drew the folds from the session's random-number
+  stream, so on 6 of 36 random panels it picked another `lambda` than fect's
+  (ATT off by up to 0.08); now all 36 agree to 2e-15. Without bootstrap
+  (`bootstrap_reps = 0`) the folds still come from the session, as with
+  `fect(se = FALSE)`, which ignores `seed`.
 - **Bootstrap relabelling** (found by two independent reviews of the 24-29
   Dec changes, all confirmed and fixed):
   - A factor id or cluster with unused levels made the seeded bootstrap of

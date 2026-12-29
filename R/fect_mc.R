@@ -572,6 +572,14 @@
       # whose final fit is then the estimate, as in fect; the old
       # rolling-origin CV where fect's cannot run (no unit with enough
       # untreated periods).
+      # fect draws the folds from the session RNG, except that with
+      # standard errors (se = TRUE) and a seed it first sets the seed:
+      # set.seed(seed), then registerDoRNG(seed), which leaves the same
+      # state, on its default parallel path (set.seed(seed + 1) with
+      # parallel = FALSE). didgpu drew from the session in both cases, so
+      # a seeded bootstrap fit could pick another lambda than fect's.
+      if (isTRUE(args$bootstrap_reps > 0L) && !is.null(args$seed))
+        set.seed(args$seed)
       cv <- .fect_mc_cv_fect(mats$Y, mats$M, min_T0 = args$min_T0 %||% 5L,
                              tol = args$tol %||% 1e-5,
                              max_iter = args$max_iter %||% 1000L)
