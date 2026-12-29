@@ -297,3 +297,33 @@ test_that("didgpu_cs(weight =) gives did's weighted ATT(g,t), SEs, aggregations 
     }
   }
 })
+
+test_that("didgpu_cs weights: zero-weight units, a weight that is also a covariate, Inf weights", {
+  skip_if_not_installed("did")
+  set.seed(11); n <- 120L; TT <- 7L; g <- sample(c(0, 3:6), n, TRUE)
+  d <- data.frame(id = rep(seq_len(n), each = TT), t = rep(seq_len(TT), n))
+  d$G <- as.numeric(g[d$id]); d$D <- as.integer(d$G > 0 & d$t >= d$G); d$x <- rnorm(n)[d$id]
+  d$Y <- rnorm(n)[d$id] + 0.2 * d$t + d$D * (1 + d$x) + 0.3 * d$x + rnorm(nrow(d))
+  d$w <- runif(n, 0.2, 3)[d$id]
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  cmp <- function(p, wv, m, cv) {
+    o <- Q(didgpu_cs(p, "Y", "id", "t", "D", weight = wv, est_method = m, covariates = cv,
+                     first_treat = "G", backend = "r", verbose = FALSE))
+    r <- Q(did::att_gt("Y", "t", "id", "G", data = p, weightsname = wv,
+                       xformla = stats::as.formula(paste("~", cv)),
+                       est_method = c(OR = "reg", IPW = "ipw", DR = "dr")[m], bstrap = FALSE, cband = FALSE))
+    i <- match(paste(r$group, r$t), paste(o$att_gt$g, o$att_gt$t))
+    expect_equal(o$att_gt$att[i], r$att, tolerance = 1e-8, info = paste(wv, m, cv))
+    expect_equal(o$att_gt$se[i], r$se, tolerance = 1e-8, info = paste(wv, m, cv))
+  }
+  # The weight may also be a covariate.
+  p <- d; p$p <- exp(p$x); cmp(p, "p", "DR", "p")
+  # A row with an infinite weight is dropped, as in did; so is a row with Inf outcome.
+  q <- d; q$w[5] <- Inf; q$Y[40] <- Inf; cmp(q, "w", "OR", "x")
+  # Zero-weight units with an extreme covariate do not limit overlap: did's
+  # GitHub version checks only positive-weight units (2.5.1 on CRAN sets
+  # those cells to NA).
+  skip_if(utils::packageVersion("did") <= "2.5.1", "did's weighted overlap check is on GitHub")
+  z <- d; k <- head(unique(z$id[z$G == 3]), 4); z$x[z$id %in% k] <- 1000; z$w[z$id %in% k] <- 0
+  for (m in c("IPW", "DR")) cmp(z, "w", m, "x")
+})

@@ -54,6 +54,14 @@
   without a covariate) the ATT(g,t), SEs, four aggregations and pre-test
   equal did 2.5.1.906's in 720 of 720 configurations. Without weights the
   results are the same to the last bit. Weighted fits run in R.
+- With weights, did's checks of a cell (overlap of the propensity score,
+  rank of the control units' regression, and, on an unbalanced panel,
+  enough positive-weight rows per group and period) look only at units
+  with a positive weight, as did's GitHub version does; a zero-weight unit
+  cannot turn a cell into NA (did 2.5.1 on CRAN does not yet do this). A
+  column can be both the weight and a covariate. Rows with a missing or
+  infinite outcome, period, weight or covariate are dropped before the
+  weights are checked, as in did. Found by an independent review.
 - **`anticipation`**, as in `did::att_gt()`: units may respond a periods
   before they are treated. Cohort g's post-treatment cells are compared
   with period g - a - 1; the not-yet-treated controls must be untreated a

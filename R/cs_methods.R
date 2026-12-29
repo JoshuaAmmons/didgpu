@@ -133,12 +133,30 @@
 # not be collinear. Returns NULL, or did's warning with %s for group and time.
 #' @keywords internal
 #' @noRd
-.cs_cell_problem <- function(method, X, D, quiet = FALSE) {
+.cs_cell_problem <- function(method, X, D, quiet = FALSE, w = NULL, post = NULL) {
   n <- length(D)
   if (sum(D) == 0 || sum(D) == n) return(NULL)   # reported as NA already
   x <- .cs_int_cov(X, n)
+  # With sampling weights did's checks (utility_functions.R) only look at
+  # units whose normalized weight is positive: a zero-weight unit cannot
+  # restrict the estimator's support or spoil the regression's rank.
+  wn <- if (is.null(w)) NULL else w / mean(w)
+  supp <- if (is.null(wn)) rep(TRUE, n) else (is.finite(wn) & wn > 0)
+  # A repeated-cross-section regression needs as many positive-weight rows
+  # as design columns in each group and period it fits (did's
+  # rc_outcome_has_too_few_obs; checked first, as there).
+  if (!is.null(post) && method %in% c("OR", "DR")) {
+    counts <- tabulate(1L + post[supp] + 2L * D[supp], nbins = 4L)
+    need <- if (method == "DR") 1:4 else 1:2
+    if (any(counts[need] < ncol(x))) {
+      return(paste0("Outcome regression design is singular (fewer positive-weight ",
+                    "observations than covariates) for group %s in time period %s; ",
+                    "the ATT for this cell will be set to NA."))
+    }
+  }
   if (method %in% c("IPW", "DR")) {
-    top <- if (ncol(x) == 1L) mean(D) else {
+    xs <- x[supp, , drop = FALSE]; Ds <- D[supp]
+    top <- if (!length(Ds)) 1 else if (ncol(x) == 1L) mean(Ds) else {
       # did fits this logit with fastglm::fastglmPure(method = 0, tol = 1e-8,
       # maxit = 100) (its overlap_logit_fit()). Near separation -- a cohort of
       # one or two units -- the fitted probabilities depend on where the
@@ -146,13 +164,13 @@
       # failures that did reports. fastglm is installed with did, so the fit
       # is did's whenever did is there, its warnings included.
       f <- if (requireNamespace("fastglm", quietly = TRUE)) {
-        fit <- function() fastglm::fastglmPure(x = x, y = D,
+        fit <- function() fastglm::fastglmPure(x = xs, y = Ds,
           family = stats::binomial(), method = 0L, tol = 1e-8, maxit = 100L)
         tryCatch(if (quiet) suppressWarnings(fit()) else fit(),
                  error = function(e) NULL)
       } else {
         tryCatch(suppressWarnings(stats::glm.fit(
-          x, D, family = stats::binomial(),
+          xs, Ds, family = stats::binomial(),
           control = list(epsilon = 1e-8, maxit = 100))), error = function(e) NULL)
       }
       if (is.null(f)) 0 else max(f$fitted.values)
@@ -162,8 +180,13 @@
     }
   }
   if (method %in% c("OR", "DR")) {
-    rc <- tryCatch(rcond(crossprod(x[D == 0, , drop = FALSE])),
-                   error = function(e) 0)
+    ctrl <- D == 0 & supp
+    rc <- if (is.null(wn) || isTRUE(min(w) > 0 && min(w) == max(w))) {
+      tryCatch(rcond(crossprod(x[D == 0, , drop = FALSE])), error = function(e) 0)
+    } else if (!any(ctrl)) 0 else if (ncol(x) == 1L) 1 else {
+      xc <- x[ctrl, , drop = FALSE]
+      tryCatch(rcond(crossprod(xc * wn[ctrl], xc) / n), error = function(e) 0)
+    }
     if (!is.finite(rc) || rc < .Machine$double.eps) {
       return(paste0("Covariate matrix for control units is singular or ",
                     "numerically ill-conditioned for group %s in time period ",

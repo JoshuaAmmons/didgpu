@@ -634,6 +634,14 @@ a switcher's switch row is fixed; see NEWS.)
   (random weights and anticipation; 336 both stop), fect 5,334, eventstudyr
   30,847 (20,564 both stop), static 5,751, twfe 57,440 agree; twfe 4 SEs from
   fixest singletons (estimates to 4e-16). No other difference.
+- 29 Dec, independent review (fresh-context agent, read-only) of the
+  anticipation and weights commits against did's source: found that the
+  cell checks ignored the weights (zero-weight units turned cells NA), that a
+  column could not be both weight and covariate, and that weights were
+  checked before incomplete rows were dropped (Inf weights kept). All three
+  fixed and confirmed against did 2.5.1.906; unweighted output bit-identical
+  on 192 fits. It also noted that `didgpu_honest_did()` with anticipation
+  drops event time -1 as the reference, as did's `honest_did()` does (kept).
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

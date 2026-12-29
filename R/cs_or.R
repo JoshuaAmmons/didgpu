@@ -19,8 +19,9 @@
     c("Y_XX", "G_XX", "T_XX", "D_XX"))
   d[, ord_XX := .I]                 # the user's row order, for did's messages
   # Sampling weights (1 without them), kept under a fixed name.
-  if (!is.null(args$weight)) data.table::setnames(d, args$weight, "W_XX")
-  else data.table::set(d, j = "W_XX", value = 1)
+  # A copy, not a rename: the same column may also be a covariate.
+  data.table::set(d, j = "W_XX",
+                  value = if (is.null(args$weight)) 1 else as.numeric(d[[args$weight]]))
   data.table::setorder(d, G_XX, T_XX)
 
   # Covariates: keep them under their original names but pull as a
@@ -60,7 +61,11 @@
   # ---- did's preprocessing (pre_process_did) -------------------------
   # Rows with a missing outcome, treatment or covariate are dropped first.
   keep_cols <- c("Y_XX", "T_XX", "D_XX", "W_XX", if (has_cov) cov_cols)
-  d <- d[stats::complete.cases(d[, keep_cols, with = FALSE])]
+  # did drops rows with a missing or non-finite outcome, period or weight
+  # (complete_finite_cases), and covariates that are not finite.
+  fin_ok <- stats::complete.cases(d[, keep_cols, with = FALSE])
+  for (v in keep_cols) if (is.numeric(d[[v]])) fin_ok <- fin_ok & is.finite(d[[v]])
+  d <- d[fin_ok]
   # A cohort first treated after the last observed period is never
   # treated within the sample (did: asif_never_treated).
   # Anticipation (did's `anticipation`, a periods): a unit is affected from
@@ -441,10 +446,14 @@
       # Cells did refuses to estimate. Neighbouring cells usually share their
       # units, so the last answer is reused when the inputs are the same.
       D_c <- if (isTRUE(ce$rc)) ce$D else as.numeric(ce$D_mask)
-      if (!identical(guard$D, D_c) || !identical(guard$X, ce$X)) {
-        guard <- list(D = D_c, X = ce$X,
+      P_c <- if (isTRUE(ce$rc)) ce$post else NULL
+      W_c <- if (is.null(args$weight)) NULL else ce$w
+      if (!identical(guard$D, D_c) || !identical(guard$X, ce$X) ||
+          !identical(guard$W, W_c) || !identical(guard$P, P_c)) {
+        guard <- list(D = D_c, X = ce$X, W = W_c, P = P_c,
                       why = .cs_cell_problem(args$est_method, ce$X, D_c,
-                                             quiet = isTRUE(args$in_bootstrap)))
+                                             quiet = isTRUE(args$in_bootstrap),
+                                             w = W_c, post = P_c))
       }
       if (!is.null(guard$why)) {
         solver_atts[c_idx] <- NA_real_
