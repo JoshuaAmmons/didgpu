@@ -642,6 +642,21 @@ a switcher's switch row is fixed; see NEWS.)
   fixed and confirmed against did 2.5.1.906; unweighted output bit-identical
   on 192 fits. It also noted that `didgpu_honest_did()` with anticipation
   drops event time -1 as the reference, as did's `honest_did()` does (kept).
+- 29 Dec, two more independent reviews (fresh-context agents, read-only) of
+  the 24-29 Dec code commits. Ids, time types and input checks: the shared
+  bootstrap resampler shifted raw ids (ids near 4e15 merged in 26 of 200
+  draws), `trends_nonparam` beyond 15 digits changed the
+  `less_conservative_se` SEs, `didgpu_twfe()` with monthly Dates took leads
+  one day apart, the continuous estimators dropped NA-outcome rows before
+  the duplicate check, and the weight note grouped un-ranked ids. Bootstraps
+  and covariates: factor ids with unused levels drew among too many
+  clusters (SEs differed from DYN's), and text ids that read as numbers <= 0
+  collided in the CS bootstrap. All fixed; each reproduction now equals the
+  reference (DYN 2.4.2 for the factor and negative-text ids, to 7 digits).
+  96 seeded bootstrap fits (didgpu, fect, cs; int, text, numeric-text and
+  factor ids; with and without clusters) are bit-identical before and after.
+  Kept: `by` values beyond 15 digits merge in DYN as well
+  (`levels(factor())`), and TestMechs' mixed-case text mediators.
 - 24 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
   2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
   0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0; GitHub heads did 9ead26b,

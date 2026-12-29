@@ -140,6 +140,29 @@
   (with 1 replicate, or 2 of which one estimates nothing) reported the
   analytic SEs, as if no bootstrap had been asked for. The SEs are now NA,
   as in 'DIDmultiplegtDYN', whose bootstrap SE needs two draws.
+- **Bootstrap relabelling** (found by two independent reviews of the 24-29
+  Dec changes, all confirmed and fixed):
+  - A factor id or cluster with unused levels made the seeded bootstrap of
+    `didgpu()` and `didgpu_fect()` draw among too many clusters (the
+    unused levels counted): its SEs differed from 'DIDmultiplegtDYN''s
+    (0.0945 instead of 0.1726 on a simulated panel). Unused levels are
+    dropped first, and the SEs equal DYN's.
+  - Repeated draws are relabelled by shifting ids by multiples of the
+    largest one. For numeric ids near 4e15 the shifted ids passed 2^53 and
+    merged, and for ids that span zero (numeric in `didgpu()`, or text that
+    reads as numbers in `didgpu_cs()`) a shifted copy could land on another
+    unit. Ids are ranked before shifting; text is read as numbers only when
+    distinct ids stay distinct ("1" and "01" merged). Results for other
+    ids are the same to the last bit.
+- `trends_nonparam` values beyond 15 significant digits were merged in the
+  `less_conservative_se` and `effects_equal` computations; they are now
+  matched exactly.
+- `didgpu_twfe()` with a Date time column whose periods are more than a day
+  apart (monthly data) took the leads and lags one day apart and stopped with
+  "rank-deficient"; it now says to pass the period as a number.
+- `didgpu_cs_continuous()` and `didgpu_did_continuous()` check for duplicated
+  unit-period rows before dropping rows with a missing outcome, as
+  `didgpu_cs()` and did do.
 - Checked with missing outcomes, treatments, periods and ids, duplicated
   rows, shuffled rows, data.table and tibble input, and unbalanced panels
   with missing outcomes. `didgpu()`, `didgpu_cs()`, `didgpu_fect()`,

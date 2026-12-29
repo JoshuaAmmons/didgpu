@@ -816,7 +816,9 @@ didgpu_backend_info <- function() {
   # Build index list per cluster level, then sample clusters with replacement.
   # split() goes through factor(), which writes numeric ids such as
   # 1e15 + 1 and 1e15 + 2 alike; their ranks keep them apart, in the same order.
-  by_clust <- split(seq_len(nrow(df)), .exact_id(ids))
+  # drop = TRUE: a factor's unused levels are not clusters (DYN draws among
+  # the observed ids); keeping them drew from too many.
+  by_clust <- split(seq_len(nrow(df)), .exact_id(ids), drop = TRUE)
   picks <- if (isTRUE(args$boot_stream)) {
     .boot_picks(length(by_clust), args$seed, iter_seed - args$seed)
   } else sample(length(by_clust), length(by_clust), replace = TRUE)
@@ -835,9 +837,13 @@ didgpu_backend_info <- function() {
   # their rank among the sorted IDs, the order the clusters are drawn in;
   # shifting the text itself gave NA, so every repeated pick of a text ID
   # became one unit, and the bootstrap SEs differed from the reference's.
-  grp <- .id_code(df[[args$group]])
+  # Numeric ids are ranked first (.exact_id): shifting raw ids such as 4e15 by
+  # multiples of the largest one passes 2^53, where doubles are no longer
+  # exact, and repeated draws merged. Ranks keep the order, so the draws and
+  # results for ordinary ids are unchanged.
+  grp <- .exact_id(.id_code(df[[args$group]]))
   relabel_cl <- !is.null(args$cluster) && args$cluster != args$group
-  cl  <- if (relabel_cl) .id_code(df[[args$cluster]]) else NULL
+  cl  <- if (relabel_cl) .exact_id(.id_code(df[[args$cluster]])) else NULL
   OFFSET <- max(grp, cl, na.rm = TRUE) + 1
 
   blocks <- by_clust[picks]
@@ -860,8 +866,13 @@ didgpu_backend_info <- function() {
 #' @noRd
 .id_code <- function(v) {
   if (is.numeric(v)) return(as.numeric(v))
-  n <- suppressWarnings(as.numeric(as.character(v)))
-  if (anyNA(n[!is.na(v)])) as.numeric(as.integer(factor(v))) else n
+  ch <- as.character(v)
+  n <- suppressWarnings(as.numeric(ch))
+  # Read as numbers only when that keeps distinct ids distinct ("1" and "01"
+  # would merge); otherwise their rank among the sorted ids.
+  ok <- !is.na(v)
+  if (anyNA(n[ok]) || length(unique(n[ok])) != length(unique(ch[ok])))
+    as.numeric(as.integer(factor(v))) else n
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a

@@ -226,7 +226,7 @@ didgpu_cs <- function(
     wv <- wv[keep]
     if (any(wv < 0, na.rm = TRUE) || isTRUE(mean(wv, na.rm = TRUE) <= 0))
       stop("The weights variable '", weight, "' must be non-negative with a positive mean.", call. = FALSE)
-    rng <- tapply(wv, df[[group]][keep], function(v) diff(range(v, na.rm = TRUE)))
+    rng <- tapply(wv, .exact_id(df[[group]][keep]), function(v) diff(range(v, na.rm = TRUE)))
     if (any(rng > .Machine$double.eps^0.5, na.rm = TRUE))
       message("Time-varying weights detected. For balanced panel data, the default ",
               "behavior uses the weight from the earlier of the two time periods in ",

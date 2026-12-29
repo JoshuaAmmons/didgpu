@@ -106,14 +106,14 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
   d <- data.table::data.table(Y_XX = df[[yname]], D_XX = df[[dname]],
                               G_XX = df[[gname]], T_XX = df[[tname]],
                               id_XX = df[[idname]])
-  # A row without an id belongs to no unit (it was pooled into one).
-  d <- d[!is.na(Y_XX) & !is.na(G_XX) & !is.na(T_XX) & !is.na(id_XX)]
   # A unit observed twice in a period: contdid fails ("non-conformable
-  # arrays"); stop with did's message, as didgpu_cs() does. didgpu used the
-  # first copy.
-  if (anyDuplicated(d, by = c("id_XX", "T_XX")) > 0L)
+  # arrays"); stop with did's message, as didgpu_cs() does, among the rows with
+  # an id and a period, before rows with a missing outcome are dropped.
+  if (anyDuplicated(d[!is.na(id_XX) & !is.na(T_XX)], by = c("id_XX", "T_XX")) > 0L)
     stop("The value of idname must be unique (by tname). Some units are ",
          "observed more than once in a period.", call. = FALSE)
+  # A row without an id belongs to no unit (it was pooled into one).
+  d <- d[!is.na(Y_XX) & !is.na(G_XX) & !is.na(T_XX) & !is.na(id_XX)]
   # ptetools' setup_pte checks, with its messages.
   tp <- unique(d$T_XX)
   if (!(is.numeric(tp) && all(tp == floor(tp)) && all(tp > 0)))

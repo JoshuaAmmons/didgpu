@@ -94,6 +94,15 @@ didgpu_twfe <- function(df, outcome, group, time, treatment,
   if (!(is.numeric(df[[time]]) || inherits(df[[time]], c("Date", "POSIXt"))))
     stop("`time` must be numeric, a Date or a date-time: the leads and lags ",
          "are taken by time value.", call. = FALSE)
+  if (inherits(df[[time]], c("Date", "POSIXt"))) {
+    st <- diff(sort(unique(as.numeric(df[[time]]))))
+    if (length(st) && min(st) > 1)
+      stop("`time` is a ", if (inherits(df[[time]], "Date")) "Date" else "date-time",
+           " whose periods are at least ", min(st), " ", if (inherits(df[[time]], "Date")) "days" else "seconds",
+           " apart, but the leads and lags are taken by time value, one ",
+           if (inherits(df[[time]], "Date")) "day" else "second", " apart. Pass the period as a number ",
+           "(for monthly data, e.g. 12 * year + month).", call. = FALSE)
+  }
 
   # Build the working table by direct extraction so a cluster column
   # that coincides with group/time/treatment doesn't create duplicate

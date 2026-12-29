@@ -327,3 +327,36 @@ test_that("didgpu_cs weights: zero-weight units, a weight that is also a covaria
   z <- d; k <- head(unique(z$id[z$G == 3]), 4); z$x[z$id %in% k] <- 1000; z$w[z$id %in% k] <- 0
   for (m in c("IPW", "DR")) cmp(z, "w", m, "x")
 })
+
+test_that("bootstrap relabelling: factor ids with unused levels, ids near 4e15 and text ids <= 0", {
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  d <- .ir_panel(50L)
+  dy <- function(p) Q(didgpu(p, "Y", "id", "t", "D", effects = 2, placebo = 1, bootstrap_reps = 6L,
+                             seed = 4L, graph_off = TRUE, backend = "r"))$results$Effects
+  ref <- dy(d)
+  # An unused factor level is not a cluster to draw (DYN draws among observed ids).
+  f <- transform(d, id = factor(sprintf("u%03d", id), levels = c("a0", sprintf("u%03d", 1:50), "zz")))
+  expect_equal(dy(f), dy(droplevels(f)))
+  # Ids whose shifted copies pass 2^53 stay distinct units.
+  expect_equal(dy(transform(d, id = id + 4e15)), ref)
+  # Numeric ids that span zero, and text ids that read as such, in the CS bootstrap.
+  cs <- function(p) Q(didgpu_cs(p, "Y", "id", "t", "D", bootstrap_reps = 6L, seed = 4L,
+                                backend = "r", verbose = FALSE))$att_gt$se
+  a <- cs(d)
+  expect_equal(cs(transform(d, id = id - 25)), a)
+  expect_equal(cs(transform(d, id = as.character(id - 25))), a)
+  expect_equal(cs(transform(d, id = as.character(-(51 - id)))), a)
+})
+
+test_that("trends_nonparam labels beyond 15 digits; TWFE with monthly Dates; duplicates before NA outcomes", {
+  Q <- function(e) suppressWarnings(suppressMessages(e))
+  d <- .ir_panel(90L); d$reg <- d$id %% 3
+  se <- function(p) Q(didgpu(p, "Y", "id", "t", "D", effects = 2, trends_nonparam = "reg",
+                             less_conservative_se = TRUE, graph_off = TRUE, backend = "r"))$results$Effects[, "SE"]
+  expect_equal(se(transform(d, reg = reg + 1e15)), se(d))
+  m <- transform(d, t = seq(as.Date("2020-01-01"), by = "month", length.out = 6)[t])
+  expect_error(didgpu_twfe(m, "Y", "id", "t", "D", verbose = FALSE), "Pass the period as a number")
+  skip_if_not_installed("splines2")
+  c2 <- .ir_cont(); dup <- rbind(c2, transform(c2[7, ], Y = NA))
+  expect_error(.ir_cfit(dup), "must be unique \\(by tname\\)")
+})

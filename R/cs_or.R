@@ -534,6 +534,9 @@
   # draw into one unit.
   if (!is.numeric(panel[[args$group]]))
     panel[[args$group]] <- .id_code(panel[[args$group]])
+  # Ranked (.exact_id), so the shift of repeated draws by max + 1 cannot land
+  # on another unit when ids are zero or negative ("-3" + 21 = "18").
+  panel[[args$group]] <- .exact_id(panel[[args$group]])
   grp_vec <- panel[[args$group]]
   # Units are drawn in sorted order, so the SEs do not depend on the order
   # of the rows (they did: unique() kept the order the units first appear in).

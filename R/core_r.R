@@ -77,7 +77,8 @@
   }
   # Stash trends_nonparam under a stable name (keeps original too).
   if (!is.null(trends_nonparam)) {
-    d[, "trends_np_XX" := get(trends_nonparam)]
+    # Exact numbers (.exact_id): some SE paths key it with paste().
+    d[, "trends_np_XX" := .exact_id(get(trends_nonparam))]
   }
   data.table::setnames(d, c(outcome, group, time, treatment),
                        c("outcome_XX", "group_XX", "time_XX", "treatment_XX"),
