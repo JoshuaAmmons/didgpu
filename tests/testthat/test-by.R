@@ -83,3 +83,14 @@ test_that("didgpu_by: rows with a missing by_var belong to no subgroup", {
     "period", "D", effects = 1L, bootstrap_reps = 0L, backend = "r", verbose = FALSE))
   expect_equal(got[["north"]]$results$Effects, sub$results$Effects)
 })
+
+test_that("didgpu(by =): each level carries its N_switchers_effect_k, as DIDmultiplegtDYN's", {
+  p <- small_panel(); p$b <- p$unit %% 2L
+  fit <- suppressWarnings(suppressMessages(didgpu(p, "Y", "unit", "period", "D", effects = 2L,
+    by = "b", graph_off = TRUE, backend = "r")))
+  for (lv in c("by_level_1", "by_level_2")) {
+    br <- fit[[lv]]
+    expect_equal(br$N_switchers_effect_1, as.numeric(br$results$Effects[1, "Switchers"]))
+    expect_equal(br$N_switchers_effect_2, as.numeric(br$results$Effects[2, "Switchers"]))
+  }
+})

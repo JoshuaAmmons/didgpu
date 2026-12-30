@@ -743,6 +743,15 @@ a switcher's switch row is fixed; see NEWS.)
     reports the other direction's 1.906 (effects and placebos equal; without
     either option the two agree). 9 runs died inside DYN: polars "memory
     allocation failed" at the cap.
+  - DYN 2.4.2, the less common options (aud2/optaud.R, 50 min: by, by_path,
+    design, date_first_switch, predict_het, normalized_weights, reset,
+    avg_time_periods, more_granular_demeaning, save_sample; with cluster,
+    controls, weight), every numeric element of the two results matched by
+    name: 1,118 compared, 1,116 agree; 11 only DYN stops (its own errors,
+    e.g. a malformed predict_het formula). The 2 differences were DYN's
+    delta_D_avg_total once (it gave didgpu's value on every rerun). Found:
+    each by_level lacked DYN's N_switchers_effect_k (fixed). Not copied:
+    DYN's undocumented `controls_globals` (its internal regression matrices).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE

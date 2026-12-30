@@ -203,6 +203,9 @@
   count behind. The checkpoint is now left as it was.
 - `didgpu_by()` gave rows of NA in every subgroup for rows whose `by_var`
   is missing; those rows are now in no subgroup.
+- With `by` or `by_path`, each `by_level_k` now holds its
+  `N_switchers_effect_k` counts, as 'DIDmultiplegtDYN' returns them (they were
+  only in a fit without `by`). Found by a random audit of these options.
 - `didgpu_cs()` ran in R, without a word, on a `backend` it does not know (a
   typo); it now stops. `"cpu"` and `"reference"`, which `didgpu()` takes, run
   in R, as `"cuda"` does without CUDA or with `weight` (now documented).

@@ -80,6 +80,10 @@
     }
     fit <- do.call(didgpu, la)
     branch <- list(results = fit$results, coef = fit$coef)
+    # Each level's per-effect switcher counts, as DIDmultiplegtDYN puts them
+    # in every by_level (its e(N_switchers_effect_k)); they were only at the
+    # top level of a fit without `by`.
+    for (nm in grep("^N_switchers_effect_", names(fit), value = TRUE)) branch[[nm]] <- fit[[nm]]
     if (!is.null(fit$design)) {
       branch$design <- fit$design
       if (fit$design$design_path != "console") {
