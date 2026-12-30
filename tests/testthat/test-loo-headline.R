@@ -1,3 +1,7 @@
+# Long regression tests: they run in the full local check (NOT_CRAN=true)
+# but take too long for CRAN's check-time budget.
+skip_on_cran()
+
 # didgpu_loo() must report the OVERALL ATT, never the first row of the
 # requested aggregation.
 #

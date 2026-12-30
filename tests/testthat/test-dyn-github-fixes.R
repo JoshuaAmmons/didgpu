@@ -1,3 +1,7 @@
+# Long regression tests: they run in the full local check (NOT_CRAN=true)
+# but take too long for CRAN's check-time budget.
+skip_on_cran()
+
 # didgpu() against the fixes 'DIDmultiplegtDYN' made on GitHub on 18 December
 # 2026 (commit bbaa6d5), on CRAN since 2.4.2. The stored numbers come from
 # that version (commit c20b1d0, the same code as 2.4.2). 2.4.1 gives a smaller placebo N (0 with

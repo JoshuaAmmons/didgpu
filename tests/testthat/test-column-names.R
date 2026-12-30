@@ -1,3 +1,7 @@
+# Long regression tests: they run in the full local check (NOT_CRAN=true)
+# but take too long for CRAN's check-time budget.
+skip_on_cran()
+
 # The estimators compute inside data.table's `[`, where a column of the data
 # hides a local variable of the same name. A panel with a column called `G`
 # used to change didgpu()'s results even when the call never mentioned it.
