@@ -714,6 +714,17 @@ a switcher's switch row is fixed; see NEWS.)
     and SEs equal "r" exactly. The 13 not compared both stop on did's
     size rule (4 looked like a CUDA-only run: the harness had dropped the
     covariate from the CUDA call; with the same call both stop).
+  - DYN 2.4.2 seeded-bootstrap audit at a 20 GB cap (aud2/bootaud5, 60 min):
+    78 compared, all agree; 2 both stop; 4 only DYN stops (its bootstrap
+    subprocess); no process died, so the deaths at 10 GB were DYN at the cap.
+  - Independent review of every help page, README and api_reference against
+    the code: 4 HIGH (resume = FALSE described as refusing to overwrite;
+    didgpu_resume said to raise bootstrap_reps; honest_did ci_level ignored;
+    loo df called optional), 14 MEDIUM, 14 LOW. All fixed (1998410), with
+    code fixes for ci_level, plot CIs without a bootstrap, bootstrap_more
+    restoring meta.json, didgpu_by NA rows and the cs_continuous
+    control_group check; usage and arguments of every Rd already matched
+    the formals.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
