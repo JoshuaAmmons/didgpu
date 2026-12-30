@@ -21,8 +21,8 @@ pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
 ## Licence and code from other packages
 
 The package is now GPL-3 (0.1.2 was submitted as MIT). It contains code adapted
-from 'DRDID' (GPL-3), 'TestMechs' (GPL-3, on GitHub) and 'DIDmultiplegtDYN'
-(MIT). Their authors are in
+from 'DRDID' (GPL-3), 'TestMechs' (GPL-3, on GitHub), 'DIDmultiplegtDYN' (MIT)
+and 'fect' (MIT). Their authors are in
 `Authors@R`, and `inst/COPYRIGHTS` lists the files and the MIT notice.
 
 ## Test environment
@@ -34,8 +34,8 @@ from 'DRDID' (GPL-3), 'TestMechs' (GPL-3, on GitHub) and 'DIDmultiplegtDYN'
 
 ## R CMD check results
 
-`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in about 5 minutes (the
-tests take about 2.5).
+`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in about 4.5 minutes (the
+tests take about 2).
 
 * **NOTE, CRAN incoming feasibility:** new submission, and 'polars' is in
   Suggests but not on CRAN (see below).

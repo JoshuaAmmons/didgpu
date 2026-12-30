@@ -75,6 +75,8 @@ Adapted, with modifications made in 2026 (ported from C++ and R to R):
                 fe_ad_iter and fe_ad_inter_iter), .fect_initial_fit
                 (initialFit) and .fect_mc_cv_fect (fect_cv,
                 .build_cv_mask_rolling and .fect_apply_cv_rule)
+  R/fect.R      .fect_boot_ids (fect_boot, its resampling of treated,
+                control and reversing units)
 
 Licensed under the MIT License:
 
