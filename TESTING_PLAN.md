@@ -687,6 +687,11 @@ a switcher's switch row is fixed; see NEWS.)
     SEs (the documented singletons); FHS 55 above 1e-6, all weak-instrument
     fits, each below 4.6e-7 SE (the largest, 117,592 on coefficients of
     484,000, has SEs of 2.6e10).
+  - fixest's `base_stagg` (95 units x 10 years, staggered), every family
+    against its reference: didgpu_cs vs did 2.5.1.906, OR/IPW/DR x never/
+    not-yet, event study and overall ATT, estimates and SEs to 2e-15;
+    didgpu() vs DYN 2.4.2 (4 effects, 3 placebos) to 9e-16; didgpu_fect fe/
+    ife/mc vs fect 2.4.5, ATT and bootstrap SE to 2e-14; bacon overall equal.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
