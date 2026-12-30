@@ -681,6 +681,12 @@ a switcher's switch row is fixed; see NEWS.)
     with trends_nonparam); 39 both stop; 3 only DYN stops (its own errors).
     42 of those runs died inside DYN under the job cap (exit 127); run one
     at a time without it, all 42 agree.
+  - all-family random audit (aud2/d9, 3 h, new seeds): contdid 90,672,
+    twfe 91,803, eventstudyr 75,588 (8,312 both stop), bacon 51,358, cs
+    18,468 (306), static 14,120 (1,008), fect 5,164 (3). Differences: twfe 8
+    SEs (the documented singletons); FHS 55 above 1e-6, all weak-instrument
+    fits, each below 4.6e-7 SE (the largest, 117,592 on coefficients of
+    484,000, has SEs of 2.6e10).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
