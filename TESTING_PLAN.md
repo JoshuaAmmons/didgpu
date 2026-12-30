@@ -730,6 +730,11 @@ a switcher's switch row is fixed; see NEWS.)
     261 s, tests 128 s.
   - Install without Suggests (hard dependencies and testthat only, NOT_CRAN
     true): 85 files, 1,930 expectations, 0 failed, 0 errors, 170 skipped.
+  - all-family random audit on the build with the help-page fixes (aud2/d10,
+    2 h, new seeds): twfe 63,203, contdid 59,972, eventstudyr 47,617 (5,271
+    both stop), bacon 29,918, cs 11,615 (198), static 9,270 (662), fect 3,145.
+    Differences: twfe 7 SEs (singletons); FHS 43 above 1e-6, weak-instrument
+    fits, each below 1.1e-9 SE.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
