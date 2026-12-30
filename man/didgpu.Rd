@@ -105,7 +105,8 @@ vector of which event-times to do the heterogeneity regression for
 event-time on the covariates (with cohort interaction dummies and
 HC1 robust SEs), to characterise effect heterogeneity. Returns the
 regression in \code{result$results$predict_het}. Not compatible with
-\code{normalized = TRUE} (the regression target is the unnormalised DID).}
+\code{normalized = TRUE} (the regression target is the unnormalised DID)
+or with \code{controls}, as in the reference.}
 
 \item{only_never_switchers}{Logical. If TRUE, restrict controls to
 strictly never-switched units (drop pre-switch rows of units that
@@ -205,7 +206,7 @@ installed).}
 
 \item{save_sample}{Logical. Return, in \code{$save_sample}, the data with \code{did_sample} (control, switcher-in or switcher-out) and \code{did_effect} (the effect a switcher's cell is used for).}
 
-\item{design}{\code{c(p, path)}: tabulate the switchers' treatment paths over the effects' window, the most common paths that together cover share \code{p} of switchers, in \code{$design}; \code{path} is \code{"console"} or an Excel file.}
+\item{design}{\code{c(p, path)}: tabulate the switchers' treatment paths over the effects' window, the most common paths that together cover share \code{p} of switchers, in \code{$design}; \code{path} is \code{"console"} or an Excel file. Not with \code{continuous}, as in the reference.}
 
 \item{date_first_switch}{\code{c(option, path)}: tabulate the switchers' first switch dates, overall (\code{option = ""}) or by baseline treatment (\code{"by_baseline_treat"}), in \code{$date_first_switch}; \code{path} is \code{"console"} or an Excel file.}
 
@@ -243,8 +244,18 @@ Its \code{$results} holds three matrices, each laid out exactly as
     only when treatment is binary and absorbing, where every \code{delta_k}
     is 1. \code{normalized} does not affect it, and it is suppressed
     (\code{NA}) under \code{trends_lin}.}
-  \item{\code{Placebos}}{one row per placebo, same columns as \code{Effects}.}
+  \item{\code{Placebos}}{one row per placebo, same columns as \code{Effects}
+(absent when \code{placebo = 0}).}
 }
+\verb{$results} also holds the reference's other entries (\code{N_Effects},
+\code{N_Placebos}, \code{p_jointeffects}, \code{p_jointplacebo}, \code{delta_D_avg_total},
+...). The result also has \verb{$coef} (\code{b} and \code{vcov}, as the reference's
+\code{coef}), \verb{$args}, \verb{$plot} (the event-study graph; \code{graph_off} only stops it
+being drawn), the
+\code{N_switchers_effect_k} counts, and when asked \verb{$design},
+\verb{$save_sample} and \verb{$normalized_weights}. With \code{by} or \code{by_path} it is
+instead, as in the reference, a list with \code{by_levels} and one result per
+level (\code{by_level_1}, ...).
 }
 \description{
 Reimplementation entry point. See \url{https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/reference_internals.md}

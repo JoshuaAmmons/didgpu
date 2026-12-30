@@ -62,7 +62,8 @@
 #'   event-time on the covariates (with cohort interaction dummies and
 #'   HC1 robust SEs), to characterise effect heterogeneity. Returns the
 #'   regression in `result$results$predict_het`. Not compatible with
-#'   `normalized = TRUE` (the regression target is the unnormalised DID).
+#'   `normalized = TRUE` (the regression target is the unnormalised DID)
+#'   or with `controls`, as in the reference.
 #' @param only_never_switchers Logical. If TRUE, restrict controls to
 #'   strictly never-switched units (drop pre-switch rows of units that
 #'   eventually switch).
@@ -135,7 +136,7 @@
 #' @param normalized_weights Logical, requires `normalized = TRUE`. Report the weight each normalized effect puts on the current treatment and on each of its lags, in `$normalized_weights`.
 #' @param save_results Path of a CSV file to which the estimates, standard errors, confidence intervals and counts are written.
 #' @param save_sample Logical. Return, in `$save_sample`, the data with `did_sample` (control, switcher-in or switcher-out) and `did_effect` (the effect a switcher's cell is used for).
-#' @param design `c(p, path)`: tabulate the switchers' treatment paths over the effects' window, the most common paths that together cover share `p` of switchers, in `$design`; `path` is `"console"` or an Excel file.
+#' @param design `c(p, path)`: tabulate the switchers' treatment paths over the effects' window, the most common paths that together cover share `p` of switchers, in `$design`; `path` is `"console"` or an Excel file. Not with `continuous`, as in the reference.
 #' @param date_first_switch `c(option, path)`: tabulate the switchers' first switch dates, overall (`option = ""`) or by baseline treatment (`"by_baseline_treat"`), in `$date_first_switch`; `path` is `"console"` or an Excel file.
 #' @param by Name of a group-level, time-invariant variable: the estimation is run separately for each of its levels, in `$by_level_1`, `$by_level_2`, ..., with a combined plot.
 #' @param by_path A positive integer, `-1` or `"all"`: the estimation is run separately for the switchers following each of the most common `by_path` treatment paths (all of them with `-1` or `"all"`), with the not-yet-switched groups of the same baseline as controls.
@@ -167,8 +168,18 @@
 #'       only when treatment is binary and absorbing, where every `delta_k`
 #'       is 1. `normalized` does not affect it, and it is suppressed (`NA`)
 #'       under `trends_lin`.}
-#'     \item{`Placebos`}{one row per placebo, same columns as `Effects`.}
+#'     \item{`Placebos`}{one row per placebo, same columns as `Effects`
+#'       (absent when `placebo = 0`).}
 #'   }
+#'   `$results` also holds the reference's other entries (`N_Effects`,
+#'   `N_Placebos`, `p_jointeffects`, `p_jointplacebo`, `delta_D_avg_total`,
+#'   ...). The result also has `$coef` (`b` and `vcov`, as the reference's
+#'   `coef`), `$args`, `$plot` (the event-study graph; `graph_off` only stops it
+#'   being drawn), the
+#'   `N_switchers_effect_k` counts, and when asked `$design`,
+#'   `$save_sample` and `$normalized_weights`. With `by` or `by_path` it is
+#'   instead, as in the reference, a list with `by_levels` and one result per
+#'   level (`by_level_1`, ...).
 #' @examples
 #' # Simulate a small panel with a known event-time profile.
 #' p <- didgpu_simulate_panel(
