@@ -703,6 +703,10 @@ a switcher's switch row is fixed; see NEWS.)
     (47 cohorts; bacondecomp is too slow on all 7,785): all 2,162 2x2
     estimates and weights to 4e-13 (bacondecomp 73 s, didgpu 1 s);
     didgpu_fect fe on the full panel: ATT and effects to 2e-15.
+  - The user's library updated to every reference version (30 Dec), so the
+    gate now runs the GitHub-did tests: 86 files, 3,053 expectations, 0
+    failed (b59e5ce). The did test files against CRAN did 2.5.1 (scratch
+    libDidCRAN): 707 expectations, 0 failed, 5 skipped (GitHub-only).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
