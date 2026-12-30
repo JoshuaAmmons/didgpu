@@ -707,6 +707,13 @@ a switcher's switch row is fixed; see NEWS.)
     gate now runs the GitHub-did tests: 86 files, 3,053 expectations, 0
     failed (b59e5ce). The did test files against CRAN did 2.5.1 (scratch
     libDidCRAN): 707 expectations, 0 failed, 5 skipped (GitHub-only).
+  - GPU against R on the build with every 29 Dec fix (aud3/plb/gpu.R, 25 min,
+    1,461 random panels; integer, text and factor ids; bootstraps with
+    negative seeds; clusters, controls): didgpu(backend = "cuda") equals
+    "r" to 3e-16 everywhere; didgpu_cs(backend = "cuda") point estimates
+    and SEs equal "r" exactly. The 13 not compared both stop on did's
+    size rule (4 looked like a CUDA-only run: the harness had dropped the
+    covariate from the CUDA call; with the same call both stop).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
@@ -832,7 +839,7 @@ a switcher's switch row is fixed; see NEWS.)
    - an install without 'polars' and without any Suggests
      (`_R_CHECK_DEPENDS_ONLY_`);
    - R-devel on r-universe;
-   - the GPU build against the R build;
+   - the GPU build against the R build (done 30 Dec: 1,461 panels, equal);
    - memory on large panels.
 
 ## Before submitting (4–7 Jan)
