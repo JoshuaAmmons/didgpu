@@ -287,9 +287,11 @@ For every commonly-used DIDmultiplegtDYN option, the r-backend agrees with `DIDm
 - Standard errors, CIs and joint nullity tests — analytic, matching to within a few machine epsilon (clustered and unclustered)
 - Sample size columns (`N`, `Switchers`, `N.w`, `Switchers.w`) — exact match
 - `predict_het` regression block (`Estimate`, `SE`, `t`, `LB`, `UB`, `N`, `pF`) — exact match within 1e-10
-- Cluster bootstrap SEs — exact match when both backends are invoked through the same didgpu orchestrator (because both then use the same cluster-resampled panels with the same seed)
+- Bootstrap SEs — `didgpu(..., bootstrap_reps = B, seed = s)` draws the same replicates as `did_multiplegt_dyn(..., bootstrap = list(B, s))`, so the bootstrap SEs match too (clustered or not)
 
-This is enforced by a comprehensive test suite (300+ tests across 24 test files) plus an adversarial fuzz harness (`tests/testthat/test-fuzz.R`) that compares both backends on randomized panels across many shapes and option combinations. Run with `Sys.setenv(DIDGPU_FUZZ_N = "100")` for a deep local validation pass.
+This is enforced by a test suite (about 2,800 tests across 86 files) plus an adversarial fuzz harness (`tests/testthat/test-fuzz.R`) that compares both backends on randomized panels across many shapes and option combinations. Run with `Sys.setenv(DIDGPU_FUZZ_N = "100")` for a deep local validation pass.
+
+The other estimators are held to their reference packages the same way: `didgpu_cs()` to 'did' (GitHub 2.5.1.906), `didgpu_fect()` and its placebo test to 'fect' 2.4.5 (bootstrap SEs included), `didgpu_freyaldenhoven()` to 'eventstudyr', `didgpu_bacon()` to 'bacondecomp', `didgpu_cs_continuous()` to 'contdid', `didgpu_did_static()` to 'DIDmultiplegt', `didgpu_twfe()` to `lm()`, `didgpu_honest_did()` to 'HonestDiD' and `didgpu_test_sharp_null()` to 'TestMechs'. Where didgpu departs from a reference on purpose, NEWS.md says why.
 
 ## Internals
 
