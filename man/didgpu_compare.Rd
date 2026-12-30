@@ -45,7 +45,8 @@ for our pipeline).}
 \value{
 Invisibly a list with \code{pass} (logical scalar), \code{report}
 (data.frame of per-column max diffs), \code{fit_r} and \code{fit_ref} (the
-two full fits). If the reference is not installed, returns
+two full fits). If the reference or 'polars' (which it needs) is not
+installed, returns
 immediately with \code{pass = NA} and a warning.
 }
 \description{

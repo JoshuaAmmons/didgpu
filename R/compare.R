@@ -20,7 +20,8 @@
 #'
 #' @return Invisibly a list with `pass` (logical scalar), `report`
 #'   (data.frame of per-column max diffs), `fit_r` and `fit_ref` (the
-#'   two full fits). If the reference is not installed, returns
+#'   two full fits). If the reference or 'polars' (which it needs) is not
+#'   installed, returns
 #'   immediately with `pass = NA` and a warning.
 #' @examples
 #' \donttest{
