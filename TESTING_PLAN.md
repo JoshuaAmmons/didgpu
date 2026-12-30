@@ -668,6 +668,13 @@ a switcher's switch row is fixed; see NEWS.)
     stop; 23 only DYN stops (19 its bootstrap's callr subprocess could not
     start R under the job cap, 4 its own internal errors); 14 processes
     died inside DYN (didgpu alone runs those panels).
+  - eventstudyr FHS audit (aud2/d8, 25 min; policy named `z`, because
+    eventstudyr's own proxyIV choice looks only for `z_fd_lead*`, the
+    documented slip; with `D` it always stops): 38,342 compared, 12,838
+    both stop. 428 differ by more than 1e-8; the 82 above 1e-6 are all
+    weak-instrument fits (coefficients 62 to 30,885, SEs 121 to 1.4e8),
+    every gap below 4.5e-8 SE, same proxyIV picked. The earlier harness ran
+    FHS with pre = 0, where both stop by eventstudyr's rule.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
