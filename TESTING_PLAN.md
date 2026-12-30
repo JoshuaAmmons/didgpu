@@ -692,6 +692,14 @@ a switcher's switch row is fixed; see NEWS.)
     not-yet, event study and overall ATT, estimates and SEs to 2e-15;
     didgpu() vs DYN 2.4.2 (4 effects, 3 placebos) to 9e-16; didgpu_fect fe/
     ife/mc vs fect 2.4.5, ATT and bootstrap SE to 2e-14; bacon overall equal.
+  - A paper's replication data: Wood, Tyler & Papachristos's Chicago
+    procedural-justice training panel (`staggered::pj_officer_level_balanced`,
+    560,520 rows, 7,785 officers x 72 months, 48 cohorts, no never-treated),
+    complaints, sustained complaints and force: didgpu_cs vs did 2.5.1.906
+    (not-yet-treated, event study -6..6) estimates, SEs and overall ATT to
+    3e-18 (did 41 s, didgpu 52 s); didgpu() vs DYN 2.4.2 (6 effects, 3
+    placebos) to 4e-18 (DYN 10-14 s, didgpu 7 s); didgpu_twfe vs fixest to
+    4e-15. Peak memory 4.7 GB (DYN).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
@@ -811,7 +819,8 @@ a switcher's switch row is fixed; see NEWS.)
    - the fect example data;
    - castle, divorce and math_reform;
    - eventstudyr's example data;
-   - one new paper's replication files.
+   - one new paper's replication files (done 30 Dec: the Chicago
+     procedural-justice panel from 'staggered').
 6. **Installs and platforms:**
    - an install without 'polars' and without any Suggests
      (`_R_CHECK_DEPENDS_ONLY_`);
