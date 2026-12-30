@@ -155,6 +155,10 @@
     point estimate kept no factor (fect's `validF`: its low-rank part is
     below 1e-10 in absolute sum). didgpu refitted the penalised model;
   - the default `bootstrap_reps` is fect's `nboots`, 200 (was 100);
+  - `didgpu_fect_placebo()` likewise: its replicates are those of
+    `fect(placeboTest = TRUE, se = TRUE)` (drawn from the units the placebo
+    fit keeps, every period covered by an untreated cell not under test),
+    so its SEs are fect's;
   - a resumed `mc` run (`checkpoint_dir`) refitted its replicates with a
     default `lambda` instead of the cross-validated one.
 - `didgpu_fect(method = "mc")` without `lambda` now stops, with fect's

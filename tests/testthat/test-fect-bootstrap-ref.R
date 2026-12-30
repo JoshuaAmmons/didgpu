@@ -35,7 +35,8 @@ test_that("fe, ife and mc bootstrap SEs are fect's, with and without reversals",
       set.seed(1)
       theirs <- q(fect::fect(Y ~ D, data = d, index = c("id", "t"), method = m, r = 1,
                              CV = (m == "mc"), se = TRUE, nboots = 12, seed = 4,
-                             cores = 1, force = "two-way"))
+                             cores = 1, force = "two-way",
+                             tol = 1e-5, max.iteration = 5000))   # fect 2.4.5's defaults, didgpu's
       set.seed(2)
       ours <- q(didgpu_fect(d, "Y", "id", "t", "D", method = m, r = 1L, effects = 3L,
                             bootstrap_reps = 12L, seed = 4L, verbose = FALSE))
@@ -69,4 +70,28 @@ test_that("mc without lambda stops as fect does when no unit can be cross-valida
   fit <- suppressWarnings(didgpu_fect(d, "Y", "id", "t", "D", method = "mc", lambda = 0.02,
     bootstrap_reps = 0L, verbose = FALSE))
   expect_true(is.finite(fit$results$ATE[1, 1]))
+})
+
+test_that("placebo bootstrap SEs are fect(placeboTest = TRUE, se = TRUE)'s", {
+  skip_on_cran()
+  skip_if_not_installed("fect")
+  q <- function(e) suppressMessages(suppressWarnings({utils::capture.output(v <- e); v}))
+  set.seed(3002); N <- 28L; TT <- 12L
+  d <- expand.grid(id = seq_len(N), t = seq_len(TT))
+  g <- sample(c(Inf, 7:9), N, TRUE, prob = c(.4, .2, .2, .2))
+  d$D <- as.integer(d$t >= g[d$id])
+  d$Y <- stats::rnorm(N)[d$id] + stats::rnorm(TT)[d$t] + d$D + stats::rnorm(nrow(d))
+  for (m in c("fe", "mc")) {
+    set.seed(1)
+    theirs <- q(fect::fect(Y ~ D, data = d, index = c("id", "t"), method = m,
+      lambda = if (m == "mc") 0.02, CV = FALSE, force = "two-way", se = TRUE,
+      nboots = 12, seed = 7, cores = 1, min.T0 = if (m == "fe") 1 else 5,
+      placeboTest = TRUE, placebo.period = c(-1, 0), tol = 1e-5, max.iteration = 5000))
+    set.seed(2)
+    ours <- q(didgpu_fect_placebo(d, "Y", "id", "t", "D", method = m,
+      lambda = if (m == "mc") 0.02, n_placebos = 2L, bootstrap_reps = 12L, seed = 7L))
+    i <- match(c(0, -1), theirs$time)
+    expect_equal(ours$estimate, unname(theirs$att[i]), tolerance = 1e-8)
+    expect_equal(ours$se, unname(theirs$est.att[i, "S.E."]), tolerance = 1e-8)
+  }
 })

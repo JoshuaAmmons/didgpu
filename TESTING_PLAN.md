@@ -670,6 +670,12 @@ a switcher's switch row is fixed; see NEWS.)
   with min.T0 + 3 untreated periods), and didgpu now stops as well (it ran
   a CV of its own). A resumed mc run equals one straight through (it used a
   default lambda: SE 0.307 vs 0.245 before).
+  `didgpu_fect_placebo()` ported the same way (aud3/plb): 16 random panels x
+  fe, ife, mc (fixed lambda), 1-3 placebo periods, reversals, missing cells:
+  48/48 placebo estimates and SEs equal fect(placeboTest = TRUE, se = TRUE)
+  to 2e-14. The gate's library has fect 2.4.1 (defaults tol 1e-3, 1000
+  iterations); with 2.4.5's tolerance passed, its bootstrap SEs equal
+  didgpu's as well, so the tests pass both.
 - 29 Dec, fect mc cross-validation by id type (aud3/fid): 12 random panels x
   integer, text and permuted ids. fect's CV draws depend on the unit order
   (text ids sort "10" before "2"), and didgpu follows: 36/36 agree to

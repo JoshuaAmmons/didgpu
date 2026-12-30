@@ -581,9 +581,9 @@ didgpu_fect <- function(
 
 #' @keywords internal
 #' @noRd
-.fect_boot_ids <- function(D, I, seed, iter, base = NULL) {
+.fect_boot_ids <- function(D, I, seed, iter, base = NULL, II = NULL) {
   TT <- nrow(D)
-  II <- I; II[which(D == 1)] <- 0
+  if (is.null(II)) { II <- I; II[which(D == 1)] <- 0 }
   D.fake <- apply(D, 2, cumsum); if (is.null(dim(D.fake))) D.fake <- matrix(D.fake, nrow = TT)
   D.fake <- ifelse(D.fake > 0, 1, 0); D.fake[which(I == 0)] <- 0
   rev <- which(colSums(D.fake == D) != TT)
@@ -649,12 +649,18 @@ didgpu_fect <- function(
   mats <- .fect_build_matrices(df, args$outcome, args$group, args$time, args$treatment)
   D <- t(mats$M) * 1; I <- t(!is.na(mats$Y)) * 1
   b <- .fect_boot_ids(D, I, args$seed, iter, attr(df, "didgpu_boot_rng"))
-  units <- rownames(mats$Y)
-  rows <- split(seq_len(nrow(df)), factor(as.character(df[[args$group]]), levels = units))
+  .fect_boot_rows(df, args$group, args$time, rownames(mats$Y), b)
+}
+
+# Rows of the units drawn (`b`, positions in `units`), each copy its own unit.
+#' @keywords internal
+#' @noRd
+.fect_boot_rows <- function(df, group, time, units, b) {
+  rows <- split(seq_len(nrow(df)), factor(as.character(df[[group]]), levels = units))
   pick <- rows[b]
   out <- df[unlist(pick, use.names = FALSE), , drop = FALSE]
-  out[[args$group]] <- rep(seq_along(b), lengths(pick))
-  out <- out[order(out[[args$group]], out[[args$time]]), , drop = FALSE]
+  out[[group]] <- rep(seq_along(b), lengths(pick))
+  out <- out[order(out[[group]], out[[time]]), , drop = FALSE]
   rownames(out) <- NULL
   out
 }

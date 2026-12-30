@@ -94,7 +94,8 @@ didgpu_fect_placebo <- function(
     stop("Placebo test cannot be performed while doing cross-validation.",
          call. = FALSE)
   }
-  placebo_fit <- function(data, point = FALSE) {
+  validF <- TRUE
+  placebo_fit <- function(data, point = FALSE, boot = FALSE) {
     none <- list(estimate = rep(NA_real_, n_placebos),
                  n_cells = integer(n_placebos))
     mats <- .fect_build_matrices(data, outcome, group, time, treatment)
@@ -126,8 +127,13 @@ didgpu_fect_placebo <- function(
     fit <- switch(method,
       fe  = .fect_fe_iter(y, Y0, II, tol = tol)$fit,
       ife = .fect_ife_iter(y, Y0, II, r = r, tol = tol, max_iter = max_iter)$fit,
-      mc  = .fect_mc_iter(y, Y0, II, lambda, tol = tol,
-                          max_iter = max_iter)$fit)
+      mc  = if (boot && !validF) .fect_fe_iter(y, Y0, II, tol = tol)$fit else {
+        f <- .fect_mc_iter(y, Y0, II, lambda, tol = tol, max_iter = max_iter)
+        if (point) validF <<- isTRUE(f$validF)
+        f$fit
+      })
+    if (point) attr(none, "boot") <- list(units = rownames(Y), D = t(mats$M[keep, , drop = FALSE]) * 1,
+                                         I = t(!is.na(Y)) * 1, II = II)
     Y_hat <- t(fit)
     for (h in seq_len(n_placebos)) {
       cells <- which(held & horizon == -h & !is.na(Y))
@@ -142,10 +148,17 @@ didgpu_fect_placebo <- function(
 
   # Bootstrap SEs (cluster on group).
   if (bootstrap_reps > 0L) {
+    # fect's replicates (fect_boot, as in didgpu_fect()): drawn from the units
+    # the placebo fit keeps, every period covered by an untreated cell that is
+    # not under test, replicate b from fect's b-th random-number stream of
+    # `seed`; "mc" refitted as two-way FE when the fit kept no factor.
+    # didgpu resampled all units with draws of its own.
+    bt <- attr(point, "boot")
+    dfk <- df[as.character(df[[group]]) %in% bt$units, , drop = FALSE]
     boot_mat <- t(vapply(seq_len(bootstrap_reps), function(b) {
-      df_b <- .cluster_resample(df, list(group = group, time = time, cluster = NULL),
-                                iter_seed = seed + b)
-      placebo_fit(df_b)$estimate
+      ids <- .fect_boot_ids(bt$D, bt$I, seed, b, II = bt$II)
+      df_b <- .fect_boot_rows(dfk, group, time, bt$units, ids)
+      placebo_fit(df_b, boot = TRUE)$estimate
     }, numeric(n_placebos)))
     if (n_placebos == 1L) boot_mat <- t(boot_mat)
     se <- apply(boot_mat, 2L, function(col) {
