@@ -725,6 +725,11 @@ a switcher's switch row is fixed; see NEWS.)
     restoring meta.json, didgpu_by NA rows and the cs_continuous
     control_group check; usage and arguments of every Rd already matched
     the formals.
+  - CRAN-mode test time (NOT_CRAN unset, CRAN did): 299 s here; six long
+    regression files now skip on CRAN (e733f9a), 146 s. R CMD check --as-cran
+    261 s, tests 128 s.
+  - Install without Suggests (hard dependencies and testthat only, NOT_CRAN
+    true): 85 files, 1,930 expectations, 0 failed, 0 errors, 170 skipped.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE

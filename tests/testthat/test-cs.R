@@ -199,3 +199,12 @@ test_that("didgpu_cs needs somebody to compare with", {
     "No valid groups: with no never-treated group"
   )
 })
+
+test_that("didgpu_cs() stops on a backend name it does not know (a typo ran in R)", {
+  p <- didgpu_simulate_panel(n_units = 40L, n_periods = 8L, seed = 3L)
+  expect_error(didgpu_cs(p, "Y", "unit", "period", "D", backend = "gpu", verbose = FALSE),
+               "`backend` must be")
+  a <- didgpu_cs(p, "Y", "unit", "period", "D", backend = "r", verbose = FALSE)
+  b <- didgpu_cs(p, "Y", "unit", "period", "D", backend = "cpu", verbose = FALSE)
+  expect_equal(a$att_gt, b$att_gt)
+})

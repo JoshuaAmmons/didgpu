@@ -63,7 +63,9 @@ influence functions; much faster for large B). Default \code{"cluster"}.}
 every machine. \code{"cuda"} runs the bootstraps on the GPU when one is
 available: they resample the influence functions with their own draws,
 so their SEs differ from R's by bootstrap noise. Estimates and analytic
-SEs are the same on every backend.}
+SEs are the same on every backend. Without CUDA, or with \code{weight},
+\code{"cuda"} runs in R; \code{"cpu"} and \code{"reference"} (names \code{\link[=didgpu]{didgpu()}} takes) run
+in R.}
 
 \item{verbose}{Logical. Print progress per (g, t).}
 

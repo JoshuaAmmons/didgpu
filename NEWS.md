@@ -203,6 +203,9 @@
   count behind. The checkpoint is now left as it was.
 - `didgpu_by()` gave rows of NA in every subgroup for rows whose `by_var`
   is missing; those rows are now in no subgroup.
+- `didgpu_cs()` ran in R, without a word, on a `backend` it does not know (a
+  typo); it now stops. `"cpu"` and `"reference"`, which `didgpu()` takes, run
+  in R, as `"cuda"` does without CUDA or with `weight` (now documented).
 - `didgpu_cs_continuous()` accepted and ignored any `control_group`; only
   "nevertreated" is implemented, and another value now stops.
 - With a negative `seed`, one bootstrap replicate of `didgpu_fect()` was

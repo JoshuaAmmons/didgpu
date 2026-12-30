@@ -43,7 +43,8 @@ Length \code{length(tau_profile) - 1} upper bound on k.}
 
 \item{time_fe_sd}{numeric. Time fixed-effect SD.}
 
-\item{seed}{integer. RNG seed.}
+\item{seed}{integer. RNG seed. The function calls \code{set.seed(seed)}, so it
+moves the session's random-number state.}
 
 \item{late_entry_frac}{numeric in \verb{[0, 1]}. Share of units that enter
 the panel after period 1, producing an UNBALANCED panel: their rows
@@ -61,7 +62,7 @@ A data.frame with columns: \code{unit} (int), \code{period} (int),
 \code{D} (binary treatment indicator), \code{Y} (outcome). Sorted by
 (unit, period). Also has an attribute \code{"truth"}: a list with
 \code{F_g} (named numeric per unit; Inf = never-treated),
-\code{tau_profile}, \code{unit_fe}, \code{time_fe}, and \code{entry_period} (named
+\code{tau_profile}, \code{unit_fe}, \code{time_fe}, \code{sigma}, \code{seed}, and \code{entry_period} (named
 integer per late-entering unit, or \code{NULL} when balanced).
 }
 \description{

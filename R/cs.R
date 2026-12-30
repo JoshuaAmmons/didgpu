@@ -90,7 +90,9 @@
 #'  every machine. `"cuda"` runs the bootstraps on the GPU when one is
 #'  available: they resample the influence functions with their own draws,
 #'  so their SEs differ from R's by bootstrap noise. Estimates and analytic
-#'  SEs are the same on every backend.
+#'  SEs are the same on every backend. Without CUDA, or with `weight`,
+#'  `"cuda"` runs in R; `"cpu"` and `"reference"` (names [didgpu()] takes) run
+#'  in R.
 #' @param verbose Logical. Print progress per (g, t).
 #' @param base_period `"varying"` (the default, as in `did::att_gt`) or
 #'   `"universal"`. Under `"varying"` a pre-treatment cell compares period
@@ -250,7 +252,11 @@ didgpu_cs <- function(
     message("Note: anticipation = ", anticipation, ". Never-treated units (with group status 0 or Inf) ",
             "are assumed to never anticipate treatment. Anticipation only applies to eventually-treated units.")
 
-  # Resolve backend.
+  # Resolve backend. didgpu()'s names are accepted; anything else (a typo)
+  # used to run in R without a word.
+  if (!is.character(backend) || length(backend) != 1L ||
+      !backend %in% c("auto", "r", "cuda", "cpu", "reference"))
+    stop("`backend` must be \"auto\", \"r\" or \"cuda\".", call. = FALSE)
   cuda_ok <- isTRUE(tryCatch(didgpu_has_cuda_support(),
                               error = function(e) FALSE))
   # "auto" is the R backend: its bootstraps give the same SEs on every

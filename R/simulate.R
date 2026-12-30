@@ -39,7 +39,8 @@
 #' @param sigma numeric. Idiosyncratic noise SD.
 #' @param unit_fe_sd numeric. Unit fixed-effect SD.
 #' @param time_fe_sd numeric. Time fixed-effect SD.
-#' @param seed integer. RNG seed.
+#' @param seed integer. RNG seed. The function calls `set.seed(seed)`, so it
+#'   moves the session's random-number state.
 #' @param late_entry_frac numeric in `[0, 1]`. Share of units that enter
 #'   the panel after period 1, producing an UNBALANCED panel: their rows
 #'   before entry are absent entirely (not `NA`). Default `0` (balanced),
@@ -54,7 +55,7 @@
 #'   `D` (binary treatment indicator), `Y` (outcome). Sorted by
 #'   (unit, period). Also has an attribute `"truth"`: a list with
 #'   `F_g` (named numeric per unit; Inf = never-treated),
-#'   `tau_profile`, `unit_fe`, `time_fe`, and `entry_period` (named
+#'   `tau_profile`, `unit_fe`, `time_fe`, `sigma`, `seed`, and `entry_period` (named
 #'   integer per late-entering unit, or `NULL` when balanced).
 #'
 #' @examples
