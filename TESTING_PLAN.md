@@ -657,6 +657,17 @@ a switcher's switch row is fixed; see NEWS.)
   factor ids; with and without clusters) are bit-identical before and after.
   Kept: `by` values beyond 15 digits merge in DYN as well
   (`levels(factor())`), and TestMechs' mixed-case text mediators.
+- 30 Dec (night), on the build with every fix of 29 Dec (681015a):
+  - twfe and fect random audits (aud2/d6, 30 min each): twfe 65,982
+    compared, 10 SEs off by up to 3e-4 on panels with missing cells, the
+    documented singleton difference from fixest (estimates to 8e-16);
+    fect 2,341 agree, 1 both stop.
+  - DYN 2.4.2 seeded-bootstrap audit (aud2/bootaud3.R, 45 min) with text
+    ids, factor ids with unused levels and negative seeds drawn at random:
+    202 compared, all agree (effects, SEs, vcov, joint p-values); 7 both
+    stop; 23 only DYN stops (19 its bootstrap's callr subprocess could not
+    start R under the job cap, 4 its own internal errors); 14 processes
+    died inside DYN (didgpu alone runs those panels).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
