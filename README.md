@@ -236,11 +236,11 @@ plot(fit)                       # base-R event-study plot with error bars
 
 ```r
 didgpu_backend_info()
-#     backend available                                                              notes
-# 1 reference      TRUE                                            DIDmultiplegtDYN 2.2.0
-# 2         r      TRUE   binary; full reference parity (controls, weight, trends_*, ...)
-# 3       cpu      TRUE   binary-no-controls effects in C++; complex opts fall back to r
-# 4      cuda      TRUE         effects only (binary, no controls); placebos use r-backend
+#     backend available                                                                                notes
+# 1 reference      TRUE                                                               DIDmultiplegtDYN 2.4.2
+# 2         r      TRUE binary; full reference parity (controls, weight, trends_*, normalized, predict_het, ...)
+# 3       cpu      TRUE                binary-no-controls effects in C++; placebos + complex options fall back to r
+# 4      cuda      TRUE                                  effects only (binary, no controls); placebos use r-backend
 ```
 
 - `"reference"` — delegates to `DIDmultiplegtDYN::did_multiplegt_dyn`. Always available if the reference is installed. Used as the parity oracle.
