@@ -735,6 +735,14 @@ a switcher's switch row is fixed; see NEWS.)
     both stop), bacon 29,918, cs 11,615 (198), static 9,270 (662), fect 3,145.
     Differences: twfe 7 SEs (singletons); FHS 43 above 1e-6, weak-instrument
     fits, each below 1.1e-9 SE.
+  - DYN 2.4.2 analytic-SE audit, random options (aud2/anaaud6, 55 min, 20 GB):
+    934 compared, 933 agree; 31 both stop; 2 only DYN stops (its own errors).
+    The one difference is the documented `Av_tot_eff` case: a treatment going
+    up and down with same_switchers + dont_drop_larger_lower, where one
+    direction's changes sum to 0, DYN's NaN becomes 0 (SE 0), and didgpu
+    reports the other direction's 1.906 (effects and placebos equal; without
+    either option the two agree). 9 runs died inside DYN: polars "memory
+    allocation failed" at the cap.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
