@@ -675,6 +675,12 @@ a switcher's switch row is fixed; see NEWS.)
     weak-instrument fits (coefficients 62 to 30,885, SEs 121 to 1.4e8),
     every gap below 4.5e-8 SE, same proxyIV picked. The earlier harness ran
     FHS with pre = 0, where both stop by eventstudyr's rule.
+  - DYN 2.4.2 analytic-SE audit (aud2/anaaud4.R, 45 min; random options with
+    `less_conservative_se`, `trends_nonparam` labels near 1e15, text and
+    factor ids): 778 compared, all agree (263 with less_conservative_se, 121
+    with trends_nonparam); 39 both stop; 3 only DYN stops (its own errors).
+    42 of those runs died inside DYN under the job cap (exit 127); run one
+    at a time without it, all 42 agree.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
