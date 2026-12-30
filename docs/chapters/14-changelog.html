@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-8739823ce1d2a7eab04e1925ee00857f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -627,6 +627,17 @@ ul.task-list li input[type="checkbox"] {
 </ul></li>
 <li><code>didgpu_fect(method = "mc")</code> without <code>lambda</code> now stops, with fect’s message, when no unit has <code>min_T0 + 3</code> untreated periods for fect’s cross-validation (for example when every unit is treated early). It ran a rolling-origin cross-validation of its own there and reported an estimate fect does not give. Pass <code>lambda</code> to fit such a panel.</li>
 <li><code>didgpu_fect(method = "mc")</code> with bootstrap SEs and no <code>lambda</code> now cross-validates after <code>set.seed(seed)</code>, as <code>fect(se = TRUE, seed = )</code> does on its default path. It drew the folds from the session’s random-number stream, so on 6 of 36 random panels it picked another <code>lambda</code> than fect’s (ATT off by up to 0.08); now all 36 agree to 2e-15. Without bootstrap (<code>bootstrap_reps = 0</code>) the folds still come from the session, as with <code>fect(se = FALSE)</code>, which ignores <code>seed</code>.</li>
+<li>Help pages checked against the code (an independent review), and fixed where they said something the code does not do:
+<ul>
+<li><code>didgpu(resume = FALSE)</code> discards the checkpoint and recomputes it (the page said it stopped instead of overwriting);</li>
+<li><code>didgpu_resume()</code> cannot raise <code>bootstrap_reps</code>; <code>didgpu_bootstrap_more()</code> does. It also does not restore <code>design</code>, <code>n_workers</code>, <code>graph_off</code>, …;</li>
+<li><code>didgpu_loo()</code> needs <code>df</code>; <code>didgpu_glance()</code> columns are <code>n_switchers_e1</code> and <code>n_obs_e1</code>; <code>didgpu_equivalence()</code> and <code>didgpu_joint_placebo()</code> work without a bootstrap; <code>ci_level</code> in <code>didgpu()</code> is a whole number, as in ‘DIDmultiplegtDYN’; with <code>n_workers &gt; 1</code> the cells are saved when all workers finish; the bootstrap of <code>didgpu_did_continuous()</code> resamples units (it was called a multiplier bootstrap) and its differences span a unit’s first to last period; <code>didgpu_compute_paths()</code> sorts the rows and writes “no_switch” / “no_obs”; <code>didgpu_fect_placebo(backend =)</code> is not used; value sections list what the functions return.</li>
+</ul></li>
+<li><code>didgpu_honest_did(ci_level =)</code> was not read: <code>ci_level = 90</code> gave 95% bounds. It now sets <code>alpha</code> (give one of the two).</li>
+<li><code>plot()</code> of a <code>didgpu()</code> fit drew no confidence intervals without a bootstrap, a rule from before the SEs were analytic; it now draws every finite interval.</li>
+<li><code>didgpu_bootstrap_more()</code> raised <code>bootstrap_reps</code> in the checkpoint before checking the panel; with another panel it stopped and left the raised count behind. The checkpoint is now left as it was.</li>
+<li><code>didgpu_by()</code> gave rows of NA in every subgroup for rows whose <code>by_var</code> is missing; those rows are now in no subgroup.</li>
+<li><code>didgpu_cs_continuous()</code> accepted and ignored any <code>control_group</code>; only “nevertreated” is implemented, and another value now stops.</li>
 <li>With a negative <code>seed</code>, one bootstrap replicate of <code>didgpu_fect()</code> was the point estimate: replicate b ran with <code>seed + b</code>, and 0 marks the point estimate (<code>seed = -2</code>: SE 0.233 where fect gives 0.512). Every replicate is now resampled. <code>didgpu()</code> refused a negative <code>seed</code>; it now takes any integer, as ‘DIDmultiplegtDYN’ does, with DYN’s bootstrap SEs.</li>
 <li><strong>Bootstrap relabelling</strong> (found by two independent reviews of the 24-29 Dec changes, all confirmed and fixed):
 <ul>
