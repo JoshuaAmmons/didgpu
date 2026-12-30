@@ -150,11 +150,15 @@
     random-number stream doRNG gives it (`set.seed(seed)`, the generator
     switched to "L'Ecuyer-CMRG", `parallel::nextRNGStream()`; with `mc`
     and a cross-validated `lambda`, from the state fect's cross-validation
-    leaves). The session's random-number state is left as it was;
+    leaves). The draws leave the session's random-number state as it was
+    (with `mc` and a cross-validated `lambda`, the folds are drawn after
+    `set.seed(seed)`, as in fect, which moves it);
   - with `mc`, a replicate is refitted as two-way fixed effects when the
     point estimate kept no factor (fect's `validF`: its low-rank part is
     below 1e-10 in absolute sum). didgpu refitted the penalised model;
   - the default `bootstrap_reps` is fect's `nboots`, 200 (was 100);
+  - a checkpoint written by an earlier `didgpu_fect()` is refused on resume
+    (its replicates are of the old kind);
   - `didgpu_fect_placebo()` likewise: its replicates are those of
     `fect(placeboTest = TRUE, se = TRUE)` (drawn from the units the placebo
     fit keeps, every period covered by an untreated cell not under test),
@@ -173,6 +177,11 @@
   (ATT off by up to 0.08); now all 36 agree to 2e-15. Without bootstrap
   (`bootstrap_reps = 0`) the folds still come from the session, as with
   `fect(se = FALSE)`, which ignores `seed`.
+- With a negative `seed`, one bootstrap replicate of `didgpu_fect()` was
+  the point estimate: replicate b ran with `seed + b`, and 0 marks the point
+  estimate (`seed = -2`: SE 0.233 where fect gives 0.512). Every replicate
+  is now resampled. `didgpu()` refused a negative `seed`; it now takes any
+  integer, as 'DIDmultiplegtDYN' does, with DYN's bootstrap SEs.
 - **Bootstrap relabelling** (found by two independent reviews of the 24-29
   Dec changes, all confirmed and fixed):
   - A factor id or cluster with unused levels made the seeded bootstrap of

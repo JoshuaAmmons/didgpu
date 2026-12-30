@@ -59,6 +59,9 @@
   M[is.na(M)] <- 0L
   known <- matrix(FALSE, n_units, n_periods)
   known[idx] <- TRUE
+  # fect's I.D: the treatment is observed (rows without an outcome included).
+  dobs <- matrix(FALSE, n_units, n_periods)
+  dobs[idx[!is.na(d[[treatment]])]] <- TRUE
   # A period's effect is identified only by its untreated observations, so
   # fect leaves out the periods without any ("There are not any observations
   # under control").
@@ -67,8 +70,9 @@
     Y <- Y[, !no_control, drop = FALSE]
     M <- M[, !no_control, drop = FALSE]
     known <- known[, !no_control, drop = FALSE]
+    dobs <- dobs[, !no_control, drop = FALSE]
   }
-  list(Y = Y, M = M, event_time = .fect_event_time(M, known), units = units,
+  list(Y = Y, M = M, event_time = .fect_event_time(M, known), units = units, dobs = dobs,
        periods = periods[!no_control], periods_dropped = periods[no_control])
 }
 
@@ -237,7 +241,7 @@
 #' @keywords internal
 #' @noRd
 .fect_fe_one_iter <- function(df, args, iter_seed) {
-  df_use <- if (iter_seed == 0L) df else .fect_boot_resample(df, args, iter_seed - args$seed)
+  df_use <- if (iter_seed == 0L) df else .fect_boot_resample(df, args, iter_seed - args$boot_off)
   mats <- .fect_build_matrices(df_use, args$outcome, args$group,
                                  args$time, args$treatment)
   t0 <- Sys.time()

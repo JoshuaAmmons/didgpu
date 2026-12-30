@@ -95,3 +95,38 @@ test_that("placebo bootstrap SEs are fect(placeboTest = TRUE, se = TRUE)'s", {
     expect_equal(ours$se, unname(theirs$est.att[i, "S.E."]), tolerance = 1e-8)
   }
 })
+
+test_that("a negative seed resamples every replicate (none is the point estimate)", {
+  skip_on_cran()
+  d <- .fb_panel(901L)
+  ck <- file.path(tempdir(), "fect_negseed"); unlink(ck, recursive = TRUE)
+  on.exit(unlink(ck, recursive = TRUE), add = TRUE)
+  fit <- suppressWarnings(didgpu_fect(d, "Y", "id", "t", "D", method = "fe",
+    bootstrap_reps = 4L, seed = -2L, verbose = FALSE, checkpoint_dir = ck))
+  ate <- vapply(sort(list.files(file.path(ck, "cells"), full.names = TRUE)),
+                function(f) readRDS(f)$ate, numeric(1))
+  expect_false(any(ate[-1] == ate[1]))
+  p <- didgpu_simulate_panel(n_units = 40L, n_periods = 6L, seed = 3L)
+  ck2 <- file.path(tempdir(), "dyn_negseed"); unlink(ck2, recursive = TRUE)
+  on.exit(unlink(ck2, recursive = TRUE), add = TRUE)
+  suppressWarnings(didgpu(p, "Y", "unit", "period", "D", effects = 1L, bootstrap_reps = 4L,
+    seed = -3L, graph_off = TRUE, backend = "r", checkpoint_dir = ck2))
+  e1 <- vapply(sort(list.files(file.path(ck2, "cells"), full.names = TRUE)),
+               function(f) readRDS(f)$effects[1], numeric(1))
+  expect_false(any(e1[-1] == e1[1]))
+})
+
+test_that("a treated cell without an outcome is not a reversal in the bootstrap draws", {
+  skip_on_cran()
+  skip_if_not_installed("fect")
+  q <- function(e) suppressMessages(suppressWarnings({utils::capture.output(v <- e); v}))
+  d <- .fb_panel(911L)
+  d$Y[which(d$D == 1)[3]] <- NA                        # row kept, D = 1
+  set.seed(1)
+  theirs <- q(fect::fect(Y ~ D, data = d, index = c("id", "t"), method = "fe",
+                         se = TRUE, nboots = 12, seed = 4, cores = 1, force = "two-way",
+                         tol = 1e-5, max.iteration = 5000))
+  ours <- q(didgpu_fect(d, "Y", "id", "t", "D", method = "fe", effects = 3L,
+                        bootstrap_reps = 12L, seed = 4L, verbose = FALSE))
+  expect_equal(ours$results$ATE[1, 2], unname(theirs$est.avg[1, "S.E."]), tolerance = 1e-8)
+})

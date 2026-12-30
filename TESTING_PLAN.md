@@ -657,6 +657,21 @@ a switcher's switch row is fixed; see NEWS.)
   factor ids; with and without clusters) are bit-identical before and after.
   Kept: `by` values beyond 15 digits merge in DYN as well
   (`levels(factor())`), and TestMechs' mixed-case text mediators.
+- 29 Dec (night), independent review (fresh-context agent) of the fect
+  bootstrap port, its runs against fect 2.4.5: a treated cell without an
+  outcome (row kept) was counted as a reversal, a third class of draws (SE
+  0.156 vs fect's 0.208; fect decides hasRevs on I.D, the treatment-observed
+  cells); a negative seed made replicate -seed the point estimate (0.233 vs
+  0.512; didgpu() refused negative seeds, which DYN takes: now allowed, = DYN);
+  the checkpoint revision was not raised. All fixed;
+  every reproduction now equals fect, and 36/36 panels with missing treated
+  outcomes (fe, ife, mc; with and without reversals) to 1e-13. Equal before
+  and after: RNG kinds (default, L'Ecuyer-CMRG, Rounding), a large user
+  lambda, data.table, text/factor ids, one or no never-treated, one treated,
+  reversals with an unbalanced ife fit; n_workers = 2 bit-identical to 1.
+- 29 Dec (evening), all-family random audit on the new build (aud2/d5, 75
+  min): cs 18,001, contdid 53,482, bacon 26,867, static 5,525, eventstudyr
+  4,212, fect 1,260 agree (3,509 both stop); no difference (twfe not reached).
 - 29 Dec, fect's bootstrap reproduced (aud3/fid). Its replicates: treated,
   control and reversing units drawn separately, again until every period
   has an untreated observation, replicate j from doRNG's j-th stream

@@ -133,7 +133,8 @@ didgpu_fect_placebo <- function(
         f$fit
       })
     if (point) attr(none, "boot") <- list(units = rownames(Y), D = t(mats$M[keep, , drop = FALSE]) * 1,
-                                         I = t(!is.na(Y)) * 1, II = II)
+                                         I = t(!is.na(Y)) * 1, II = II,
+                                         I.D = t(mats$dobs[keep, , drop = FALSE]) * 1)
     Y_hat <- t(fit)
     for (h in seq_len(n_placebos)) {
       cells <- which(held & horizon == -h & !is.na(Y))
@@ -156,7 +157,7 @@ didgpu_fect_placebo <- function(
     bt <- attr(point, "boot")
     dfk <- df[as.character(df[[group]]) %in% bt$units, , drop = FALSE]
     boot_mat <- t(vapply(seq_len(bootstrap_reps), function(b) {
-      ids <- .fect_boot_ids(bt$D, bt$I, seed, b, II = bt$II)
+      ids <- .fect_boot_ids(bt$D, bt$I, seed, b, II = bt$II, I.D = bt$I.D)
       df_b <- .fect_boot_rows(dfk, group, time, bt$units, ids)
       placebo_fit(df_b, boot = TRUE)$estimate
     }, numeric(n_placebos)))

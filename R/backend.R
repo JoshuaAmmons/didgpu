@@ -820,7 +820,7 @@ didgpu_backend_info <- function() {
   # the observed ids); keeping them drew from too many.
   by_clust <- split(seq_len(nrow(df)), .exact_id(ids), drop = TRUE)
   picks <- if (isTRUE(args$boot_stream)) {
-    .boot_picks(length(by_clust), args$seed, iter_seed - args$seed)
+    .boot_picks(length(by_clust), args$seed, iter_seed - (args$boot_off %||% args$seed))
   } else sample(length(by_clust), length(by_clust), replace = TRUE)
 
   # When the same cluster is picked more than once, each pick must be

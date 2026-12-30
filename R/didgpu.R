@@ -360,7 +360,7 @@ didgpu <- function(
   effects        <- .as_int1(effects,        "effects",        min = 1L)
   placebo        <- .as_int1(placebo,        "placebo",        min = 0L)
   bootstrap_reps <- .as_int1(bootstrap_reps, "bootstrap_reps", min = 0L)
-  seed           <- .as_int1(seed,           "seed",           min = 0L)
+  seed           <- .as_int1(seed,           "seed")   # any integer, as DIDmultiplegtDYN
   n_workers      <- .as_int1(n_workers,      "n_workers",      min = 1L)
   if (!switchers %in% c("", "in", "out")) {
     stop('`switchers` must be one of "", "in", "out".')
@@ -428,6 +428,11 @@ didgpu <- function(
     effects_equal_lb = effects_equal_lb, effects_equal_ub = effects_equal_ub,
     ci_level = ci_level,
     bootstrap_reps = bootstrap_reps, seed = seed,
+    # Replicate b runs with iter_seed = boot_off + b; 0 marks the point
+    # estimate. With seed + b it was 0 for b = -seed (seed = -3: replicate 3
+    # was the point estimate); a negative seed is offset to 0 instead. The
+    # draws depend on seed and b only (.boot_picks), not on the offset.
+    boot_off = if (isTRUE(seed < 0)) 0L else seed,
     backend = backend
   )
 
@@ -466,7 +471,7 @@ didgpu <- function(
 
   # Helper: run one iter.
   .run_iter <- function(iter) {
-    iter_seed <- if (iter == 0L) 0L else (seed + iter)
+    iter_seed <- if (iter == 0L) 0L else (args$boot_off + iter)
     t0 <- Sys.time()
     value <- .fit_or_empty(fit_one, df, args, iter_seed)
     value$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
@@ -537,7 +542,7 @@ didgpu <- function(
     # We don't need clusterSetRNGStream — each iter sets its own seed
     # explicitly via .cluster_resample(set.seed(iter_seed, "Mersenne-Twister")).
     worker_run <- function(iter) {
-      iter_seed <- seed + iter
+      iter_seed <- args$boot_off + iter
       # `.resolve_backend` is internal; on a worker we need
       # utils::getFromNamespace because the worker only sees exported names.
       resolve <- utils::getFromNamespace(".resolve_backend", "didgpu")

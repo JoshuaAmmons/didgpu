@@ -193,6 +193,7 @@ didgpu_fect <- function(
     r = r, lambda = lambda,
     tol = tol, max_iter = max_iter,
     bootstrap_reps = bootstrap_reps, seed = seed,
+    boot_off = if (isTRUE(seed < 0)) 0L else seed,   # see didgpu()
     backend = resolved_backend
   )
 
@@ -301,7 +302,7 @@ didgpu_fect <- function(
   }
   timed_fit <- function(iter) {
     t0 <- Sys.time()
-    value <- fit_one(df, args, if (iter == 0L) 0L else (seed + iter))
+    value <- fit_one(df, args, if (iter == 0L) 0L else (args$boot_off + iter))
     value$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0,
                                                     units = "secs"))
     value
@@ -352,7 +353,7 @@ didgpu_fect <- function(
     run <- function(iter, df, args, seed, name) {
       f <- utils::getFromNamespace(name, "didgpu")
       t0 <- Sys.time()
-      v <- f(df, args, seed + iter)
+      v <- f(df, args, args$boot_off + iter)
       v$wall_seconds_total <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
       v
     }
@@ -401,7 +402,8 @@ didgpu_fect <- function(
 # up when a cell's contents change meaning:
 #   2  ife is the least-squares fit; cells without a revision are older
 #   3  periods without an untreated observation are left out, event time per spell
-.fect_cell_rev <- 3L
+#   4  fect's bootstrap replicates (stratified draws, doRNG streams, validF refits)
+.fect_cell_rev <- 4L
 #' @keywords internal
 #' @noRd
 .fect_check_meta <- function(meta, panel_hash, args) {
@@ -581,12 +583,19 @@ didgpu_fect <- function(
 
 #' @keywords internal
 #' @noRd
-.fect_boot_ids <- function(D, I, seed, iter, base = NULL, II = NULL) {
+.fect_boot_ids <- function(D, I, seed, iter, base = NULL, II = NULL, I.D = I) {
   TT <- nrow(D)
   if (is.null(II)) { II <- I; II[which(D == 1)] <- 0 }
   D.fake <- apply(D, 2, cumsum); if (is.null(dim(D.fake))) D.fake <- matrix(D.fake, nrow = TT)
-  D.fake <- ifelse(D.fake > 0, 1, 0); D.fake[which(I == 0)] <- 0
-  rev <- which(colSums(D.fake == D) != TT)
+  D.fake <- ifelse(D.fake > 0, 1, 0)
+  # Whether there are reversals at all is fect.default's hasRevs, on the
+  # cells whose treatment is observed (I.D); which units reverse is then
+  # fect_boot's, on the cells whose outcome is (I). A treated cell without an
+  # outcome is not a reversal: with I alone it made a third class of draws.
+  D.fd <- D.fake; D.fd[which(I.D == 0)] <- 0
+  hasRevs <- any(colSums(D.fd == D) != TT)
+  D.fake[which(I == 0)] <- 0
+  rev <- if (hasRevs) which(colSums(D.fake == D) != TT) else integer(0)
   co <- which(colSums(D) == 0)
   tr.all <- which(colSums(D) > 0)
   tr <- if (length(rev)) tr.all[!tr.all %in% rev] else tr.all
@@ -648,7 +657,7 @@ didgpu_fect <- function(
 .fect_boot_resample <- function(df, args, iter) {
   mats <- .fect_build_matrices(df, args$outcome, args$group, args$time, args$treatment)
   D <- t(mats$M) * 1; I <- t(!is.na(mats$Y)) * 1
-  b <- .fect_boot_ids(D, I, args$seed, iter, attr(df, "didgpu_boot_rng"))
+  b <- .fect_boot_ids(D, I, args$seed, iter, attr(df, "didgpu_boot_rng"), I.D = t(mats$dobs) * 1)
   .fect_boot_rows(df, args$group, args$time, rownames(mats$Y), b)
 }
 

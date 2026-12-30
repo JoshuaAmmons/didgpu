@@ -547,7 +547,7 @@
 #' @keywords internal
 #' @noRd
 .fect_mc_one_iter <- function(df, args, iter_seed) {
-  df_use <- if (iter_seed == 0L) df else .fect_boot_resample(df, args, iter_seed - args$seed)
+  df_use <- if (iter_seed == 0L) df else .fect_boot_resample(df, args, iter_seed - args$boot_off)
   mats <- .fect_build_matrices(df_use, args$outcome, args$group,
                                  args$time, args$treatment)
   t0 <- Sys.time()
