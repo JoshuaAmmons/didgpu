@@ -15,7 +15,8 @@ didgpu_glance(x, ...)
 A one-row data.frame.
 }
 \description{
-Columns: \code{n_effects}, \code{n_placebos}, \code{n_switchers}, \code{n_obs_effect_1},
+Columns: \code{n_effects}, \code{n_placebos}, \code{n_switchers_e1} and \code{n_obs_e1} (switchers
+and observations of the first effect),
 \code{p_jointeffects}, \code{p_jointplacebo}, \code{n_boot}, \code{backend}, \code{seed}.
 }
 \examples{

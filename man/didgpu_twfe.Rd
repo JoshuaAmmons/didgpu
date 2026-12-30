@@ -45,7 +45,8 @@ report next to the bias-robust estimators \code{\link[=didgpu]{didgpu()}} and
 The fixed effects are absorbed by iterative two-way demeaning (cost scales
 with observations, not units), so the estimator stays fast on large panels
 where building unit/time dummy matrices would be impractical. Point estimates
-are bit-exact to \code{lm()} on the dummy specification; the \code{Effect_k} /
+equal \code{lm()} on the dummy specification to numerical precision (the
+demeaning runs to \code{tol}); the \code{Effect_k} /
 \code{Placebo_j} output mirrors \code{\link[=didgpu]{didgpu()}} so the
 bias-prone TWFE estimate sits next to the robust one. TWFE is biased under
 heterogeneous/dynamic effects; see \code{\link[=didgpu_bacon]{didgpu_bacon()}}

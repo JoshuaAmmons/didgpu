@@ -7,8 +7,7 @@
 didgpu_joint_placebo(x, horizons = NULL)
 }
 \arguments{
-\item{x}{A \code{didgpu_result} from \code{\link[=didgpu]{didgpu()}} run with \code{placebo > 0} and
-\code{bootstrap_reps > 0}.}
+\item{x}{A \code{didgpu_result} from \code{\link[=didgpu]{didgpu()}} run with \code{placebo > 0}.}
 
 \item{horizons}{Integer vector of placebo horizons to include, as
 positive distances before treatment (1 = the period immediately
@@ -24,8 +23,8 @@ negative), \code{estimates} (the included placebo point estimates), and
 }
 \description{
 Runs the same chi-square joint Wald test as \code{fit$results$p_jointplacebo}
-but on a chosen subset of placebo horizons, using the bootstrap
-covariance \code{\link[=didgpu]{didgpu()}} already stored. Useful when parallel trends only
+but on a chosen subset of placebo horizons, using the covariance
+\code{\link[=didgpu]{didgpu()}} already stored (\code{coef$vcov}). Useful when parallel trends only
 need to hold over a specific pre-treatment window.
 }
 \examples{

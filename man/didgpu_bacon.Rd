@@ -18,8 +18,10 @@ TWFE DiD coefficient on the decomposition sample), \code{comparisons} (a
 data.frame: \code{type}, \code{treated}, \code{control} timing values,
 \code{estimate}, \code{weight}), \code{summary} (per-type total weight and
 weighted-average 2x2 estimate), \code{forbidden_weight} (total weight on
-already-treated-control comparisons, always-treated ones included), and
-\code{n_always_treated} (number of always-treated units).
+already-treated-control comparisons, always-treated ones included),
+\code{n_always_treated} (number of always-treated units), \code{beta_check} (the weighted sum of the
+2x2s, equal to \code{beta_twfe}), \code{n_units}, \code{n_periods} and
+\code{has_never_treated}.
 }
 \description{
 Decomposes the static two-way fixed-effects DiD coefficient into the

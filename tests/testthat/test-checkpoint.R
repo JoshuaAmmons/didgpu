@@ -176,3 +176,15 @@ test_that("resuming with other controls or another cluster stops", {
                "mismatch on `cluster`")
   expect_silent(suppressMessages(go(controls = "x", resume = TRUE)))
 })
+
+test_that("didgpu_bootstrap_more leaves the checkpoint as it was when it fails", {
+  p <- small_panel()
+  cdir <- tempfile("didgpu_more_fail_")
+  on.exit(unlink(cdir, recursive = TRUE), add = TRUE)
+  didgpu(p, "Y", "unit", "period", "D", effects = 1L, bootstrap_reps = 3L,
+         seed = 11L, checkpoint_dir = cdir, backend = "r", verbose = FALSE)
+  before <- readLines(file.path(cdir, "meta.json"))
+  other <- p; other$Y <- other$Y + 1                    # another panel
+  expect_error(suppressMessages(didgpu_bootstrap_more(cdir, other, extra_reps = 2L)))
+  expect_identical(readLines(file.path(cdir, "meta.json")), before)
+})

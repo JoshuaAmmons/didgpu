@@ -177,6 +177,34 @@
   (ATT off by up to 0.08); now all 36 agree to 2e-15. Without bootstrap
   (`bootstrap_reps = 0`) the folds still come from the session, as with
   `fect(se = FALSE)`, which ignores `seed`.
+- Help pages checked against the code (an independent review), and fixed
+  where they said something the code does not do:
+  - `didgpu(resume = FALSE)` discards the checkpoint and recomputes it (the
+    page said it stopped instead of overwriting);
+  - `didgpu_resume()` cannot raise `bootstrap_reps`; `didgpu_bootstrap_more()`
+    does. It also does not restore `design`, `n_workers`, `graph_off`, ...;
+  - `didgpu_loo()` needs `df`; `didgpu_glance()` columns are
+    `n_switchers_e1` and `n_obs_e1`; `didgpu_equivalence()` and
+    `didgpu_joint_placebo()` work without a bootstrap; `ci_level` in
+    `didgpu()` is a whole number, as in 'DIDmultiplegtDYN'; with
+    `n_workers > 1` the cells are saved when all workers finish; the
+    bootstrap of `didgpu_did_continuous()` resamples units (it was called a
+    multiplier bootstrap) and its differences span a unit's first to last
+    period; `didgpu_compute_paths()` sorts the rows and writes
+    "no_switch" / "no_obs"; `didgpu_fect_placebo(backend =)` is not used;
+    value sections list what the functions return.
+- `didgpu_honest_did(ci_level =)` was not read: `ci_level = 90` gave 95%
+  bounds. It now sets `alpha` (give one of the two).
+- `plot()` of a `didgpu()` fit drew no confidence intervals without a
+  bootstrap, a rule from before the SEs were analytic; it now draws every
+  finite interval.
+- `didgpu_bootstrap_more()` raised `bootstrap_reps` in the checkpoint before
+  checking the panel; with another panel it stopped and left the raised
+  count behind. The checkpoint is now left as it was.
+- `didgpu_by()` gave rows of NA in every subgroup for rows whose `by_var`
+  is missing; those rows are now in no subgroup.
+- `didgpu_cs_continuous()` accepted and ignored any `control_group`; only
+  "nevertreated" is implemented, and another value now stops.
 - With a negative `seed`, one bootstrap replicate of `didgpu_fect()` was
   the point estimate: replicate b ran with `seed + b`, and 0 marks the point
   estimate (`seed = -2`: SE 0.233 where fect gives 0.512). Every replicate

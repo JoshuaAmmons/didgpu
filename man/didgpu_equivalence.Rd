@@ -7,8 +7,8 @@
 didgpu_equivalence(x, delta, alpha = 0.05)
 }
 \arguments{
-\item{x}{A \code{didgpu_result} from \code{\link[=didgpu]{didgpu()}} run with \code{placebo > 0} and
-\code{bootstrap_reps > 0} (equivalence testing needs standard errors).}
+\item{x}{A \code{didgpu_result} from \code{\link[=didgpu]{didgpu()}} run with \code{placebo > 0}. It uses
+the placebos' standard errors (analytic, or bootstrap if one was run).}
 
 \item{delta}{Positive numeric equivalence margin on the outcome scale --
 the largest pre-trend you would consider economically negligible.}

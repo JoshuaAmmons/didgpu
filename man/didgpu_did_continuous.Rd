@@ -31,7 +31,8 @@ Default: quantiles 0.1..0.9 of the nonzero dD.}
 \item{bandwidth}{Local-linear bandwidth (nonparametric). Default: a
 Silverman-type rule, \code{1.06 * sd(dD) * n^(-1/5)}.}
 
-\item{bootstrap_reps}{Multiplier-bootstrap replicates for SEs (default 200).}
+\item{bootstrap_reps}{Bootstrap replicates for SEs (default 200): units are
+resampled with replacement and the estimator refitted.}
 
 \item{ci_level}{Confidence level in percent (default 95).}
 
@@ -49,7 +50,7 @@ First-difference difference-in-differences for a continuous treatment that
 changes for (almost) all units, so there are no pure stayers. Estimates the
 level effect of a dose change, \eqn{effect(d) = E[dY|dD=d] - E[dY|dD=0]},
 and the average causal response \eqn{ACR(d) = d/dd\,E[dY|dD=d]}, where
-\eqn{dY, dD} are within-unit first differences and \eqn{E[dY|dD=0]} is the
+\eqn{dY, dD} are each unit's change from its first to its last period and \eqn{E[dY|dD=0]} is the
 common trend identified from quasi-stayers (units with \eqn{dD \approx 0}).
 }
 \details{

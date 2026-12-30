@@ -292,15 +292,20 @@ didgpu_bootstrap_more <- function(checkpoint_dir, df, extra_reps, ...) {
   meta_new <- meta_old
   meta_new$bootstrap_reps <- new_total
   meta_path <- file.path(checkpoint_dir, "meta.json")
-  meta_json <- jsonlite::toJSON(meta_new, auto_unbox = TRUE,
-                                 pretty = TRUE, null = "null")
-  tmp <- paste0(meta_path, ".tmp")
-  writeLines(meta_json, tmp, useBytes = TRUE)
-  file.rename(tmp, meta_path)
+  write_meta <- function(m) {
+    tmp <- paste0(meta_path, ".tmp")
+    writeLines(jsonlite::toJSON(m, auto_unbox = TRUE, pretty = TRUE, null = "null"),
+               tmp, useBytes = TRUE)
+    file.rename(tmp, meta_path)
+  }
+  write_meta(meta_new)
 
   # Forward to didgpu_resume so we honour everything else the meta
   # recorded, but with the bumped bootstrap_reps as an explicit override.
-  didgpu_resume(checkpoint_dir, df, bootstrap_reps = new_total, ...)
+  # If that fails (another panel, say), the checkpoint is put back as it
+  # was: it used to keep the raised bootstrap_reps with no cells for them.
+  tryCatch(didgpu_resume(checkpoint_dir, df, bootstrap_reps = new_total, ...),
+           error = function(e) { write_meta(meta_old); stop(e) })
 }
 
 
@@ -308,16 +313,17 @@ didgpu_bootstrap_more <- function(checkpoint_dir, df, extra_reps, ...) {
 #'
 #' Equivalent to calling `didgpu(...)` with the same arguments and
 #' `checkpoint_dir = checkpoint_dir, resume = TRUE`, but pulls the
-#' arguments from `meta.json` so the caller does not have to repeat
-#' them. The panel must still be supplied (panels are not stored on
+#' estimation arguments from `meta.json` so the caller does not have to
+#' repeat them (not `design`, `date_first_switch`, `n_workers`, `verbose`,
+#' `graph_off`, `by`, `by_path` or `save_results`: pass those again). The panel must still be supplied (panels are not stored on
 #' disk; only the panel hash, for integrity checks).
 #'
 #' All optional arguments may be overridden by passing them through
 #' `...`; the override takes precedence over the checkpointed value.
-#' Use this to (for example) bump `bootstrap_reps` higher or switch
-#' `backend` mid-run — but note that mismatches on identity-relevant
-#' fields (outcome, group, time, treatment, effects, placebo, seed)
-#' will be rejected by `.check_meta_compatibility()` inside `didgpu()`.
+#' Use this to (for example) switch `backend` mid-run. Fields that define
+#' the cells (outcome, group, time, treatment, effects, placebo, seed,
+#' `bootstrap_reps`, ...) cannot change: a different value stops with a
+#' config mismatch. To add bootstrap replicates use [didgpu_bootstrap_more()].
 #'
 #' @param checkpoint_dir Path to existing checkpoint directory.
 #' @param df The same panel originally passed (validated by hash).

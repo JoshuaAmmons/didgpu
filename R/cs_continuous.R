@@ -64,7 +64,8 @@
 #' @param degree B-spline degree (default 3, cubic).
 #' @param num_knots Number of interior knots (default 0). Knots are placed at
 #'   interior quantiles of the positive dose.
-#' @param control_group `"nevertreated"` (default).
+#' @param control_group Only `"nevertreated"` (the default) is implemented;
+#'   another value stops.
 #' @param bootstrap_reps Multiplier-bootstrap replicates for SEs (default
 #'   200; 0 to skip).
 #' @param ci_level Confidence level in percent (default 95).
@@ -100,6 +101,9 @@ didgpu_cs_continuous <- function(df, yname, dname, gname, tname, idname,
       stop("`", nm, "` must be a single non-empty column name.")
     if (!v %in% names(df)) stop("column not in df: ", v)
   }
+  # control_group was accepted and ignored; only the never-treated are used.
+  if (!identical(control_group, "nevertreated"))
+    stop("Only control_group = \"nevertreated\" is implemented.", call. = FALSE)
   degree <- as.integer(degree); num_knots <- as.integer(num_knots)
   # Fixed column names: inside `[` a column hides a local variable of the
   # same name, so the user's names must not reach it.

@@ -67,7 +67,9 @@ didgpu_by <- function(df, by_var,
       message(sprintf("[didgpu_by] subgroup %d/%d: %s = %s",
                       i, length(levels), by_var, as.character(lvl)))
     }
-    sub_df <- df[df[[by_var]] == lvl, , drop = FALSE]
+    # which(): rows with a missing by_var belong to no level (`==` made them
+    # rows of NA in every subgroup).
+    sub_df <- df[which(df[[by_var]] == lvl), , drop = FALSE]
     sub_cdir <- if (!is.null(checkpoint_dir)) {
       file.path(checkpoint_dir,
                 gsub("[^A-Za-z0-9_.-]", "_", as.character(lvl)))

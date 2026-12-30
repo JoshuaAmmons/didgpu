@@ -72,11 +72,11 @@ to keep those rows.}
 \code{"in"} (only switcher-in units), or \code{"out"} (only switcher-out
 units). Mirrors the \code{switchers} arg in DIDmultiplegtDYN.}
 
-\item{bootstrap_reps}{Integer. Number of bootstrap iterations.}
+\item{bootstrap_reps}{Integer. Bootstrap replicates of the planned call
+(default 100).}
 
-\item{checkpoint_dir}{Character or NULL. If non-NULL, every cell is
-saved here and the run is resumable. If NULL, all work is in-memory
-and is lost on crash.}
+\item{checkpoint_dir}{Character or NULL. An existing checkpoint of the
+planned call: its finished cells are not counted. It is only read.}
 
 \item{backend}{One of \code{"auto"}, \code{"reference"}, \code{"r"}, \code{"cpu"}, \code{"cuda"}.
 See \code{didgpu_backend_info()}.}

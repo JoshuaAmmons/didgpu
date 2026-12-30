@@ -15,10 +15,8 @@ didgpu_loo(fit, by = "cohort", df = NULL, verbose = TRUE)
 defined by the fit's \code{cluster} arg if set, otherwise \code{group}),
 or a character giving a column name to use for the drop key.}
 
-\item{df}{Optional original panel. If \code{NULL}, the function looks
-for an attached panel hash + path in the fit; if not found, you
-must supply \code{df}. Standard pattern: pass the same \code{df} you fit
-with.}
+\item{df}{The panel the fit was estimated on (required; fits do not
+store their data).}
 
 \item{verbose}{Logical. Print one line per leave-out fit.}
 }
@@ -26,9 +24,10 @@ with.}
 An object of class \code{didgpu_loo_result}: a data.frame with
 columns \code{leave_out} (the entity dropped), \code{estimate} (the
 headline under that drop), \code{delta} (estimate - full-sample
-estimate), \code{delta_pct} (delta as \% of full-sample). Sorted by
-\code{abs(delta)} descending. Plus \verb{$full} attribute (the full-sample
-estimate) and \verb{$by} attribute.
+estimate), \code{delta_pct} (delta as \% of full-sample) and \code{note} (why a
+refit gave no estimate, if it did not). Sorted by \code{abs(delta)}
+descending. Attributes: \code{attr(x, "full")}, the full-sample estimate,
+and \code{attr(x, "by")}, what was left out (e.g. "cohort (F_g)").
 }
 \description{
 For each entity (cohort / unit / cluster / level of a column),
@@ -36,8 +35,11 @@ re-fits the estimator dropping that entity and reports the
 headline estimate. The headline depends on family:
 \itemize{
 \item \code{didgpu_result}: the ATE.
-\item \code{didgpu_cs_result}: the requested aggregation's first row
-(or the \code{overall} value if aggregation = "overall").
+\item \code{didgpu_cs_result}: the OVERALL ATT (the n_treated-weighted mean
+over post-treatment cells), regardless of which aggregation the
+fit requested. Earlier versions returned the requested
+aggregation's first row, which for the default \code{"event"} scheme
+is the longest PRE-treatment horizon rather than the ATT.
 \item \code{didgpu_fect_result}: the ATE.
 }
 }

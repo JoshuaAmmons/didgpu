@@ -19,17 +19,18 @@ The aggregated result, same shape as \code{didgpu()}.
 \description{
 Equivalent to calling \code{didgpu(...)} with the same arguments and
 \verb{checkpoint_dir = checkpoint_dir, resume = TRUE}, but pulls the
-arguments from \code{meta.json} so the caller does not have to repeat
-them. The panel must still be supplied (panels are not stored on
+estimation arguments from \code{meta.json} so the caller does not have to
+repeat them (not \code{design}, \code{date_first_switch}, \code{n_workers}, \code{verbose},
+\code{graph_off}, \code{by}, \code{by_path} or \code{save_results}: pass those again). The panel must still be supplied (panels are not stored on
 disk; only the panel hash, for integrity checks).
 }
 \details{
 All optional arguments may be overridden by passing them through
 \code{...}; the override takes precedence over the checkpointed value.
-Use this to (for example) bump \code{bootstrap_reps} higher or switch
-\code{backend} mid-run — but note that mismatches on identity-relevant
-fields (outcome, group, time, treatment, effects, placebo, seed)
-will be rejected by \code{.check_meta_compatibility()} inside \code{didgpu()}.
+Use this to (for example) switch \code{backend} mid-run. Fields that define
+the cells (outcome, group, time, treatment, effects, placebo, seed,
+\code{bootstrap_reps}, ...) cannot change: a different value stops with a
+config mismatch. To add bootstrap replicates use \code{\link[=didgpu_bootstrap_more]{didgpu_bootstrap_more()}}.
 }
 \examples{
 \donttest{

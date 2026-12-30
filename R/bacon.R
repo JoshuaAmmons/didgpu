@@ -49,8 +49,10 @@
 #'   data.frame: `type`, `treated`, `control` timing values, `estimate`,
 #'   `weight`), `summary` (per-type total weight and weighted-average 2x2
 #'   estimate), `forbidden_weight` (total weight on already-treated-control
-#'   comparisons, always-treated ones included), and `n_always_treated`
-#'   (number of always-treated units).
+#'   comparisons, always-treated ones included), `n_always_treated`
+#'   (number of always-treated units), `beta_check` (the weighted sum of the
+#'   2x2s, equal to `beta_twfe`), `n_units`, `n_periods` and
+#'   `has_never_treated`.
 #' @seealso [didgpu_twfe()], [didgpu()], [didgpu_cs()].
 #' @examples
 #' \donttest{

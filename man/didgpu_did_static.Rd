@@ -45,7 +45,7 @@ treatment change: the sum of the switchers' DiDs over the sum of their
 treatment changes, as in 'DIDmultiplegt' (\code{mode = "old"}). Consistent for the ATT among switchers
 under common trends + no anticipation, even with heterogeneous and dynamic
 treatment effects (where TWFE is biased). Standard errors are from a cluster
-(by default unit) bootstrap, matching the package's other estimators.
+(by default unit) bootstrap, as in 'DIDmultiplegt'.
 }
 \references{
 de Chaisemartin, C. & D'Haultfoeuille, X. (2020). Two-Way Fixed Effects

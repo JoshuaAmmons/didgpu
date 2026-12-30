@@ -23,7 +23,8 @@ quantiles 0.1..0.99 of the positive doses.}
 \item{num_knots}{Number of interior knots (default 0). Knots are placed at
 interior quantiles of the positive dose.}
 
-\item{control_group}{\code{"nevertreated"} (default).}
+\item{control_group}{Only \code{"nevertreated"} (the default) is implemented;
+another value stops.}
 
 \item{bootstrap_reps}{Multiplier-bootstrap replicates for SEs (default 200;
 0 to skip).}

@@ -35,8 +35,8 @@
 #' hoped-for result but only weakly informative), here a *small*
 #' `equivalence_p` is the hoped-for result and is a genuine rejection.
 #'
-#' @param x A `didgpu_result` from [didgpu()] run with `placebo > 0` and
-#'   `bootstrap_reps > 0` (equivalence testing needs standard errors).
+#' @param x A `didgpu_result` from [didgpu()] run with `placebo > 0`. It uses
+#'   the placebos' standard errors (analytic, or bootstrap if one was run).
 #' @param delta Positive numeric equivalence margin on the outcome scale —
 #'   the largest pre-trend you would consider economically negligible.
 #' @param alpha One-sided significance level (default 0.05).
@@ -74,8 +74,8 @@ didgpu_equivalence <- function(x, delta, alpha = 0.05) {
   est <- as.numeric(pl[, "Estimate"])
   se  <- as.numeric(pl[, "SE"])
   if (all(is.na(se)))
-    stop("All placebo SEs are NA. Re-run didgpu() with bootstrap_reps > 0 ",
-         "so the equivalence test has standard errors.")
+    stop("All placebo SEs are NA, so there is nothing to test (too few ",
+         "switchers for a standard error at every placebo horizon).")
   if (any(is.na(se)))
     warning("Some placebo SEs are NA; their equivalence p-values will be NA.")
 
@@ -157,12 +157,11 @@ print.didgpu_equivalence <- function(x, ...) {
 #' Windowed / subset joint test of pre-treatment placebos
 #'
 #' Runs the same chi-square joint Wald test as `fit$results$p_jointplacebo`
-#' but on a chosen subset of placebo horizons, using the bootstrap
-#' covariance [didgpu()] already stored. Useful when parallel trends only
+#' but on a chosen subset of placebo horizons, using the covariance
+#' [didgpu()] already stored (`coef$vcov`). Useful when parallel trends only
 #' need to hold over a specific pre-treatment window.
 #'
-#' @param x A `didgpu_result` from [didgpu()] run with `placebo > 0` and
-#'   `bootstrap_reps > 0`.
+#' @param x A `didgpu_result` from [didgpu()] run with `placebo > 0`.
 #' @param horizons Integer vector of placebo horizons to include, as
 #'   positive distances before treatment (1 = the period immediately
 #'   pre-treatment, i.e. event time -1, matching `Placebo_1`). Negative

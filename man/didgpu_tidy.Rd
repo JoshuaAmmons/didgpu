@@ -23,7 +23,10 @@ those of the fit are.}
 \item{...}{Unused.}
 }
 \value{
-A data.frame.
+A data.frame with \code{term}, \code{estimate}, \code{std.error}, the interval
+columns when \code{conf.int = TRUE}, and \code{kind}: "effect", "ate" or "placebo"
+for a \code{didgpu_result}; "aggregate", "overall" or "att_gt" for a
+\code{didgpu_cs_result}.
 }
 \description{
 Return shape matches the broom convention: columns \code{term}, \code{estimate},

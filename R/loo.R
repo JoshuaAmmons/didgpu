@@ -43,17 +43,16 @@
 #'   `"unit"` (drop each unit), `"cluster"` (drop each cluster as
 #'   defined by the fit's `cluster` arg if set, otherwise `group`),
 #'   or a character giving a column name to use for the drop key.
-#' @param df Optional original panel. If `NULL`, the function looks
-#'   for an attached panel hash + path in the fit; if not found, you
-#'   must supply `df`. Standard pattern: pass the same `df` you fit
-#'   with.
+#' @param df The panel the fit was estimated on (required; fits do not
+#'   store their data).
 #' @param verbose Logical. Print one line per leave-out fit.
 #' @return An object of class `didgpu_loo_result`: a data.frame with
 #'   columns `leave_out` (the entity dropped), `estimate` (the
 #'   headline under that drop), `delta` (estimate - full-sample
-#'   estimate), `delta_pct` (delta as % of full-sample). Sorted by
-#'   `abs(delta)` descending. Plus `$full` attribute (the full-sample
-#'   estimate) and `$by` attribute.
+#'   estimate), `delta_pct` (delta as % of full-sample) and `note` (why a
+#'   refit gave no estimate, if it did not). Sorted by `abs(delta)`
+#'   descending. Attributes: `attr(x, "full")`, the full-sample estimate,
+#'   and `attr(x, "by")`, what was left out (e.g. "cohort (F_g)").
 #'
 #' @examples
 #' \donttest{

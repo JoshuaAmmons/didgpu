@@ -19,7 +19,7 @@
 #' For each group, builds a comma-separated string of the treatment
 #' values observed at (F_g - 1, F_g, F_g + 1, ..., F_g + effects - 1):
 #' the baseline period plus the first `effects` post-switch periods.
-#' Groups with no switch (`F_g > T_max`) get a "no-switch" path string.
+#' Groups with no switch (`F_g > T_max`) get the path `"no_switch"`.
 #'
 #' Use the resulting `path` column as a `by_var` to estimate treatment
 #' effects separately per trajectory (e.g. via `didgpu_by()`).
@@ -34,8 +34,10 @@
 #'   `NA_character_` for the path column. NULL = keep every distinct
 #'   path.
 #' @return The input data.frame with a new column `path` of type
-#'   character. Order of rows preserved. Groups with no observed
-#'   treatment trajectory get `NA`.
+#'   character, its rows sorted by group and time (so do not `cbind()` the
+#'   column onto the unsorted input). Groups with no observed treatment
+#'   in the path's periods get `"no_obs"`; with `top_n`, the groups outside
+#'   the `top_n` most common paths (`"no_switch"` counts as one) get `NA`.
 #'
 #' @examples
 #' p <- didgpu_simulate_panel(n_units = 60L, n_periods = 12L,

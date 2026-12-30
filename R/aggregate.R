@@ -886,9 +886,8 @@ confint.didgpu_result <- function(object, parm = NULL, level = NULL, ...) {
 #'   (default TRUE).
 #' @param show_zero_horizon Logical. Mark the boundary between placebo
 #'   and effect horizons with a vertical dashed line (default TRUE).
-#' @param ci Logical. Draw error bars at the stored CI level
-#'   (default TRUE; suppressed when bootstrap_reps = 0 because the
-#'   CIs are NA).
+#' @param ci Logical. Draw error bars at the stored CI level (default
+#'   TRUE), for the horizons whose CI is finite.
 #' @return The input invisibly.
 #' @export
 plot.didgpu_result <- function(x, ...,
@@ -917,9 +916,10 @@ plot.didgpu_result <- function(x, ...,
   df <- rbind(rows_pl, rows_eff)
   df <- df[order(df$h), , drop = FALSE]
 
-  # Suppress CIs if no bootstrap was run.
-  if (isTRUE(ci) && (is.null(x$args$bootstrap_reps) ||
-                      x$args$bootstrap_reps == 0L)) ci <- FALSE
+  # CIs are drawn wherever they are finite. They used to be dropped whenever
+  # no bootstrap was run, from before the SEs were analytic: a default fit
+  # (bootstrap_reps = 0) hid its valid CIs.
+  if (isTRUE(ci) && !any(is.finite(c(df$lb, df$ub)))) ci <- FALSE
 
   # Defaults for graphical params, overridable via ...
   dots <- list(...)

@@ -29,7 +29,7 @@
 # ============================================================================
 
 
-#' Run placebo (pre-treatment) tests on a fitted fect model
+#' Placebo (pre-treatment) test for a fect model, as fect(placeboTest = TRUE)
 #'
 #' Leaves the last `n_placebos` periods before treatment out of the fit,
 #' together with the treated ones, and predicts them from the rest, as
@@ -52,13 +52,15 @@
 #' @param bootstrap_reps Integer. Number of bootstrap replicates for
 #'   SE estimation. Default `0L` = no bootstrap, SEs are NA.
 #' @param seed Integer. Bootstrap seed.
-#' @param backend Backend for the underlying fits.
+#' @param backend Not used: the placebo fits run on the CPU, as
+#'   [didgpu_fect()]'s do. Kept for compatibility.
 #' @param min_T0 Minimum number of untreated periods a unit needs outside
 #'   the placebo periods. The default is that of [didgpu_fect()]: 1 for
 #'   `"fe"`, 5 for `"ife"` and `"mc"`.
 #' @return A data.frame with one row per placebo horizon: `horizon`
 #'   (negative, -1 = the period just before treatment), `estimate`,
-#'   `se`, `p_value` (test of H0: estimate = 0), plus a `joint_p`
+#'   `se`, `p_value` (test of H0: estimate = 0), `n_cells` (the cells it
+#'   averages), plus a `joint_p`
 #'   attribute giving the joint p-value across all placebos.
 #'
 #' @examples

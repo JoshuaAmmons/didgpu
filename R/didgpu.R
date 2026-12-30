@@ -27,8 +27,8 @@
 #' @param effects Integer. Number of post-treatment event-times to
 #'   estimate (e = 1..effects). Must be >= 1.
 #' @param placebo Integer. Number of pre-treatment placebos. 0 to skip.
-#' @param cluster Character or NULL. Column name for cluster bootstrap;
-#'   default NULL clusters by `group`.
+#' @param cluster Character or NULL. Column to cluster the standard errors on
+#'   (the analytic SEs and the bootstrap draws); default NULL clusters by `group`.
 #' @param controls Character vector or NULL. Names of covariate columns
 #'   to control for. The point estimate adjusts diff_y by the FWL
 #'   projection on these covariates' first differences, restricted to
@@ -95,20 +95,23 @@
 #'   are the same. The joint tests are analytic either way. The bootstrap
 #'   is recommended only with `continuous`, where the analytic standard
 #'   errors can be too small.
-#' @param ci_level Numeric in (0, 100). Confidence level for CIs.
+#' @param ci_level Confidence level of the CIs in percent: a whole number
+#'   between 1 and 99, as `DIDmultiplegtDYN` requires. Default 95.
 #' @param seed Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
 #'   the deterministic point estimate). Per-iter seed is `seed + iter`.
 #' @param checkpoint_dir Character or NULL. If non-NULL, every cell is
 #'   saved here and the run is resumable. If NULL, all work is in-memory
 #'   and is lost on crash.
 #' @param resume Logical. If TRUE and the manifest exists, skip cells
-#'   already in it. If FALSE, error rather than overwrite.
+#'   already in it. If FALSE, the checkpoint in `checkpoint_dir` is discarded
+#'   (its cells, manifest and metadata deleted) and every cell recomputed.
 #' @param backend One of `"auto"`, `"reference"`, `"r"`, `"cpu"`, `"cuda"`.
 #'   See `didgpu_backend_info()`.
 #' @param n_workers Integer >= 1. Number of parallel worker processes
 #'   for the bootstrap loop. 1 = sequential (default). With n_workers > 1,
 #'   uses `parallel::makeCluster()` to distribute bootstrap iters across
-#'   cores. Each cell is saved to disk atomically so resume still works.
+#'   cores. The cells are saved when all the workers have finished, so an
+#'   interrupted parallel run recomputes its bootstrap cells on resume.
 #'   The point estimate (cell 0) always runs sequentially first.
 #' @param verbose Logical. Print one line per completed cell. Default
 #'   `FALSE`, so that a fit prints what `DIDmultiplegtDYN` prints and

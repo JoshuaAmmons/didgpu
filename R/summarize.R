@@ -21,6 +21,10 @@
 #' whether to grab coffee or to scale down `bootstrap_reps`.
 #'
 #' @inheritParams didgpu
+#' @param bootstrap_reps Integer. Bootstrap replicates of the planned call
+#'   (default 100).
+#' @param checkpoint_dir Character or NULL. An existing checkpoint of the
+#'   planned call: its finished cells are not counted. It is only read.
 #' @param probes Integer. Number of timing probes to average (default 2).
 #'
 #' @return Invisibly a list with `wall_per_iter` (median seconds per

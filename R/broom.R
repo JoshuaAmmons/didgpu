@@ -32,7 +32,10 @@
 #'   estimate plus or minus a normal quantile times the standard error, as
 #'   those of the fit are.
 #' @param ... Unused.
-#' @return A data.frame.
+#' @return A data.frame with `term`, `estimate`, `std.error`, the interval
+#'   columns when `conf.int = TRUE`, and `kind`: "effect", "ate" or "placebo"
+#'   for a `didgpu_result`; "aggregate", "overall" or "att_gt" for a
+#'   `didgpu_cs_result`.
 #' @examples
 #' p <- didgpu_simulate_panel(n_units = 40L, n_periods = 10L, seed = 17L)
 #' fit <- didgpu(p, "Y", "unit", "period", "D",
@@ -204,7 +207,8 @@ didgpu_tidy <- function(x, conf.int = TRUE, conf.level = NULL, ...) {
 
 #' One-row glance summary of a didgpu_result
 #'
-#' Columns: `n_effects`, `n_placebos`, `n_switchers`, `n_obs_effect_1`,
+#' Columns: `n_effects`, `n_placebos`, `n_switchers_e1` and `n_obs_e1` (switchers
+#' and observations of the first effect),
 #' `p_jointeffects`, `p_jointplacebo`, `n_boot`, `backend`, `seed`.
 #'
 #' @param x A `didgpu_result`.

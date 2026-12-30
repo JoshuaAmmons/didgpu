@@ -109,6 +109,10 @@ An object of class \code{didgpu_cs_result}:
 \item \code{att_gt}: long-form data.frame of ATT(g, t) estimates.
 \item \code{aggregation}: the chosen aggregation summary
 (event-study / group / calendar / overall).
+\item \code{placebo}: the pre-treatment test: \code{per_event} (pre-treatment
+cells by event time, as did's dynamic aggregation) and
+\code{wald_stat} and \code{joint_pval} (did's Wald pre-test; NA where it has
+none).
 \item \code{args}: the canonical args bundle (for re-aggregation).
 }
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/fect_robustness.R
 \name{didgpu_fect_placebo}
 \alias{didgpu_fect_placebo}
-\title{Run placebo (pre-treatment) tests on a fitted fect model}
+\title{Placebo (pre-treatment) test for a fect model, as fect(placeboTest = TRUE)}
 \usage{
 didgpu_fect_placebo(
   df,
@@ -43,7 +43,8 @@ SE estimation. Default \code{0L} = no bootstrap, SEs are NA.}
 
 \item{seed}{Integer. Bootstrap seed.}
 
-\item{backend}{Backend for the underlying fits.}
+\item{backend}{Not used: the placebo fits run on the CPU, as
+\code{\link[=didgpu_fect]{didgpu_fect()}}'s do. Kept for compatibility.}
 
 \item{min_T0}{Minimum number of untreated periods a unit needs outside
 the placebo periods. The default is that of \code{\link[=didgpu_fect]{didgpu_fect()}}: 1 for
@@ -52,7 +53,8 @@ the placebo periods. The default is that of \code{\link[=didgpu_fect]{didgpu_fec
 \value{
 A data.frame with one row per placebo horizon: \code{horizon}
 (negative, -1 = the period just before treatment), \code{estimate},
-\code{se}, \code{p_value} (test of H0: estimate = 0), plus a \code{joint_p}
+\code{se}, \code{p_value} (test of H0: estimate = 0), \code{n_cells} (the cells it
+averages), plus a \code{joint_p}
 attribute giving the joint p-value across all placebos.
 }
 \description{

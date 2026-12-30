@@ -68,3 +68,18 @@ test_that("print.didgpu_by_result runs without error", {
   expect_output(print(fit_by), "region = n")
   expect_output(print(fit_by), "region = s")
 })
+
+test_that("didgpu_by: rows with a missing by_var belong to no subgroup", {
+  p <- small_panel()
+  p$region <- ifelse(p$unit %% 2L == 0L, "north", "south")
+  ref <- suppressWarnings(didgpu_by(p, "region", outcome = "Y", group = "unit",
+    time = "period", treatment = "D", effects = 1L, bootstrap_reps = 0L,
+    backend = "r", verbose = FALSE))
+  q <- p; q$region[q$unit %% 5L == 0L] <- NA     # these units are in neither
+  got <- suppressWarnings(didgpu_by(q, "region", outcome = "Y", group = "unit",
+    time = "period", treatment = "D", effects = 1L, bootstrap_reps = 0L,
+    backend = "r", verbose = FALSE))
+  sub <- suppressWarnings(didgpu(p[p$unit %% 5L != 0L & p$unit %% 2L == 0L, ], "Y", "unit",
+    "period", "D", effects = 1L, bootstrap_reps = 0L, backend = "r", verbose = FALSE))
+  expect_equal(got[["north"]]$results$Effects, sub$results$Effects)
+})

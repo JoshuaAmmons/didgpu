@@ -19,7 +19,8 @@ completed cells. Identical seed plus identical config produces
 identical aggregated output.
 \item \strong{Pluggable backend.} Pure R for correctness, Rcpp+Eigen for CPU
 throughput, optional CUDA (cuBLAS + cuSOLVER) for the bootstrap
-inner loop. Same numerics across backends.
+inner loop. The backends give the same estimates and analytic SEs
+(GPU bootstraps of \code{didgpu_cs()} use draws of their own).
 }
 }
 \section{Origin of the code}{

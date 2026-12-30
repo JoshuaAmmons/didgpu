@@ -55,7 +55,8 @@
 #'   `"RM"`, the multiplier on the largest pre-trend.
 #'   Default `c(0, 0.5, 1, 1.5, 2)`.
 #' @param alpha Numeric. Significance level. Default `0.05`.
-#' @param ci_level Numeric. Same as `(1 - alpha) * 100`. Convenience.
+#' @param ci_level Numeric in (0, 100): the confidence level in percent, an
+#'   alternative to `alpha` (`alpha = 1 - ci_level / 100`). Give one of the two.
 #' @param ... Further arguments for HonestDiD's
 #'   `createSensitivityResults_relativeMagnitudes()` (`"RM"`) or
 #'   `createSensitivityResults()` (`"M"`), such as `monotonicityDirection`,
@@ -63,8 +64,9 @@
 #' @return A `didgpu_honest_did_result`: data.frame with one row per
 #'   Mbar value: `Mbar`, `lb` (lower bound of robust CI), `ub`,
 #'   `crosses_zero` (TRUE if CI includes 0; the conclusion is fragile).
-#'   Plus a `$breakdown` attribute giving the smallest Mbar at which
-#'   the CI includes zero.
+#'   Attributes: `attr(x, "breakdown")`, the smallest Mbar at which the CI
+#'   includes zero, and `method`, `alpha`, `event_post`, `original_estimate`,
+#'   `original_se`.
 #'
 #' @references
 #' Rambachan, A. and Roth, J. (2023). "A More Credible Approach to
@@ -96,6 +98,16 @@ didgpu_honest_did <- function(
          "Install with install.packages('HonestDiD').")
   }
   method <- match.arg(method)
+  # `ci_level` was documented as an alternative to `alpha` but never read:
+  # ci_level = 90 gave 95% bounds. Given alone, it now sets alpha.
+  if (!missing(ci_level)) {
+    if (!is.numeric(ci_level) || length(ci_level) != 1L || !is.finite(ci_level) ||
+        ci_level <= 0 || ci_level >= 100)
+      stop("`ci_level` must be a number in (0, 100).", call. = FALSE)
+    if (!missing(alpha) && !isTRUE(all.equal(alpha, 1 - ci_level / 100)))
+      stop("Give `alpha` or `ci_level`, not both.", call. = FALSE)
+    alpha <- 1 - ci_level / 100
+  }
   stopifnot(is.numeric(Mbar), all(Mbar >= 0))
   event_post <- as.integer(event_post)
   stopifnot(event_post >= 1L)
@@ -224,8 +236,9 @@ didgpu_honest_did <- function(
     ord <- c(n_e + rev(seq_along(pl)), seq_len(n_e))
     V <- as.matrix(fit$coef$vcov)
     if (nrow(V) != length(beta) || !all(is.finite(V))) {
-      stop("This fit has no covariance matrix of its estimates. Refit with ",
-           "bootstrap_reps > 0.", call. = FALSE)
+      stop("This fit has no finite covariance matrix of its estimates (some ",
+           "effects or placebos have no standard error); refit with fewer ",
+           "effects or placebos.", call. = FALSE)
     }
     Sigma <- unname(V[ord, ord, drop = FALSE])
     return(list(beta = beta, Sigma = Sigma,

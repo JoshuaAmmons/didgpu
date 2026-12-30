@@ -155,3 +155,17 @@ test_that("didgpu_honest_did errors when HonestDiD package is missing", {
   skip_if(requireNamespace("HonestDiD", quietly = TRUE),
            "HonestDiD is installed; can't test missing-pkg path")
 })
+
+test_that("ci_level sets the level of the bounds (it was ignored)", {
+  skip_if_no_honest()
+  p <- build_es_panel(seed = 17L)
+  fit <- didgpu_cs(p, "Y", "unit", "period", "D", est_method = "OR",
+                   base_period = "universal", backend = "r", verbose = FALSE)
+  a90 <- suppressMessages(didgpu_honest_did(fit, Mbar = c(0, 1), alpha = 0.10))
+  c90 <- suppressMessages(didgpu_honest_did(fit, Mbar = c(0, 1), ci_level = 90))
+  a95 <- suppressMessages(didgpu_honest_did(fit, Mbar = c(0, 1)))
+  expect_equal(c90$lb, a90$lb); expect_equal(c90$ub, a90$ub)
+  expect_equal(attr(c90, "alpha"), 0.10)
+  expect_true(all(c90$ub - c90$lb < a95$ub - a95$lb))
+  expect_error(didgpu_honest_did(fit, alpha = 0.05, ci_level = 90), "not both")
+})

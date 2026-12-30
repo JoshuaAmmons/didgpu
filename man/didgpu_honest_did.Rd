@@ -32,7 +32,8 @@ Default \code{c(0, 0.5, 1, 1.5, 2)}.}
 
 \item{alpha}{Numeric. Significance level. Default \code{0.05}.}
 
-\item{ci_level}{Numeric. Same as \code{(1 - alpha) * 100}. Convenience.}
+\item{ci_level}{Numeric in (0, 100): the confidence level in percent, an
+alternative to \code{alpha} (\code{alpha = 1 - ci_level / 100}). Give one of the two.}
 
 \item{...}{Further arguments for HonestDiD's
 \code{createSensitivityResults_relativeMagnitudes()} (\code{"RM"}) or
@@ -43,8 +44,9 @@ Default \code{c(0, 0.5, 1, 1.5, 2)}.}
 A \code{didgpu_honest_did_result}: data.frame with one row per
 Mbar value: \code{Mbar}, \code{lb} (lower bound of robust CI), \code{ub},
 \code{crosses_zero} (TRUE if CI includes 0; the conclusion is fragile).
-Plus a \verb{$breakdown} attribute giving the smallest Mbar at which
-the CI includes zero.
+Attributes: \code{attr(x, "breakdown")}, the smallest Mbar at which the CI
+includes zero, and \code{method}, \code{alpha}, \code{event_post}, \code{original_estimate},
+\code{original_se}.
 }
 \description{
 Given a fitted didgpu / didgpu_cs result with both pre- and post-

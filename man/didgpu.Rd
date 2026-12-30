@@ -64,8 +64,8 @@ estimate (e = 1..effects). Must be >= 1.}
 
 \item{placebo}{Integer. Number of pre-treatment placebos. 0 to skip.}
 
-\item{cluster}{Character or NULL. Column name for cluster bootstrap;
-default NULL clusters by \code{group}.}
+\item{cluster}{Character or NULL. Column to cluster the standard errors on
+(the analytic SEs and the bootstrap draws); default NULL clusters by \code{group}.}
 
 \item{controls}{Character vector or NULL. Names of covariate columns
 to control for. The point estimate adjusts diff_y by the FWL
@@ -146,7 +146,8 @@ with \code{bootstrap} in \code{DIDmultiplegtDYN}, and with the same
 bootstrap is recommended only with \code{continuous}, where the analytic
 standard errors can be too small.}
 
-\item{ci_level}{Numeric in (0, 100). Confidence level for CIs.}
+\item{ci_level}{Confidence level of the CIs in percent: a whole number
+between 1 and 99, as \code{DIDmultiplegtDYN} requires. Default 95.}
 
 \item{seed}{Integer. RNG seed for bootstrap iter 1 onward (iter 0 is
 the deterministic point estimate). Per-iter seed is \code{seed + iter}.}
@@ -156,7 +157,8 @@ saved here and the run is resumable. If NULL, all work is in-memory
 and is lost on crash.}
 
 \item{resume}{Logical. If TRUE and the manifest exists, skip cells
-already in it. If FALSE, error rather than overwrite.}
+already in it. If FALSE, the checkpoint in \code{checkpoint_dir} is discarded
+(its cells, manifest and metadata deleted) and every cell recomputed.}
 
 \item{backend}{One of \code{"auto"}, \code{"reference"}, \code{"r"}, \code{"cpu"}, \code{"cuda"}.
 See \code{didgpu_backend_info()}.}
@@ -164,7 +166,8 @@ See \code{didgpu_backend_info()}.}
 \item{n_workers}{Integer >= 1. Number of parallel worker processes
 for the bootstrap loop. 1 = sequential (default). With n_workers > 1,
 uses \code{parallel::makeCluster()} to distribute bootstrap iters across
-cores. Each cell is saved to disk atomically so resume still works.
+cores. The cells are saved when all the workers have finished, so an
+interrupted parallel run recomputes its bootstrap cells on resume.
 The point estimate (cell 0) always runs sequentially first.}
 
 \item{verbose}{Logical. Print one line per completed cell. Default

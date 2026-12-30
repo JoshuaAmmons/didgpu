@@ -126,3 +126,11 @@ test_that("ATT(d) and ACRT(d) match contdid::cont_did", {
   expect_equal(ours$overall_att,  ref$overall_att,  tolerance = 1e-9)
   expect_equal(ours$overall_acrt, ref$overall_acrt, tolerance = 1e-9)
 })
+
+test_that("control_group other than \"nevertreated\" stops (it was ignored)", {
+  skip_if_not_installed("splines2")
+  d <- make_cont_panel()
+  expect_error(didgpu_cs_continuous(d, "Y", "D", "G", "time_period", "id",
+                                    control_group = "notyettreated", verbose = FALSE),
+               "Only control_group")
+})

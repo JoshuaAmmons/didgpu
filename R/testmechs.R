@@ -54,7 +54,7 @@
 #'
 #' @return A list with `reject` (logical), `test_stat`, `cv` (critical value),
 #'   `pval`, `df` (degrees of freedom), `method`, `K` (levels of the mediator),
-#'   `d_y` (values of the outcome) and `n`.
+#'   `d_y` (the number of distinct outcome values, after binning) and `n`.
 #'
 #' @references
 #' Kwon, S. and Roth, J. (2026). "Testing Mechanisms." *Review of

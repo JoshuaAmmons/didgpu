@@ -97,12 +97,13 @@ uses \code{parallel::makeCluster()} to distribute bootstrap iters across
 cores. Each cell is saved to disk atomically so resume still works.
 The point estimate (cell 0) always runs sequentially first.}
 
-\item{verbose}{Logical. Print one line per completed cell.}
+\item{verbose}{Logical. Print one line per completed cell. Default TRUE.}
 }
 \value{
 An object of class \code{didgpu_fect_result} — same general shape
-as \code{didgpu_result} (effects table, placebo table, ATE, S3 methods
-work the same way).
+as \code{didgpu_result}: the effects table and the ATE, with the same S3
+methods. It has no placebos; \code{\link[=didgpu_fect_placebo]{didgpu_fect_placebo()}} runs fect's placebo
+test.
 }
 \description{
 Fits one of three counterfactual-prediction estimators (Liu, Wang, Xu

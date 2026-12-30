@@ -12,7 +12,8 @@
 #'    identical aggregated output.
 #' 3. **Pluggable backend.** Pure R for correctness, Rcpp+Eigen for CPU
 #'    throughput, optional CUDA (cuBLAS + cuSOLVER) for the bootstrap
-#'    inner loop. Same numerics across backends.
+#'    inner loop. The backends give the same estimates and analytic SEs
+#'    (GPU bootstraps of `didgpu_cs()` use draws of their own).
 #'
 #' @section Origin of the code: The estimators were written against the
 #'   source of the reference packages, and some code is adapted from

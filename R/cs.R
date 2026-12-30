@@ -128,6 +128,10 @@
 #'     \item `att_gt`: long-form data.frame of ATT(g, t) estimates.
 #'     \item `aggregation`: the chosen aggregation summary
 #'           (event-study / group / calendar / overall).
+#'     \item `placebo`: the pre-treatment test: `per_event` (pre-treatment
+#'           cells by event time, as did's dynamic aggregation) and
+#'           `wald_stat` and `joint_pval` (did's Wald pre-test; NA where it has
+#'           none).
 #'     \item `args`: the canonical args bundle (for re-aggregation).
 #'   }
 #'

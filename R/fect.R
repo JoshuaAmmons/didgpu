@@ -101,6 +101,7 @@
 #' @param max_iter Integer. Maximum iterations for `"ife"` and `"mc"`
 #'   (fect's `max.iteration`; `"fe"` stops after 500, as in fect).
 #'   Default `5000L`, fect's default since 'fect' 2.4.5.
+#' @param verbose Logical. Print one line per completed cell. Default TRUE.
 #' @param bootstrap_reps Integer. Number of bootstrap iterations (fect's
 #'   `nboots`; default 200, as in fect). The replicates are fect's: treated,
 #'   control and reversing units are drawn separately, each replicate from the
@@ -116,8 +117,9 @@
 #'   `fect(se = FALSE)`.
 #'
 #' @return An object of class `didgpu_fect_result` — same general shape
-#'   as `didgpu_result` (effects table, placebo table, ATE, S3 methods
-#'   work the same way).
+#'   as `didgpu_result`: the effects table and the ATE, with the same S3
+#'   methods. It has no placebos; [didgpu_fect_placebo()] runs fect's placebo
+#'   test.
 #'
 #' @references
 #' - Liu, L., Wang, Y., and Xu, Y. (2024). "A practical guide to

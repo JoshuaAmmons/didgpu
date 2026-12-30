@@ -106,8 +106,7 @@
 #' treatment changes, as in 'DIDmultiplegt' (`mode = "old"`). Consistent for the ATT among
 #' switchers under common trends + no anticipation, even with heterogeneous
 #' and dynamic treatment effects (where TWFE is biased). Standard errors are
-#' from a cluster (by default unit) bootstrap, matching the package's other
-#' estimators.
+#' from a cluster (by default unit) bootstrap, as in 'DIDmultiplegt'.
 #'
 #' @param df A data.frame / data.table panel.
 #' @param outcome,group,time,treatment Character column names: outcome, unit

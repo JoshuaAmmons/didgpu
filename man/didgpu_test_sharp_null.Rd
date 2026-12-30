@@ -41,7 +41,7 @@ observations per value.}
 \value{
 A list with \code{reject} (logical), \code{test_stat}, \code{cv} (critical value),
 \code{pval}, \code{df} (degrees of freedom), \code{method}, \code{K} (levels of the mediator),
-\code{d_y} (values of the outcome) and \code{n}.
+\code{d_y} (the number of distinct outcome values, after binning) and \code{n}.
 }
 \description{
 Tests whether a randomly assigned binary treatment \code{D} affects an outcome

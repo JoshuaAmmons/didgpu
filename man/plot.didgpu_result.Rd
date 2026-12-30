@@ -19,9 +19,8 @@
 \item{show_zero_horizon}{Logical. Mark the boundary between placebo
 and effect horizons with a vertical dashed line (default TRUE).}
 
-\item{ci}{Logical. Draw error bars at the stored CI level
-(default TRUE; suppressed when bootstrap_reps = 0 because the
-CIs are NA).}
+\item{ci}{Logical. Draw error bars at the stored CI level (default
+TRUE), for the horizons whose CI is finite.}
 }
 \value{
 The input invisibly.

@@ -30,14 +30,16 @@ path.}
 }
 \value{
 The input data.frame with a new column \code{path} of type
-character. Order of rows preserved. Groups with no observed
-treatment trajectory get \code{NA}.
+character, its rows sorted by group and time (so do not \code{cbind()} the
+column onto the unsorted input). Groups with no observed treatment
+in the path's periods get \code{"no_obs"}; with \code{top_n}, the groups outside
+the \code{top_n} most common paths (\code{"no_switch"} counts as one) get \code{NA}.
 }
 \description{
 For each group, builds a comma-separated string of the treatment
 values observed at (F_g - 1, F_g, F_g + 1, ..., F_g + effects - 1):
 the baseline period plus the first \code{effects} post-switch periods.
-Groups with no switch (\code{F_g > T_max}) get a "no-switch" path string.
+Groups with no switch (\code{F_g > T_max}) get the path \code{"no_switch"}.
 }
 \details{
 Use the resulting \code{path} column as a \code{by_var} to estimate treatment

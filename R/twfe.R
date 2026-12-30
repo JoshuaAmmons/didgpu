@@ -35,6 +35,16 @@
 #' [didgpu()] and [didgpu_cs()].
 #'
 #' @details
+#' The fixed effects are absorbed by iterative two-way demeaning (cost scales
+#' with observations, not units), so the estimator stays fast on large panels
+#' where building unit/time dummy matrices would be impractical. Point estimates
+#' equal `lm()` on the dummy specification to numerical precision (the
+#' demeaning runs to `tol`); the `Effect_k` /
+#' `Placebo_j` output mirrors [didgpu()] so the
+#' bias-prone TWFE estimate sits next to the robust one. TWFE is biased under
+#' heterogeneous/dynamic effects; see [didgpu_bacon()]
+#' for the Goodman-Bacon decomposition of that bias.
+#'
 #' Two choices differ from regressing on leads and lags with 'fixest'. A
 #' treatment lead or lag that is not in the data, because it falls outside the
 #' panel or in a gap, counts as untreated; 'fixest' would drop the row. This
@@ -60,6 +70,9 @@
 #' @return An object of class `didgpu_twfe_result`: a list with
 #'   `coef` (named vector), `results` (with `Effects` and `Placebos`
 #'   matrices: Estimate / SE / LB.CI / UB.CI / N), and `args`.
+#' @seealso [didgpu()] and [didgpu_cs()] for
+#' the heterogeneity-robust estimators; [didgpu_bacon()]
+#' for the bias decomposition.
 #' @examples
 #' \donttest{
 #' p <- didgpu_simulate_panel(n_units = 60L, n_periods = 10L,
