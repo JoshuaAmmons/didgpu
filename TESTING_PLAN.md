@@ -699,7 +699,10 @@ a switcher's switch row is fixed; see NEWS.)
     (not-yet-treated, event study -6..6) estimates, SEs and overall ATT to
     3e-18 (did 41 s, didgpu 52 s); didgpu() vs DYN 2.4.2 (6 effects, 3
     placebos) to 4e-18 (DYN 10-14 s, didgpu 7 s); didgpu_twfe vs fixest to
-    4e-15. Peak memory 4.7 GB (DYN).
+    4e-15. Peak memory 4.7 GB (DYN). didgpu_bacon on 1,500 sampled officers
+    (47 cohorts; bacondecomp is too slow on all 7,785): all 2,162 2x2
+    estimates and weights to 4e-13 (bacondecomp 73 s, didgpu 1 s);
+    didgpu_fect fe on the full panel: ATT and effects to 2e-15.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE

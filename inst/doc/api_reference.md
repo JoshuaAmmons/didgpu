@@ -1,129 +1,115 @@
 # didgpu API reference
 
-Quick reference for every public function across the five estimator
-families plus the HonestDiD sensitivity layer.
+One-page map of every exported function, grouped by the estimator it
+belongs to, with the reference package each one is held to. The help page
+of each function (`?didgpu_cs`, ...) has the full argument list; NEWS.md
+says where and why didgpu departs from a reference on purpose.
 
-## Family 1: DIDmultiplegtDYN-style — `didgpu()`
+## de Chaisemartin & D'Haultfoeuille (2024) dynamic DiD — `didgpu()`
 
-Heterogeneity-robust dynamic DiD estimator (de Chaisemartin & D'Haultfoeuille 2024).
+Reference: 'DIDmultiplegtDYN' 2.4.2 (`did_multiplegt_dyn()`).
 
-- `didgpu(df, outcome, group, time, treatment, ...)` — main entry point.
-  Bit-identical to `DIDmultiplegtDYN::did_multiplegt_dyn` across every
-  commonly-used option: binary / multivalued / continuous treatment;
-  `controls`, `weight`, `trends_nonparam`, `trends_lin`, `normalized`,
-  `predict_het`, `same_switchers`, `same_switchers_pl`,
-  `only_never_switchers`, `dont_drop_larger_lower`,
-  `switchers = ""/"in"/"out"`, all sample-size columns.
-- `didgpu_simulate_panel(...)` — DGP generator with known truth.
-- `didgpu_compare(...)` — bit-by-bit comparison against the reference.
-- `didgpu_summarize_panel(...)` — pre-fit panel design check.
-- `didgpu_estimate_runtime(...)` — extrapolate wall-clock from probe fits.
-- `didgpu_backend_info()` — which backends are available on this machine.
-- `didgpu_resume(checkpoint_dir, df, ...)` — resume an interrupted run.
-- `didgpu_bootstrap_more(checkpoint_dir, df, extra_reps)` — extend a
-  finished checkpoint with more bootstrap reps.
-- `didgpu_by(df, by_var, ...)` — per-subgroup estimation.
-- `didgpu_by_path(...)` — per-treatment-trajectory subgroup estimation.
-- `didgpu_compute_paths(...)` — augment a panel with a trajectory column.
-- `didgpu_init_checkpoint(...)`, `didgpu_load_checkpoint(...)`,
-  `didgpu_aggregate_cells(...)` — manual checkpoint API.
-- `didgpu_event_study_data(fit)` — extract an event-study data frame
-  ready for ggplot2.
+- `didgpu(df, outcome, group, time, treatment, effects, placebo, ...)` —
+  event-study effects, placebos, the average total effect and their SEs.
+  Takes DIDmultiplegtDYN's options: `cluster`, `controls`, `weight`,
+  `continuous`, `trends_nonparam`, `trends_lin`, `predict_het`,
+  `only_never_switchers`, `same_switchers`, `same_switchers_pl`,
+  `switchers`, `normalized`, `effects_equal`, `less_conservative_se`,
+  `dont_drop_larger_lower`, `drop_if_d_miss_before_first_switch`, `by`,
+  `by_path`, `design`, `date_first_switch`, `save_sample`, ... With
+  `bootstrap_reps = B, seed = s` it draws the same replicates as
+  `did_multiplegt_dyn(..., bootstrap = list(B, s))`. Long runs can be
+  checkpointed (`checkpoint_dir`) and spread over processes (`n_workers`).
+- `didgpu_by(df, by_var, ...)`, `didgpu_by_path(...)`,
+  `didgpu_compute_paths(...)` — the estimate per subgroup or per treatment
+  path.
+- `didgpu_joint_placebo(x, horizons)` — joint test of a subset of placebos.
+- `didgpu_equivalence(x, delta, alpha)` — pre-trend equivalence (TOST) test.
+- `didgpu_event_study_data(x)` — the event study as a long data frame.
+- `didgpu_compare(...)` — run didgpu and DIDmultiplegtDYN on the same panel
+  and report the differences.
+- Checkpoints: `didgpu_resume()`, `didgpu_bootstrap_more()`,
+  `didgpu_init_checkpoint()`, `didgpu_load_checkpoint()`,
+  `didgpu_aggregate_cells()`.
+- Planning: `didgpu_summarize_panel()` (the panel's design before fitting),
+  `didgpu_estimate_runtime()`.
+- Simulation: `didgpu_simulate_panel()`, `didgpu_simulate_panel_bidir()`
+  (panels with a known effect profile).
 
-### S3 methods on `didgpu_result`
+Methods on `didgpu_result`: `print`, `summary`, `coef`, `vcov`, `confint`,
+`plot`, and `tidy` / `glance` (also as `didgpu_tidy()`, `didgpu_glance()`).
 
-`print`, `summary`, `coef`, `confint`, `vcov`, `plot`, `tidy`,
-`glance`, `augment`.
+## Callaway & Sant'Anna (2021) — `didgpu_cs()`
 
-## Family 2: Callaway-Sant'Anna (2021) — `didgpu_cs()`
+Reference: 'did' on GitHub (2.5.1.906; NEWS.md lists where CRAN 2.5.1
+differs).
 
-Staggered DiD with group-time ATT(g, t).
+- `didgpu_cs(df, outcome, group, time, treatment, control_group,
+  est_method, aggregation, covariates, ...)` — group-time ATT(g, t) and
+  their aggregation. `est_method` "OR", "IPW" or "DR"; `control_group`
+  "never" or "notyet"; `base_period`, `anticipation`, sampling `weight`,
+  `first_treat`, `allow_unbalanced_panel` (repeated cross-section);
+  covariates numeric, factor or text. Bootstrap SEs with
+  `bootstrap_reps` (`bootstrap_kind` "cluster" or "multiplier").
+- `didgpu_cs_aggregate(fit, aggregation, min_e, max_e, balance_e)` — another
+  aggregation ("event", "group", "calendar", "overall") without refitting.
 
-- `didgpu_cs(df, outcome, group, time, treatment, est_method, control_group, aggregation, covariates, bootstrap_reps, bootstrap_kind, ...)`
-  - `est_method = c("OR", "IPW", "DR")`. DR is Sant'Anna-Zhao (2020)
-    doubly-robust.
-  - `control_group = c("never", "notyet")`.
-  - `aggregation = c("event", "group", "calendar", "overall")`.
-  - `bootstrap_kind = c("cluster", "multiplier")`.
-- `didgpu_cs_aggregate(fit, aggregation)` — switch aggregation without
-  refitting.
+## Continuous treatments
 
-### S3 methods on `didgpu_cs_result`
+- `didgpu_cs_continuous(df, yname, dname, gname, tname, idname, ...)` —
+  Callaway, Goodman-Bacon & Sant'Anna (2024) dose-response ATT(d) and
+  ACRT(d). Reference: 'contdid' 0.1.3.
+- `didgpu_did_continuous(df, outcome, treatment, id, time, estimator, ...)` —
+  de Chaisemartin & D'Haultfoeuille (2024) with no stayers, "parametric" or
+  "nonparametric". No reference package; checked by simulation with a known
+  dose-response.
 
-`print`. (Inherits the standard model accessors via the broader
-result-result classes.)
+## fect (Liu, Wang & Xu 2024) — `didgpu_fect()`
 
-## Family 3: fect (Liu, Wang & Xu 2024) — `didgpu_fect()`
+Reference: 'fect' 2.4.5.
 
-Counterfactual-prediction DiD.
-
-- `didgpu_fect(df, outcome, group, time, treatment, method, effects, r, lambda, ...)`
-  - `method = "fe"` — two-way fixed effects via iterative demeaning.
-  - `method = "ife"` — Bai (2009) interactive fixed effects (alternating
-    fe + rank-r SVD).
-  - `method = "mc"` — Athey et al. (2021) matrix completion via iterative
-    soft-thresholded SVD; `lambda` selected by fect's cross-validation if NULL.
+- `didgpu_fect(df, outcome, group, time, treatment, method, ...)` —
+  counterfactual estimators: "fe" (two-way fixed effects), "ife"
+  (interactive fixed effects, `r` factors) and "mc" (matrix completion;
+  `lambda` from fect's cross-validation when not given). Bootstrap SEs are
+  fect's (`bootstrap_reps`, default 200 as fect's `nboots`; same replicates
+  for the same `seed`).
 - `didgpu_fect_placebo(df, ..., method, n_placebos, bootstrap_reps)` —
-  refit the chosen method pretending the M periods before F_g are
-  treated; report placebo estimates + joint chi-square test.
-- `didgpu_fect_equivalence(placebo_result, delta)` — TOST-based
-  equivalence test: do the placebo deviations stay within `delta`?
+  fect's placebo test (`placeboTest = TRUE`).
+- `didgpu_fect_equivalence(placebo_result, delta)` — TOST equivalence test
+  on the placebo estimates.
 
-## Family 4: TestMechs (Kwon & Roth 2026) — `didgpu_test_sharp_null()`
+## Two-way fixed effects and event studies
 
-Sharp test of full mediation.
+- `didgpu_twfe(df, outcome, group, time, treatment, effects, placebo, ...)` —
+  the TWFE event study with leads and lags. Reference: `lm()` on the dummy
+  specification (its help page lists the two differences from 'fixest').
+- `didgpu_freyaldenhoven(df, outcome, policy, id, time, estimator, ...)` —
+  Freyaldenhoven, Hansen & Shapiro (2019) event study, "OLS" or "FHS" (proxy
+  instrumented by a lead). Reference: 'eventstudyr' 1.2.1.
+- `didgpu_bacon(df, outcome, group, time, treatment)` — Goodman-Bacon
+  decomposition of the TWFE estimate. Reference: 'bacondecomp'.
+- `didgpu_did_static(df, outcome, group, time, treatment, ...)` —
+  de Chaisemartin & D'Haultfoeuille (2020) DID_M. Reference: 'DIDmultiplegt'.
 
-- `didgpu_test_sharp_null(df, d, m, y, method, B, num_Ybins, ...)`
-  - `method = "CS"` — Cox-Shi (2023). Projection QP + chi-sq cv.
-  - `method = "ARP"` — Andrews-Roth-Pakes (2023). Least-favorable cv via
-    Monte Carlo on N(0, Sigma).
-  - `method = "FSST"` — Fang-Santos-Shaikh-Torgovitsky (2023).
-    Cone-based test with secondary bootstrap.
-  - Binary AND multi-level mediator (K >= 2) under no-defiers.
+## Sensitivity and robustness
 
-## Family 5 (sensitivity layer): HonestDiD — `didgpu_honest_did()`
+- `didgpu_honest_did(fit, event_post, method, Mbar, alpha)` — Rambachan &
+  Roth (2023) bounds for a `didgpu()` or `didgpu_cs()` event study,
+  "RM" (relative magnitudes) or "M" (smoothness). Reference: 'HonestDiD'.
+- `didgpu_loo(fit, by, df)` — the estimate leaving out one cohort (or other
+  unit) at a time; exact refits.
+- `didgpu_test_sharp_null(df, d, m, y, method = "CS", ...)` — Kwon & Roth
+  test of full mediation, Cox-Shi inference. Reference: 'TestMechs'
+  (its other methods, ARP and FSST, are not in didgpu).
 
-Rambachan & Roth (2023) sensitivity analysis.
+## Backends
 
-- `didgpu_honest_did(fit, event_post, method, Mbar, alpha)`
-  - `fit` is a `didgpu_result` or `didgpu_cs_result` with placebos.
-  - `method = "RM"` — relative magnitudes (post-trend violation
-    bounded by Mbar times the max pre-trend deviation).
-  - `method = "M"` — smoothness (consecutive-period violations bounded by M).
-  - Returns the bounds at each Mbar plus the "breakdown" parameter
-    (smallest Mbar at which the CI includes zero).
-
-## CUDA acceleration
-
-The CUDA kernels are in `src/cuda_*.cu`. They
-compile when `nvcc` is on `PATH` and skip silently otherwise. The
-R-side reference implementations are always available and produce
-identical output up to floating-point reduction order.
-
-| Kernel | Family | Pattern |
-|---|---|---|
-| `cuda_didkernel.cu` | didgpu | 5-kernel U-statistic chain |
-| `cuda_fect_fe.cu` | fect_fe | Iterative row-mean + col-mean reductions |
-| `cuda_fect_svd.cu` | fect_ife, fect_mc | cuSOLVER Jacobi SVD + cuBLAS gemm for reconstruction |
-| `cuda_testmechs_bootstrap.cu` | TestMechs | cuRAND multinomial + atomic-add reduction |
-| `cuda_cs_inner.cu` | didgpu_cs | Batched per-(g, t) regression via cuBLAS/cuSOLVER |
-
-## Cross-validated parity
-
-| didgpu function | Reference package | Status |
-|---|---|---|
-| `didgpu()` | `DIDmultiplegtDYN` 2.4.2 | Same estimates, SEs and seeded bootstrap across the supported options; documented exceptions in NEWS.md |
-| `didgpu_cs()` | `did` (GitHub 2.5.1.906) | ATT(g, t), aggregations and SEs to about 1e-15 (OR, IPW, DR; weights, anticipation); differences from CRAN did 2.5.1 in NEWS.md |
-| `didgpu_fect()` | `fect` 2.4.5 | fect's estimates, cross-validated `lambda` and bootstrap SEs (to about 1e-13) |
-| `didgpu_honest_did()` | `HonestDiD` | Same bounds as HonestDiD's `honest_did()` (to about 1e-14) |
-| `didgpu_test_sharp_null()` | `TestMechs` | Bit-identical statistic; documented exceptions in NEWS.md |
-
-## Suggested R packages
-
-- `did` (for CS parity testing)
-- `DIDmultiplegtDYN` (for didgpu parity testing)
-- `DRDID` (Sant'Anna-Zhao reference; used internally by `did`)
-- `HonestDiD` (HonestDiD sensitivity; required for `didgpu_honest_did()`)
-- `quadprog` (QP solver; required for TestMechs CS test)
-- `broom` (for `tidy` / `glance` / `augment` methods)
-- `testthat >= 3.0.0` (for the test suite)
+- `didgpu_backend_info()`, `didgpu_has_cuda_support()` — which backends this
+  installation has. The CUDA kernels compile when `nvcc` is on the path at
+  install time; every estimator also runs in R. `didgpu(backend = "auto")`
+  takes the fastest backend installed (CUDA, then the compiled CPU code,
+  then R), with the same numbers; `didgpu_cs(backend = "auto")` runs in R
+  ("cuda" on request), and `didgpu_fect()` always runs on the CPU.
+- `didgpu_cpu_hello()`, `didgpu_run_saxpy()` — smoke tests of the compiled
+  CPU and GPU code.
