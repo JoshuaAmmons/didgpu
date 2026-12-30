@@ -51,7 +51,9 @@ test_that("didgpu_estimate_runtime returns scaled estimate by n_workers", {
                                   n_workers = 4L, probes = 1L)
   expect_equal(e1$n_remaining, 11L)
   expect_equal(e4$n_remaining, 11L)
-  # n_workers=4 should give roughly 4x less total_seconds (plus the
-  # 1.5s cluster overhead). At minimum, less than the sequential time.
-  expect_lt(e4$total_seconds, e1$total_seconds + 2)
+  # The rule, not two separate timings (they vary with the machine's load:
+  # the 4-worker probe once took longer, and the comparison failed):
+  # remaining iters / workers x time per fit, plus 1.5 s to start a cluster.
+  expect_equal(e1$total_seconds, 11 * e1$wall_per_iter)
+  expect_equal(e4$total_seconds, 11 / 4 * e4$wall_per_iter + 1.5)
 })
