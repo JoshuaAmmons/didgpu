@@ -800,6 +800,13 @@ a switcher's switch row is fixed; see NEWS.)
     compared, placebo estimates and SEs equal fect(placeboTest = TRUE, se =
     TRUE) to 5e-13; 4 both stop with the same message; 1 fect could not start
     its worker (connectTimeout).
+  - TestMechs re-audit on bbd954c (aud2/sn4.R, 30 min x 2): 22,876 data sets,
+    22,689 both ran: statistic bit-identical everywhere, reject decision equal
+    everywhere; critical value and p-value differ on 2, both the documented
+    two-level refinement slip of TestMechs (its cv 1.642 = qchisq(0.8, 1)
+    from all inequalities; didgpu keeps positive denominators). Stops: 98
+    both (infeasible program), 50 TestMechs only (its documented diag()
+    slip), 38 both on a one-level mediator; 5 TestMechs GLPK stalls.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
