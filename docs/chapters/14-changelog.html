@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-8739823ce1d2a7eab04e1925ee00857f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5fdc99681337bdbcc050434afd4d40af.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-cbcbb9966ca0e6c70aa2a472977812ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cb426ec262e18002feca815bb60fcfdc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c7ec0cd8ad7f5de84ab9038748fcfb05.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -637,6 +637,7 @@ ul.task-list li input[type="checkbox"] {
 <li><code>plot()</code> of a <code>didgpu()</code> fit drew no confidence intervals without a bootstrap, a rule from before the SEs were analytic; it now draws every finite interval.</li>
 <li><code>didgpu_bootstrap_more()</code> raised <code>bootstrap_reps</code> in the checkpoint before checking the panel; with another panel it stopped and left the raised count behind. The checkpoint is now left as it was.</li>
 <li><code>didgpu_by()</code> gave rows of NA in every subgroup for rows whose <code>by_var</code> is missing; those rows are now in no subgroup.</li>
+<li><strong><code>didgpu_cs()</code>’s default <code>est_method</code> is now <code>"DR"</code></strong>, <code>did::att_gt()</code>’s default (<code>"dr"</code>); it was <code>"OR"</code>. Without covariates the three give the same numbers; with covariates a call that did not name <code>est_method</code> now gives did’s default estimates (pass <code>est_method = "OR"</code> for the old ones). The help pages now also say that did’s default SEs are a multiplier bootstrap (didgpu’s default is the analytic SEs, did’s <code>bstrap = FALSE</code>), that HonestDiD’s <code>honest_did()</code> defaults to the smoothness restriction (didgpu’s to relative magnitudes), and that <code>didgpu_cs()</code> takes text unit ids, which did refuses.</li>
 <li>With <code>by</code> or <code>by_path</code>, each <code>by_level_k</code> now holds its <code>N_switchers_effect_k</code> counts, as ‘DIDmultiplegtDYN’ returns them (they were only in a fit without <code>by</code>). Found by a random audit of these options.</li>
 <li><code>didgpu_cs()</code> ran in R, without a word, on a <code>backend</code> it does not know (a typo); it now stops. <code>"cpu"</code> and <code>"reference"</code>, which <code>didgpu()</code> takes, run in R, as <code>"cuda"</code> does without CUDA or with <code>weight</code> (now documented).</li>
 <li><code>didgpu_cs_continuous()</code> accepted and ignored any <code>control_group</code>; only “nevertreated” is implemented, and another value now stops.</li>
