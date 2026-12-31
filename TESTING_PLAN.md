@@ -807,6 +807,8 @@ a switcher's switch row is fixed; see NEWS.)
     from all inequalities; didgpu keeps positive denominators). Stops: 98
     both (infeasible program), 50 TestMechs only (its documented diag()
     slip), 38 both on a one-level mediator; 5 TestMechs GLPK stalls.
+  - CS random audit on the DR-default build b88092b (aud2/d12, 40 min x 2):
+    24,082 compared with did 2.5.1.906, all agree; 399 both stop.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
