@@ -774,6 +774,13 @@ a switcher's switch row is fixed; see NEWS.)
     (same_switchers + dont_drop_larger_lower, treatment up and down: DYN 0
     with SE 0, didgpu 0.838; effects equal). 22 runs died inside DYN (polars
     memory allocation; 2 segfaults).
+- 31 Dec, reference versions rechecked: CRAN did 2.5.1, DIDmultiplegtDYN
+  2.4.2, fect 2.4.5, DRDID 1.4.1, fixest 0.14.2, eventstudyr 1.2.1, contdid
+  0.1.3, HonestDiD 0.2.8, DIDmultiplegt 2.1.0, bacondecomp 0.1.1, estimatr
+  2.1.0, fastglm 0.1.5, ptetools 1.1.0, all unchanged; GitHub heads did
+  9ead26b, DYN c20b1d0, fect eccc973 (2.4.5), unchanged. New: BMisc 1.4.12
+  (did's dependency), which changes only drop_collinear(); none of did,
+  DRDID, contdid, ptetools or HonestDiD calls it.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
