@@ -781,6 +781,13 @@ a switcher's switch row is fixed; see NEWS.)
   9ead26b, DYN c20b1d0, fect eccc973 (2.4.5), unchanged. New: BMisc 1.4.12
   (did's dependency), which changes only drop_collinear(); none of did,
   DRDID, contdid, ptetools or HonestDiD calls it.
+  - HonestDiD re-audit after the ci_level fix (aud3/h8.R, 1,202 random CS
+    panels): event-study estimates to 1.5e-14 and covariances to 2.7e-14 of
+    did's; RM bounds on 153 of them at alpha 0.05 or 0.10, given to didgpu as
+    `alpha` or `ci_level`, equal HonestDiD's to 7e-15. 171 stop in didgpu only
+    (event times not consecutive; HonestDiD's honest_did() refuses them too,
+    the harness's reference side does not call it). 10 'Inf' rows are a
+    harness artifact (calendar gaps: no e = -1, so x[-integer(0)] is empty).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
