@@ -788,6 +788,12 @@ a switcher's switch row is fixed; see NEWS.)
     (event times not consecutive; HonestDiD's honest_did() refuses them too,
     the harness's reference side does not call it). 10 'Inf' rows are a
     harness artifact (calendar gaps: no e = -1, so x[-integer(0)] is empty).
+  - fect bootstrap re-audit on bbd954c (aud3/fid/bse4.R, 50 min, 146 random
+    panels x fe, ife (r = 1, 2), mc (CV, fixed lambda), 30 replicates;
+    reversals, missing cells, text ids, no never-treated, treated cells
+    without an outcome, negative seeds): 705 compared, ATT, SE and
+    event-time SEs to 6e-13; 25 both stop (mc CV with no eligible unit, with
+    fect's message); none stops on one side only.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
