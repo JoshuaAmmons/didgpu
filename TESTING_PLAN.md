@@ -763,6 +763,11 @@ a switcher's switch row is fixed; see NEWS.)
     subprocess, 3 processes died inside DYN); less common options 1,679
     compared, all agree, no DYN-only element but controls_globals (31 only
     DYN stops, its own errors).
+  - Overnight all-family random audit on bbd954c (aud2/d11, 4 h, new seeds):
+    twfe 109,780, contdid 100,384, eventstudyr 90,500 (10,013 both stop),
+    bacon 62,339, cs 22,040 (338), static 18,034 (1,289), fect 6,249.
+    Differences: twfe 13 SEs (singletons); FHS 59 above 1e-6, weak-instrument
+    fits, each below 1.6e-9 SE. No other difference.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
