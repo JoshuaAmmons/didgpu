@@ -794,6 +794,12 @@ a switcher's switch row is fixed; see NEWS.)
     without an outcome, negative seeds): 705 compared, ATT, SE and
     event-time SEs to 6e-13; 25 both stop (mc CV with no eligible unit, with
     fect's message); none stops on one side only.
+  - fect placebo re-audit (aud3/plb/plb2.R, 45 min, 243 random panels x fe,
+    ife, mc (fixed lambda), 1-3 placebo periods, 30 replicates; reversals,
+    missing cells, treated cells without an outcome, negative seeds): 724
+    compared, placebo estimates and SEs equal fect(placeboTest = TRUE, se =
+    TRUE) to 5e-13; 4 both stop with the same message; 1 fect could not start
+    its worker (connectTimeout).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
