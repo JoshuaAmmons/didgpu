@@ -768,6 +768,12 @@ a switcher's switch row is fixed; see NEWS.)
     bacon 62,339, cs 22,040 (338), static 18,034 (1,289), fect 6,249.
     Differences: twfe 13 SEs (singletons); FHS 59 above 1e-6, weak-instrument
     fits, each below 1.6e-9 SE. No other difference.
+  - DYN 2.4.2 analytic-SE audit, random options, on bbd954c (3 h, 20 GB):
+    2,835 compared, 2,834 agree; 138 both stop; 10 only DYN stops (its own
+    errors); the one difference is the documented Av_tot_eff case again
+    (same_switchers + dont_drop_larger_lower, treatment up and down: DYN 0
+    with SE 0, didgpu 0.838; effects equal). 22 runs died inside DYN (polars
+    memory allocation; 2 segfaults).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
