@@ -758,6 +758,11 @@ a switcher's switch row is fixed; see NEWS.)
     1.488 = didgpu's on 6 reruns); all 3 such cases had
     less_conservative_se (via more_granular_demeaning) with trends_nonparam,
     so DYN's value there is not reproducible run to run; didgpu's is.
+  - 3-hour DYN 2.4.2 run on bbd954c (one process, 20 GB): seeded bootstrap
+    388 compared, all agree (13 both stop, 18 only DYN stops in its bootstrap
+    subprocess, 3 processes died inside DYN); less common options 1,679
+    compared, all agree, no DYN-only element but controls_globals (31 only
+    DYN stops, its own errors).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
