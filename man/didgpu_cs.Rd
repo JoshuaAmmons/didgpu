@@ -11,7 +11,7 @@ didgpu_cs(
   time,
   treatment,
   control_group = c("never", "notyet"),
-  est_method = c("OR", "IPW", "DR"),
+  est_method = c("DR", "OR", "IPW"),
   aggregation = c("event", "group", "calendar", "overall"),
   covariates = NULL,
   bootstrap_reps = 0L,
@@ -31,14 +31,17 @@ didgpu_cs(
 \item{df}{A panel data.frame.}
 
 \item{outcome, group, time, treatment}{Column names. \code{treatment} must be
-binary (0/1).}
+binary (0/1). \code{group} may be numeric or text; 'did' refuses text ids,
+but didgpu takes them and gives the numbers of the same panel with
+numeric ids.}
 
 \item{control_group}{Either \code{"never"} (never-treated; default) or
 \code{"notyet"} (not-yet-treated). Without never-treated units the last
 treated cohort takes their place, and the periods from its treatment
 on are left out, as in did.}
 
-\item{est_method}{One of \code{"OR"}, \code{"IPW"}, \code{"DR"}. Default \code{"OR"}.}
+\item{est_method}{One of \code{"DR"}, \code{"OR"}, \code{"IPW"}. Default \code{"DR"}, as
+\code{did::att_gt()}'s \code{est_method = "dr"}.}
 
 \item{aggregation}{One of \code{"event"}, \code{"group"}, \code{"calendar"},
 \code{"overall"}. Default \code{"event"}. Use \code{\link[=didgpu_cs_aggregate]{didgpu_cs_aggregate()}} to
@@ -48,7 +51,9 @@ compute additional aggregations from a single fit.}
 covariate column names for OR / IPW / DR adjustment.}
 
 \item{bootstrap_reps}{Integer. Number of bootstrap reps for SE
-estimation. Default \code{0L} (point estimate only).}
+estimation. Default \code{0L}: analytic SEs, did's with \code{bstrap = FALSE}.
+\code{did::att_gt()} reports multiplier-bootstrap SEs by default
+(\code{bstrap = TRUE}, random draws); didgpu does not reproduce those draws.}
 
 \item{bootstrap_kind}{One of \code{"cluster"} (resample units, refit per
 rep) or \code{"multiplier"} (multiplier wild bootstrap on the
@@ -126,14 +131,14 @@ time t >= g, then aggregates into the requested summary.
 \details{
 Three inner estimators (\code{est_method}):
 \itemize{
-\item \code{"OR"} (outcome regression, default): fit a linear model of
+\item \code{"OR"} (outcome regression): fit a linear model of
 the outcome change on covariates among controls only;
 predict counterfactual for treated; ATT = mean of
 (observed - predicted) over treated cohort cells.
 \item \code{"IPW"} (inverse-probability weighting): weight treated and
 control cells by inverse propensity score.
-\item \code{"DR"} (doubly robust): combines OR and IPW; consistent if
-either model is correct. Preferred in practice.
+\item \code{"DR"} (doubly robust, the default, as in did): combines OR and
+IPW; consistent if either model is correct.
 }
 
 Four aggregation schemes (\code{aggregation}):

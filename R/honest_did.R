@@ -49,7 +49,8 @@
 #'   Default `1L`.
 #' @param method One of `"M"` (smoothness; bound consecutive-period
 #'   violations) or `"RM"` (relative magnitudes; bound by Mbar times
-#'   the largest pre-trend deviation). Default `"RM"`.
+#'   the largest pre-trend deviation). Default `"RM"`, with `Mbar` from 0 to 2;
+#'   HonestDiD's `honest_did()` defaults to smoothness (`"M"`) with its own grid.
 #' @param Mbar Numeric vector. Grid of restriction values to test.
 #'   For `"M"`, this is the smoothness bound in outcome units; for
 #'   `"RM"`, the multiplier on the largest pre-trend.

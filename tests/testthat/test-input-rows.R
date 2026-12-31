@@ -87,7 +87,7 @@ test_that("didgpu_cs: factor and text covariates become did's dummies", {
     "Y", "t", "id", "G", xformla = ~xf, data = d, est_method = "reg",
     bstrap = FALSE, cband = FALSE)))
   ours <- suppressWarnings(suppressMessages(didgpu_cs(
-    d, "Y", "id", "t", "D", covariates = "xf", bootstrap_reps = 0L,
+    d, "Y", "id", "t", "D", covariates = "xf", est_method = "OR", bootstrap_reps = 0L,
     backend = "r", verbose = FALSE)))
   expect_equal(ours$att_gt$att, ref$att, tolerance = 1e-10)
   expect_equal(ours$att_gt$se, ref$se, tolerance = 1e-10)

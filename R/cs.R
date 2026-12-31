@@ -46,14 +46,14 @@
 #'
 #' Three inner estimators (`est_method`):
 #' \itemize{
-#'   \item `"OR"` (outcome regression, default): fit a linear model of
+#'   \item `"OR"` (outcome regression): fit a linear model of
 #'         the outcome change on covariates among controls only;
 #'         predict counterfactual for treated; ATT = mean of
 #'         (observed - predicted) over treated cohort cells.
 #'   \item `"IPW"` (inverse-probability weighting): weight treated and
 #'         control cells by inverse propensity score.
-#'   \item `"DR"` (doubly robust): combines OR and IPW; consistent if
-#'         either model is correct. Preferred in practice.
+#'   \item `"DR"` (doubly robust, the default, as in did): combines OR and
+#'         IPW; consistent if either model is correct.
 #' }
 #'
 #' Four aggregation schemes (`aggregation`):
@@ -67,19 +67,24 @@
 #'
 #' @param df A panel data.frame.
 #' @param outcome,group,time,treatment Column names. `treatment` must be
-#'   binary (0/1).
+#'   binary (0/1). `group` may be numeric or text; 'did' refuses text ids,
+#'   but didgpu takes them and gives the numbers of the same panel with
+#'   numeric ids.
 #' @param control_group Either `"never"` (never-treated; default) or
 #'   `"notyet"` (not-yet-treated). Without never-treated units the last
 #'   treated cohort takes their place, and the periods from its treatment
 #'   on are left out, as in did.
-#' @param est_method One of `"OR"`, `"IPW"`, `"DR"`. Default `"OR"`.
+#' @param est_method One of `"DR"`, `"OR"`, `"IPW"`. Default `"DR"`, as
+#'   `did::att_gt()`'s `est_method = "dr"`.
 #' @param aggregation One of `"event"`, `"group"`, `"calendar"`,
 #'   `"overall"`. Default `"event"`. Use [didgpu_cs_aggregate()] to
 #'   compute additional aggregations from a single fit.
 #' @param covariates Optional character vector of time-invariant
 #'   covariate column names for OR / IPW / DR adjustment.
 #' @param bootstrap_reps Integer. Number of bootstrap reps for SE
-#'   estimation. Default `0L` (point estimate only).
+#'   estimation. Default `0L`: analytic SEs, did's with `bstrap = FALSE`.
+#'   `did::att_gt()` reports multiplier-bootstrap SEs by default
+#'   (`bstrap = TRUE`, random draws); didgpu does not reproduce those draws.
 #' @param bootstrap_kind One of `"cluster"` (resample units, refit per
 #'   rep) or `"multiplier"` (multiplier wild bootstrap on the
 #'   influence functions; much faster for large B). Default `"cluster"`.
@@ -153,7 +158,7 @@
 didgpu_cs <- function(
     df, outcome, group, time, treatment,
     control_group = c("never", "notyet"),
-    est_method    = c("OR", "IPW", "DR"),
+    est_method    = c("DR", "OR", "IPW"),
     aggregation   = c("event", "group", "calendar", "overall"),
     covariates    = NULL,
     bootstrap_reps = 0L,

@@ -23,7 +23,8 @@ Default \code{1L}.}
 
 \item{method}{One of \code{"M"} (smoothness; bound consecutive-period
 violations) or \code{"RM"} (relative magnitudes; bound by Mbar times
-the largest pre-trend deviation). Default \code{"RM"}.}
+the largest pre-trend deviation). Default \code{"RM"}, with \code{Mbar} from 0 to 2;
+HonestDiD's \code{honest_did()} defaults to smoothness (\code{"M"}) with its own grid.}
 
 \item{Mbar}{Numeric vector. Grid of restriction values to test.
 For \code{"M"}, this is the smoothness bound in outcome units; for

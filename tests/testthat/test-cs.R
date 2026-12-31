@@ -208,3 +208,20 @@ test_that("didgpu_cs() stops on a backend name it does not know (a typo ran in R
   b <- didgpu_cs(p, "Y", "unit", "period", "D", backend = "cpu", verbose = FALSE)
   expect_equal(a$att_gt, b$att_gt)
 })
+
+test_that("the default est_method is did's (\"dr\"); without covariates OR, IPW and DR agree", {
+  p <- didgpu_simulate_panel(n_units = 60L, n_periods = 8L, seed = 5L)
+  p$x <- stats::rnorm(60)[p$unit]
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  expect_identical(q(didgpu_cs(p, "Y", "unit", "period", "D", covariates = "x", verbose = FALSE))$att_gt,
+                   q(didgpu_cs(p, "Y", "unit", "period", "D", covariates = "x", est_method = "DR", verbose = FALSE))$att_gt)
+  a <- lapply(c("OR", "IPW", "DR"), function(m) q(didgpu_cs(p, "Y", "unit", "period", "D", est_method = m, verbose = FALSE))$att_gt)
+  expect_equal(a[[1]]$att, a[[3]]$att, tolerance = 1e-10); expect_equal(a[[2]]$att, a[[3]]$att, tolerance = 1e-10)
+  expect_equal(a[[1]]$se, a[[3]]$se, tolerance = 1e-10); expect_equal(a[[2]]$se, a[[3]]$se, tolerance = 1e-10)
+  skip_if_not_installed("did")
+  G <- tapply(ifelse(p$D == 1, p$period, Inf), p$unit, min); p$G <- ifelse(is.finite(G), G, 0)[as.character(p$unit)]
+  ref <- q(did::att_gt("Y", "period", "unit", "G", xformla = ~x, data = p, bstrap = FALSE, cband = FALSE))
+  ours <- q(didgpu_cs(p, "Y", "unit", "period", "D", covariates = "x", verbose = FALSE))
+  expect_equal(ours$att_gt$att, ref$att, tolerance = 1e-8)
+  expect_equal(ours$att_gt$se, ref$se, tolerance = 1e-8)
+})
