@@ -752,6 +752,12 @@ a switcher's switch row is fixed; see NEWS.)
     delta_D_avg_total once (it gave didgpu's value on every rerun). Found:
     each by_level lacked DYN's N_switchers_effect_k (fixed). Not copied:
     DYN's undocumented `controls_globals` (its internal regression matrices).
+    Second run on the fix (new seeds): 1,119 compared, 1,118 agree; the only
+    DYN-only elements left are `controls_globals` (all 222 such panels have
+    controls). One more one-off DYN delta_D_avg_total (1.891 in the audit,
+    1.488 = didgpu's on 6 reruns); all 3 such cases had
+    less_conservative_se (via more_granular_demeaning) with trends_nonparam,
+    so DYN's value there is not reproducible run to run; didgpu's is.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
