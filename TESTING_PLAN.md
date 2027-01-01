@@ -814,6 +814,14 @@ a switcher's switch row is fixed; see NEWS.)
     stop), bacon 32,940, cs 12,528 (216), static 9,735 (695), fect 3,439.
     Differences: twfe 9 SEs (singletons, panels with missing cells); FHS 37
     above 1e-6, weak-instrument fits, each below 7.6e-9 SE.
+  - Overnight 31 Dec DYN 2.4.2 run on the DR-default build (one process, 20
+    GB): seeded bootstrap 135 compared, 134 agree, the other the documented
+    Av_tot_eff bootstrap case (DYN counts a replicate without it as 0: SE
+    0.481, didgpu 0.030; every effect and placebo SE equal, negative seed);
+    DYN hung 80 min on one panel (continuous + trends_lin + bootstrap;
+    didgpu alone 6 s), so the loops now time out each panel at 15 min. Less
+    common options 1,372 compared, all agree; only controls_globals is
+    DYN-only; 21 only DYN stops (its own errors).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
