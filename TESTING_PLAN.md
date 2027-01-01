@@ -809,6 +809,11 @@ a switcher's switch row is fixed; see NEWS.)
     slip), 38 both on a one-level mediator; 5 TestMechs GLPK stalls.
   - CS random audit on the DR-default build b88092b (aud2/d12, 40 min x 2):
     24,082 compared with did 2.5.1.906, all agree; 399 both stop.
+  - All-family random audit on the DR-default build (aud2/d13, 2 h, new
+    seeds): twfe 66,060, contdid 65,248, eventstudyr 51,382 (5,798 both
+    stop), bacon 32,940, cs 12,528 (216), static 9,735 (695), fect 3,439.
+    Differences: twfe 9 SEs (singletons, panels with missing cells); FHS 37
+    above 1e-6, weak-instrument fits, each below 7.6e-9 SE.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
