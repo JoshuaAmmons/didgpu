@@ -834,6 +834,12 @@ a switcher's switch row is fixed; see NEWS.)
     agree; 134 both stop; 9 only DYN stops (its own errors); 18 runs died
     inside DYN (1 segfault; not traced one by one, earlier ones were its
     polars memory allocation).
+  - DYN 2.4.2 seeded-bootstrap audit on the DR-default build (aud2/bootaud10,
+    3 h, 15-min per-panel limit): 837 compared, 836 agree, the other the
+    documented Av_tot_eff bootstrap case (a replicate without it: DYN 0.329
+    counting it as 0, didgpu 0.216 leaving it out; every effect SE equal);
+    45 both stop; 46 only DYN stops (mostly its bootstrap subprocess); 11
+    runs died inside DYN. No hang.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
