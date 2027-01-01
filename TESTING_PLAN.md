@@ -840,6 +840,15 @@ a switcher's switch row is fixed; see NEWS.)
     counting it as 0, didgpu 0.216 leaving it out; every effect SE equal);
     45 both stop; 46 only DYN stops (mostly its bootstrap subprocess); 11
     runs died inside DYN. No hang.
+  - Large-panel all-family audit (aud2/d15, AUDIT_BIG: 300-1,500 units x
+    8-15 periods, 2 h): contdid 63,657, twfe 50,280 (no singleton SE gaps
+    at this size), eventstudyr 10,959, cs 3,618, static 1,614 (115 both
+    stop), bacon 513, fect 372, all agree except FHS: 72 above 1e-6, all
+    weak-instrument fits (coefficients 4 to 42,005 where the effect is
+    about 1); gaps 1e-9 to 1.1e-6 SE (the largest on SEs of 1.2e8; on the
+    fits with SEs of 1 to 7, about 1e-8 SE). The same gaps at the default
+    tol (1e-10) as at 1e-12, so they are rounding in the ill-conditioned 2SLS
+    solve, not the demeaning tolerance.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
