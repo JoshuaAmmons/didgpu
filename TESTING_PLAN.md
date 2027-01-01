@@ -849,6 +849,12 @@ a switcher's switch row is fixed; see NEWS.)
     fits with SEs of 1 to 7, about 1e-8 SE). The same gaps at the default
     tol (1e-10) as at 1e-12, so they are rounding in the ill-conditioned 2SLS
     solve, not the demeaning tolerance.
+  - Large-panel DYN 2.4.2 analytic-SE audit (aud2/anaaud10: 300-600 units x
+    6-10 periods, random options, 2 h, 20 GB): 1,664 compared, all agree; 97
+    both stop; 11 only DYN stops (its own errors, one polars "memory
+    exhausted"); 74 runs died inside DYN (the one traced: didgpu done, then
+    polars "memory allocation failed" at the cap; DYN needs more than 20 GB
+    on such panels).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
