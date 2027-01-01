@@ -829,6 +829,11 @@ a switcher's switch row is fixed; see NEWS.)
     4.4e-9 SE; cs 1 (1.8e-7 on a cohort with ATT 107.6 and SE 84.9, a
     near-degenerate DR fit on an unbalanced weighted panel, 1.7e-9 relative;
     every other cohort to 3e-16).
+  - DYN 2.4.2 analytic-SE audit, random options, on the DR-default build
+    (aud2/anaaud9, 3 h, 20 GB, 15-min per-panel limit): 3,072 compared, all
+    agree; 134 both stop; 9 only DYN stops (its own errors); 18 runs died
+    inside DYN (1 segfault; not traced one by one, earlier ones were its
+    polars memory allocation).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
