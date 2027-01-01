@@ -855,6 +855,10 @@ a switcher's switch row is fixed; see NEWS.)
     exhausted"); 74 runs died inside DYN (the one traced: didgpu done, then
     polars "memory allocation failed" at the cap; DYN needs more than 20 GB
     on such panels).
+  - Large-panel fect bootstrap audit (aud3/fid/bse5.R: 100-300 units x 10-16
+    periods, fe, ife (1, 2), mc (CV, fixed lambda), 30 replicates, 45 min):
+    666 compared, ATT, SE and event-time SEs equal fect 2.4.5's to 4e-13; 24
+    both stop; none on one side only.
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
