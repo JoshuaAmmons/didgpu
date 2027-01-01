@@ -822,6 +822,13 @@ a switcher's switch row is fixed; see NEWS.)
     didgpu alone 6 s), so the loops now time out each panel at 15 min. Less
     common options 1,372 compared, all agree; only controls_globals is
     DYN-only; 21 only DYN stops (its own errors).
+  - Overnight 1 Jan all-family audit on the DR-default build (aud2/d14, 4 h):
+    twfe 112,087, contdid 110,220, eventstudyr 91,913 (10,094 both stop),
+    bacon 64,945, cs 23,846 (394), static 18,227 (1,302), fect 6,998 (1).
+    Differences: twfe 13 SEs (singletons); FHS 65 above 1e-6, each below
+    4.4e-9 SE; cs 1 (1.8e-7 on a cohort with ATT 107.6 and SE 84.9, a
+    near-degenerate DR fit on an unbalanced weighted panel, 1.7e-9 relative;
+    every other cohort to 3e-16).
 - 29 Dec (night), independent review (fresh-context agent) of the fect
   bootstrap port, its runs against fect 2.4.5: a treated cell without an
   outcome (row kept) was counted as a reversal, a third class of draws (SE
