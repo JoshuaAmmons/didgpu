@@ -2,15 +2,24 @@
 title: "Quick start"
 ---
 
-# Quick start
+```{r}
+#| include: false
+source("_common.R")
+```
 
-Five minutes, one panel, one fit, one event-study plot. This chapter
-uses the simulator that ships with the package so you can run every
-line of code yourself without any extra data.
+This chapter fits one model from start to finish: simulate a panel, estimate
+an event study with `didgpu()`, read the output, plot it, and pull out the
+numbers. Every example uses the package's simulator, so you can run it
+without any data of your own. If words such as *panel*, *placebo* or
+*parallel trends* are new to you, [Key terms](02a-key-terms.qmd) explains
+them in a few lines each, and the [Learn DiD pages](L1-four-numbers.qmd) start
+from the beginning with a four-number example.
 
-## Generate a panel
+## Simulate a panel
 
-```{r setup, eval=FALSE}
+`didgpu_simulate_panel()` creates a long panel with a known effect built in.
+
+```{r}
 library(didgpu)
 
 panel <- didgpu_simulate_panel(
@@ -23,109 +32,199 @@ panel <- didgpu_simulate_panel(
   sigma            = 0.4,
   seed             = 17
 )
-
 head(panel)
 ```
 
-`panel` is a tidy long data frame with columns `unit`, `period`, `Y`,
-`D`. About 60% of the units switch from control to treated at some
-period between 4 and 9; the true event-study profile (relative to the
-switch period) is `c(0.5, 1.0, 1.2, 1.0, 0.8)`.
+Each row is one unit in one period. `D` is the treatment, 0 before and 1
+after, and `Y` the outcome. In this panel:
 
-## Fit the dynamic DiD estimator
+```{r}
+#| include: false
+ever <- tapply(panel$D, panel$unit, max)
+```
 
-The flagship estimator in didgpu is `didgpu()` — the heterogeneity-
-robust dynamic DiD of de Chaisemartin & D'Haultfoeuille (2024).
+- `r sum(ever)` of the 60 units start treatment at some period between 4 and 9 and stay
+  treated. Start dates differ across units, which is the staggered design the
+  estimators in didgpu are built for. The other `r sum(ever == 0)` units are
+  never treated.
+- The true effect of treatment is 0.5 in the first treated period, then 1.0,
+  1.2, 1.0 and 0.8 in the four that follow. These are the numbers the
+  estimator should recover.
+- `sigma` is the standard deviation of the noise, and `seed` makes the draws
+  reproducible.
 
-```{r fit, eval=FALSE}
-fit <- didgpu(
-  panel,
-  outcome    = "Y",
-  group      = "unit",
-  time       = "period",
-  treatment  = "D",
-  effects    = 4,
-  placebo    = 2,
-  backend    = "r",       # try "cuda" once you've checked didgpu_has_cuda_support()
-  verbose    = FALSE
-)
+Unit 1 is first treated in period `r attr(panel, "truth")$F_g[["1"]]`, which
+is why the six rows shown above all have `D = 0`.
 
+## Fit the model
+
+`didgpu()` implements the estimator of @dechaisemartin2024dynamic. It compares
+each treated unit, from the period before it starts treatment onward, with
+units that started from the same treatment and have not changed it yet, so
+units already treated are never used as controls. That is the comparison
+that makes the usual two-way fixed effects regression unreliable when
+effects vary.
+
+```{r}
+#| fig-show: hide
+fit <- didgpu(panel, outcome = "Y", group = "unit", time = "period",
+              treatment = "D", effects = 5, placebo = 3)
+```
+
+The first four arguments name the outcome, unit, period and treatment
+columns. `effects = 5` asks for the effects in the first five periods of
+treatment, and `placebo = 3` for three placebo estimates before it.
+
+## Read the output
+
+```{r}
 fit
 ```
 
-You get:
+```{r}
+#| include: false
+td <- didgpu_tidy(fit)
+eff <- td[td$kind == "effect", ]
+```
 
-* **Effects** — a per-event-time matrix with the point estimate, SE,
-  CI, and the four sample-size columns the reference reports
-  (unweighted N, unweighted switchers, weighted N, weighted switchers).
-* **Placebos** — the pre-treatment falsification estimates at horizons
-  $-1, -2, \dots$.
-* **ATE** — the cumulative incidence-weighted ATE across event-times.
-* **Joint tests** — chi-square joint tests over the effects vector
-  and over the placebos vector, using the analytic covariance.
+The first block gives the effects. `Effect_1` is the effect in the first
+treated period, `Effect_2` one period later, and so on; `N` is the number of
+observations used and `Switchers` the number of treated units that contribute.
+Next to the true effects:
 
-## Add a bootstrap
+```{r}
+#| echo: false
+knitr::kable(data.frame(
+  term = eff$term, truth = c(0.5, 1.0, 1.2, 1.0, 0.8),
+  estimate = round(eff$estimate, 2),
+  ci_95 = sprintf("[%.2f, %.2f]", eff$conf.low, eff$conf.high)
+), align = "lrrr")
+```
 
-Standard errors and confidence intervals are analytic by default. To have
-them from a bootstrap of the units (or of `cluster`) instead, set
-`bootstrap_reps`. With `didgpu()` this is recommended only for a
-`continuous` treatment, where the analytic ones can be too small:
+Each true effect is inside its 95% confidence interval. The joint test below
+the table rejects the hypothesis that all five effects are zero (p-value
+`r fmt_p(fit$results$p_jointeffects)`).
 
-```{r fit-boot, eval=FALSE}
-fit_boot <- didgpu(
-  panel,
-  outcome   = "Y", group = "unit", time = "period", treatment = "D",
-  effects   = 4,
-  placebo   = 2,
-  bootstrap_reps = 500,
-  backend   = "r",
-  seed      = 42,
-  verbose   = TRUE
+The second block is the average total effect per unit of treatment received,
+which combines the effects above into one number. With a binary treatment
+that stays on, as here, it is a weighted average of them.
+
+The third block holds the placebos: the same comparisons, made before
+treatment starts. If treated and untreated units were on parallel paths, they
+should be close to zero. `Placebo_1` is, while `Placebo_2` and `Placebo_3` are
+individually significant at 5%. The joint test of all three has a p-value of
+`r sprintf("%.2f", fit$results$p_jointplacebo)`. These data have no pre-trend by
+construction, so the two significant placebos are chance results; with real
+data, a significant placebo is a reason to question the parallel trends
+assumption. [How to read an event-study plot](L4-event-study-plots.qmd) uses
+this example to show why the plot alone cannot settle that, and what to check
+instead.
+
+```{r}
+#| include: false
+# The text above describes these results. Stop the build if they change.
+pla <- td[td$kind == "placebo", ]
+stopifnot(
+  is.finite(attr(panel, "truth")$F_g[["1"]]), attr(panel, "truth")$F_g[["1"]] > 6,
+  all(eff$conf.low <= c(0.5, 1.0, 1.2, 1.0, 0.8) &
+      c(0.5, 1.0, 1.2, 1.0, 0.8) <= eff$conf.high),
+  fit$results$p_jointeffects < 0.05,
+  pla$p.value[1] >= 0.05, all(pla$p.value[2:3] < 0.05)
 )
 ```
 
-To speed up a bootstrap of `didgpu()`, use several processes: `n_workers = 8`.
-See [Chapter 8 — GPU & Performance](08-gpu-and-performance.qmd).
+```{r}
+#| include: false
+source("tools/quick-sim.R")   # the simulation shown in the standard errors chapter
+s60 <- summary_tab[summary_tab$units == 60, ]
+stopifnot(s60$joint_test_rejects > 0.075)
+```
+
+Placebo tests are less reliable than they look in a panel this small. In
+simulations like this one, with no pre-trend at all, the joint test of the
+three placebos rejected in `r pct1(s60$joint_test_rejects)` of 200 panels
+(simulation standard error `r sprintf("%.1f", 100 * s60$joint_test_sim_se)`
+points), not the 5% it aims for. So in a small panel, a rejection is a warning
+to investigate, not proof either way;
+[Standard errors, bootstraps and clustering](11-bootstrap-and-clustering.qmd#how-often-do-the-tests-and-intervals-get-it-right)
+shows the simulation.
 
 ## Plot the event study
 
-```{r plot, eval=FALSE}
-plot(fit)
+`didgpu()` draws the event-study graph when it is called, as
+`DIDmultiplegtDYN` does, and keeps it in `fit$plot`:
+
+```{r}
+#| fig-cap: "Estimated effects and placebos with 95% confidence intervals."
+#| fig-alt: !expr event_study_alt(fit)
+fit$plot
 ```
 
-The `plot()` method draws the placebos on negative horizons and the
-effects on positive horizons, with the stored CI as error bars and a
-horizontal dashed line at zero.
+The horizontal axis counts periods from the last one before treatment, which
+is fixed at zero. Placebos are to the left of it and effects to the right.
 
-## Pull pieces out with broom-style helpers
+`fit$plot` is a ggplot object, so it can be changed and saved like any other:
 
-```{r tidy-glance, eval=FALSE}
-broom::tidy(fit)           # one-row-per-coef data.frame
-broom::glance(fit)         # one-row summary (N, n_switchers, joint p)
-coef(fit)                  # named numeric of point estimates
-vcov(fit)                  # bootstrap empirical covariance
-confint(fit, level = 0.95) # CIs at any level (re-fit if level differs)
+```r
+library(ggplot2)
+p <- fit$plot + labs(y = "Effect on Y") + theme_minimal()
+ggsave("event_study.png", p, width = 6, height = 4, dpi = 300)
 ```
 
-If broom is not loaded, the equivalents `didgpu_tidy()` and
-`didgpu_glance()` work the same way without it.
+`graph_off = TRUE` stops `didgpu()` from drawing the graph.
 
-## Save a fitted model
+## Get the numbers
 
-```{r save, eval=FALSE}
-saveRDS(fit, "did_fit.rds")
-readRDS("did_fit.rds")
+`didgpu_tidy()`, or `broom::tidy()`, returns one row per estimate:
+
+```{r}
+didgpu_tidy(fit)
 ```
 
-A didgpu fit is a plain S3 object on top of a list of matrices — it
-survives `saveRDS` / `readRDS` round-trips and stays portable across
-machines.
+The usual extractors work too:
+
+```{r}
+coef(fit)
+confint(fit, level = 0.90)
+```
+
+`vcov(fit)` returns the covariance matrix of the effects and placebos, and
+`fit$results` holds every table in the printout.
+
+## Standard errors
+
+The standard errors are analytic and clustered by unit. A bootstrap is
+available through `bootstrap_reps`, but `didgpu()` prints a note, as
+`DIDmultiplegtDYN` does, that it is slower and recommended only with a
+continuous treatment (`continuous = 1`), where the analytic standard errors
+can be too small. For binary treatments like this one, the defaults are the
+standard errors to report.
+
+## Save a fit
+
+A fit is a list, so `saveRDS()` and `readRDS()` store and restore it:
+
+```{r}
+path <- tempfile(fileext = ".rds")
+saveRDS(fit, path)
+identical(coef(readRDS(path)), coef(fit))
+```
+
+For long bootstraps, the checkpoints described in
+[Reproducibility and checkpointing](10-reproducibility-checkpointing.qmd) are
+more useful: they save each draw as it finishes, so a run that stops can
+resume where it left off.
 
 ## Where to go next
 
-* **[Chapter 3 — Dynamic DID](03-dynamic-did.qmd)** — every option of
-  `didgpu()` with worked examples.
-* **[Chapter 8 — GPU & Performance](08-gpu-and-performance.qmd)** —
-  measured times, and where a GPU helps.
-* **[Chapter 10 — Reproducibility & checkpointing](10-reproducibility-checkpointing.qmd)** —
-  how to make a 12-hour bootstrap survive a crash.
+- [Choosing an estimator](02b-choosing-estimator.qmd) helps you pick among
+  the six estimators.
+- [Dynamic DiD](03-dynamic-did.qmd) covers the options of `didgpu()`,
+  including covariates, treatments that switch off, and normalized effects.
+- [Agreement with the reference packages](12a-verification.qmd) compares
+  didgpu with the packages it reimplements.
+
+## References
+
+::: {#refs}
+:::

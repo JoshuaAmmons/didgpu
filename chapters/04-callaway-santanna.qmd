@@ -1,72 +1,253 @@
 ---
-title: "Callaway-Sant'Anna — `didgpu_cs()`"
+title: "Callaway-Sant'Anna: `didgpu_cs()`"
 ---
 
-# Callaway-Sant'Anna staggered DiD — `didgpu_cs()`
-
-`didgpu_cs()` implements the staggered-adoption DiD estimator of
-@callaway2021difference, with all three inner estimators (OR, IPW, DR),
-all four aggregations (event / group / calendar / overall), and both
-bootstrap variants (cluster and multiplier).
-
-## Function signature
-
-```{r sig, eval=FALSE}
-didgpu_cs(
-  df,
-  outcome, group, time, treatment,
-  est_method     = c("DR", "OR", "IPW"),
-  control_group  = c("notyet", "never"),
-  aggregation    = c("event", "group", "calendar", "overall"),
-  covariates     = NULL,
-  weight         = NULL,
-  bootstrap_reps = 0L,
-  bootstrap_kind = c("cluster", "multiplier"),
-  cluster        = NULL,
-  ci_level       = 95,
-  backend        = "auto",
-  seed           = NULL,
-  verbose        = TRUE
-)
+```{r}
+#| include: false
+source("_common.R")
 ```
+
+`didgpu_cs()` estimates the group-time average treatment effects of
+@callaway2021difference and aggregates them into an event study, per-cohort
+effects, per-period effects or a single overall effect. It reimplements
+`did::att_gt()` and `did::aggte()`, including the outcome regression (OR),
+inverse probability weighting (IPW) and doubly robust (DR) estimators,
+never-treated and not-yet-treated comparison groups, anticipation, sampling
+weights and unbalanced panels.
+
+Put simply, it sorts the treated units into cohorts by the period in which
+they started treatment, compares each cohort in each period with units that
+are not treated in that period, and then averages those comparisons in the
+way you ask for.
+
+The treatment must be binary and absorbing: once a unit is treated, it stays
+treated. A unit's cohort $g$ is the first period in which it is treated. If
+your treatment can switch off, use [`didgpu()`](03-dynamic-did.qmd) or
+[`didgpu_did_static()`](06-static-did.qmd).
+
+## When to use it
+
+- Treatment is binary, starts at different dates for different units, and
+  stays on.
+- You want effects by cohort, by calendar period, or by time since
+  treatment, from one fit.
+- Parallel trends holds only after conditioning on covariates, and you want
+  inverse probability weighting or a doubly robust estimator.
+
+## When not to use it
+
+- Treatment can switch off: use [`didgpu()`](03-dynamic-did.qmd) or
+  [`didgpu_did_static()`](06-static-did.qmd).
+- Treatment is a dose: see [Continuous treatments](07-continuous-treatment.qmd).
+- You need covariates that change over time. `didgpu_cs()` takes
+  time-invariant covariates; `didgpu()` takes time-varying controls.
+
+## Assumptions
+
+- Parallel trends between each cohort and the comparison group
+  (never-treated or not-yet-treated units), possibly conditional on the
+  covariates.
+- No anticipation, or anticipation limited to the number of periods given in
+  `anticipation`.
+- With `"IPW"` or `"DR"`, overlap: every treated unit's covariates must also
+  be possible among comparison units.
 
 ## What it estimates
 
-For each *group-time* $(g, t)$ with $g$ = first-treated period and
-$t$ = calendar period, the conditional ATT
-$ATT(g, t) = \mathbb{E}\bigl[Y_t(1) - Y_t(0) \mid G_g = 1\bigr]$
-is identified by a 2×2 DiD against either the *not-yet-treated* or the
-*never-treated* control group.
+For cohort $g$ and period $t$,
 
-The package returns the full `att_gt` matrix, then aggregates it into
-the published event-study / group-time / calendar / overall
-quantities.
+$$
+ATT(g, t) = E\left[Y_t(g) - Y_t(0) \mid G = g\right],
+$$
 
-## GPU acceleration
+the average effect in period $t$ of having been treated since period $g$,
+among the units first treated in $g$. Each $ATT(g, t)$ is a two-period,
+two-group comparison between cohort $g$ and the comparison group, from period
+$g - 1$ to period $t$. The comparison group is either the never-treated units
+(`control_group = "never"`, the default) or the units not yet treated by
+period $t$ (`"notyet"`).
 
-All three inner regressions (OR, IPW, DR) run on the GPU
-(`src/cuda_cs_inner.cu`) with per-row influence functions:
+When parallel trends holds only after conditioning on covariates, the
+`covariates` argument adjusts each comparison with outcome regression, inverse
+probability weighting, or the doubly robust combination of the two, which is
+consistent if either the outcome model or the propensity score model is
+correctly specified.
 
-* OR uses an in-thread Cholesky per (g, t) cell;
-* IPW / DR add a per-cell IRLS logistic propensity model that replicates
-  `stats::glm.fit` to ~1e-8 (verified in `tests/testthat/test-cuda-cs-wiring.R`);
-* DR layers on the outcome-regression augmentation.
+## Example
 
-Per-cell influence functions also let the **cluster** and **multiplier**
-bootstrap SEs run entirely on the GPU.
+The panel below has 200 units observed for 10 periods, with treatment starting
+between periods 4 and 8 for 60% of them. A time-invariant covariate `x` makes
+outcomes trend upward, and treated units have higher `x` on average. Parallel
+trends therefore holds conditional on `x` but not unconditionally.
 
-::: {.callout-tip}
-Full chapter with worked examples, covariates, and the four aggregation
-shapes is in progress. The function documentation (`?didgpu_cs`) is
-complete and the README's "Method families" section sketches typical
-usage.
-:::
+```{r}
+panel <- didgpu_simulate_panel(
+  n_units = 200, n_periods = 10, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 8,
+  tau_profile = c(0.5, 1.0, 1.2, 1.0, 0.8),
+  sigma = 0.4, seed = 11
+)
+ever_treated <- is.finite(attr(panel, "truth")$F_g)
 
-## See also
+set.seed(11)
+x <- rnorm(200) + ever_treated
+panel$x <- x[panel$unit]
+panel$Y <- panel$Y + 0.15 * panel$x * panel$period
+```
 
-* @callaway2021difference — the method paper.
-* [`did`](https://cran.r-project.org/package=did) — the reference R
-  implementation didgpu_cs targets.
+Without the covariate, `didgpu_cs()` compares treated and never-treated units
+directly:
+
+```{r}
+fit_raw <- didgpu_cs(panel, outcome = "Y", group = "unit", time = "period",
+                     treatment = "D", verbose = FALSE)
+```
+
+## Output
+
+```{r}
+fit_raw
+```
+
+The printout gives the method, the number of $ATT(g, t)$ cells and cohorts,
+and the requested aggregation: here the event study, one row per period
+relative to treatment, with the number of cells averaged in each. Negative
+event times are pre-treatment estimates. The last block averages the
+post-treatment event-study estimates.
+
+## Interpretation
+
+
+With `x` and the doubly robust estimator:
+
+```{r}
+fit_dr <- didgpu_cs(panel, "Y", "unit", "period", "D",
+                    covariates = "x", est_method = "DR", verbose = FALSE)
+```
+
+```{r}
+#| include: false
+ev <- function(f) f$aggregation[f$aggregation$event_time %in% -3:4, ]
+er <- ev(fit_raw); ed <- ev(fit_dr)
+```
+
+The two event studies, next to the true effects:
+
+```{r}
+#| echo: false
+cmp <- data.frame(
+  event_time      = er$event_time,
+  truth           = ifelse(er$event_time < 0, 0,
+                           c(0.5, 1.0, 1.2, 1.0, 0.8)[pmax(er$event_time, 0) + 1]),
+  no_covariates   = round(er$estimate, 3),
+  doubly_robust   = round(ed$estimate, 3)
+)
+knitr::kable(cmp, align = "r")
+# The text below describes this table. Stop the build if it changes.
+post <- cmp$event_time >= 0
+pre_raw <- fit_raw$aggregation$estimate[fit_raw$aggregation$event_time < 0]
+stopifnot(all(pre_raw > 0), all(cmp$no_covariates[!post] > 0),
+          all(diff(cmp$no_covariates[post] - cmp$truth[post]) > 0),
+          max(abs(cmp$doubly_robust - cmp$truth)) < 0.15)
+```
+
+```{r}
+#| include: false
+dr_gap <- max(abs(cmp$doubly_robust - cmp$truth))
+```
+
+Without the covariate, every pre-treatment estimate is positive, and the
+post-treatment estimates overstate the effect by more the longer units have
+been treated, because treated units trend upward faster. With `x`, every
+estimate in the table is within `r fmt_up(dr_gap, 2)` of the truth.
+
+## Aggregations
+
+A fit stores every $ATT(g, t)$, so other summaries do not require a new fit.
+`didgpu_cs_aggregate()` computes them from the stored cells:
+
+```{r}
+didgpu_cs_aggregate(fit_dr, "group")$aggregation
+didgpu_cs_aggregate(fit_dr, "overall")$aggregation
+```
+
+| `aggregation` | Summary | `did::aggte()` type |
+|---|---|---|
+| `"event"` | Average effect by time since treatment, $e = t - g$ | `"dynamic"` |
+| `"group"` | Average post-treatment effect of each cohort | `"group"` |
+| `"calendar"` | Average effect in each period among cohorts treated by then | `"calendar"` |
+| `"overall"` | Average of all post-treatment $ATT(g, t)$, weighted by cohort size | `"simple"` |
+
+`min_e`, `max_e` and `balance_e` restrict the event-study aggregation as the
+arguments of the same names do in `did::aggte()`.
+
+The group-time effects themselves are in `fit$att_gt`, and the pre-test of
+parallel trends (did's Wald test on the pre-treatment cells) in `fit$placebo`:
+
+```{r}
+head(fit_dr$att_gt)
+fit_dr$placebo$joint_pval
+```
+
+## Options
+
+| Argument | Default | Meaning | `did::att_gt()` |
+|---|---|---|---|
+| `control_group` | `"never"` | Never-treated or not-yet-treated comparison units | `control_group` |
+| `est_method` | `"DR"` | `"OR"`, `"IPW"` or `"DR"` | `est_method`: `"reg"`, `"ipw"`, `"dr"` (default `"dr"`) |
+| `covariates` | `NULL` | Time-invariant covariates | `xformla` |
+| `base_period` | `"varying"` | `"varying"` or `"universal"` | `base_period` |
+| `anticipation` | `0` | Periods before treatment in which units may respond | `anticipation` |
+| `weight` | `NULL` | Sampling weights | `weightsname` |
+| `allow_unbalanced_panel` | `FALSE` | Keep units not observed in every period | `allow_unbalanced_panel` |
+| `first_treat` | `NULL` | Column with each unit's first treated period, 0 if never | `gname` |
+| `bootstrap_reps` | `0` | Number of bootstrap draws; 0 gives analytic standard errors | `biters` (with `bstrap = TRUE`) |
+| `bootstrap_kind` | `"cluster"` | `"cluster"` (refit on resampled units) or `"multiplier"` | did offers the multiplier bootstrap only |
+
+Both packages use the doubly robust estimator by default. One default
+differs: `did::att_gt()` reports multiplier-bootstrap standard errors with
+uniform confidence bands, while `didgpu_cs()` reports analytic standard
+errors. To compare the two, pass `bstrap = FALSE` and `cband = FALSE` to
+`did::att_gt()`.
+
+## Standard errors and the GPU
+
+With `bootstrap_reps = 0` the standard errors come from the influence
+functions, as in `did` with `bstrap = FALSE`. A positive `bootstrap_reps`
+bootstraps instead, resampling units and refitting (`"cluster"`) or perturbing
+the influence functions (`"multiplier"`).
+
+This bootstrap is the one place where a GPU changes run times a lot. Without
+one, `didgpu_cs()` bootstraps much more slowly than `did` does; with one it is
+about as fast, and faster on very large panels. The measured times are in
+[GPU and performance](08-gpu-and-performance.qmd). With `backend = "auto"`,
+the default, the bootstrap runs in R on every machine, so the same `seed`
+gives the same standard errors everywhere. `backend = "cuda"` uses the GPU,
+whose draws differ from R's; if the CUDA backend was not built, or the call
+has `weight`, it runs in R without a message.
+
+## Pitfalls
+
+- Up to version 0.2.2, the default was outcome regression. Copies of 0.2.2
+  exist with either default, because the change was first made under that
+  version number. With covariates the two give different numbers, so upgrade
+  to 0.2.3 or later, or name `est_method` in the call.
+- `did::att_gt()` reports bootstrap standard errors and uniform confidence
+  bands by default, and `didgpu_cs()` analytic standard errors and pointwise
+  intervals. Compare like with like.
+- The overall summary printed with the event study averages the
+  post-treatment event-time estimates, while
+  `didgpu_cs_aggregate(fit, "overall")` averages all post-treatment cells
+  weighted by cohort size. They differ: for `fit_raw` above,
+  `r sprintf("%.3f", attr(fit_raw$aggregation, "overall")$estimate)` and
+  `r sprintf("%.3f", didgpu_cs_aggregate(fit_raw, "overall")$aggregation$estimate)`.
+  This is the same distinction as between `did::aggte()`'s `"dynamic"` and
+  `"simple"` types.
+- On an unbalanced panel, units not observed in every period are dropped
+  unless `allow_unbalanced_panel = TRUE`.
+- A unit observed twice in the same period stops the fit, as in `did`.
+- `backend = "cuda"` bootstraps on the GPU with its own random draws, so its
+  standard errors differ from R's by simulation noise.
 
 ## References
 

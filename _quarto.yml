@@ -1,23 +1,44 @@
 project:
   type: book
   output-dir: docs
+  execute-dir: project
+  pre-render: tools/build-reference.R
+  post-render: tools/post-render.R
+  resources:
+    - assets/fonts/*.woff2
+    - assets/fonts/OFL-*.txt
 
 book:
   title: "didgpu"
-  subtitle: "GPU-accelerated, checkpointed difference-in-differences for econometric scale"
-  author: "Joshua D. Ammons"
+  subtitle: "Difference-in-differences for large panels and long runs"
+  description: "Difference-in-differences in R for large panels and long runs: a fraction of the memory the original package reserves, faster bootstraps for the dynamic estimator, and runs that resume after a crash. A GPU optionally speeds up the bootstrap of didgpu_cs()."
+  author:
+    - "Joshua Ammons"
+    - "George Agbesi"
   date: today
   date-format: "MMMM YYYY"
-  search: true
-  reader-mode: true
+  site-url: https://didgpu.joshuadammons.com
+  favicon: assets/favicon.png
+  search:
+    location: navbar
+    type: overlay
+  reader-mode: false
   repo-url: https://github.com/JoshuaAmmons/didgpu
   repo-actions: [edit, issue]
+  page-footer:
+    left: "By Joshua Ammons and George Agbesi"
   page-navigation: true
   back-to-top-navigation: true
+  open-graph:
+    image: assets/social-card.png
+    image-width: 1200
+    image-height: 630
+  twitter-card:
+    image: assets/social-card.png
+    card-style: summary_large_image
 
   sidebar:
     style: docked
-    background: light
     collapse-level: 2
 
   chapters:
@@ -26,6 +47,15 @@ book:
       chapters:
         - chapters/01-installation.qmd
         - chapters/02-quickstart.qmd
+        - chapters/02a-key-terms.qmd
+        - chapters/02b-choosing-estimator.qmd
+    - part: "Learn DiD"
+      chapters:
+        - chapters/L1-four-numbers.qmd
+        - chapters/L2-parallel-trends.qmd
+        - chapters/L3-staggered-timing.qmd
+        - chapters/L4-event-study-plots.qmd
+        - chapters/L5-minimum-wage-data.qmd
     - part: "Estimators"
       chapters:
         - chapters/03-dynamic-did.qmd
@@ -41,54 +71,75 @@ book:
         - chapters/11-bootstrap-and-clustering.qmd
     - part: "Reference"
       chapters:
+        - chapters/12a-verification.qmd
         - chapters/12-methodology.qmd
         - chapters/13-faq.qmd
         - chapters/14-changelog.qmd
+    - part: "Function reference"
+      chapters:
+        - reference/index.qmd
+        - reference/estimate.qmd
+        - reference/results.qmd
+        - reference/diagnostics-and-sensitivity.qmd
+        - reference/checkpoints.qmd
+        - reference/data.qmd
+        - reference/backends.qmd
 
   navbar:
-    background: primary
+    logo: assets/logo.png
+    logo-alt: "didgpu logo"
+    title: false
     pinned: true
     left:
       - text: "Get Started"
         href: chapters/01-installation.qmd
       - text: "Estimators"
         menu:
-          - text: "Dynamic DID (didgpu)"
+          - text: "Choosing an estimator"
+            href: chapters/02b-choosing-estimator.qmd
+          - text: "Dynamic DiD: didgpu()"
             href: chapters/03-dynamic-did.qmd
-          - text: "Callaway-Sant'Anna (didgpu_cs)"
+          - text: "Callaway-Sant'Anna: didgpu_cs()"
             href: chapters/04-callaway-santanna.qmd
-          - text: "FEct / IFEct / MC (didgpu_fect)"
+          - text: "Counterfactual estimators: didgpu_fect()"
             href: chapters/05-fect-ifect-mc.qmd
-          - text: "Static DID_M (didgpu_did_static)"
+          - text: "Instantaneous effects: didgpu_did_static()"
             href: chapters/06-static-did.qmd
-          - text: "Continuous (didgpu_did_continuous)"
+          - text: "Continuous treatments"
             href: chapters/07-continuous-treatment.qmd
-      - text: "GPU"
-        href: chapters/08-gpu-and-performance.qmd
+      - text: "Reference"
+        href: reference/index.qmd
+      - text: "Learn DiD"
+        href: chapters/L1-four-numbers.qmd
       - text: "FAQ"
         href: chapters/13-faq.qmd
-    right:
-      - icon: github
-        href: https://github.com/JoshuaAmmons/didgpu
-        aria-label: GitHub repo
+      - text: "Changelog"
+        href: chapters/14-changelog.qmd
+
+bibliography: references.bib
 
 format:
   html:
     theme:
       light: [cosmo, custom.scss]
       dark: [cosmo, custom-dark.scss]
+    respect-user-color-scheme: true
+    include-after-body: assets/copy-markdown.html
     code-link: true
     code-copy: true
     code-fold: false
-    code-overflow: wrap
+    code-overflow: scroll
     code-block-bg: true
-    code-block-border-left: "#2c3e50"
-    highlight-style: github
+    highlight-style:
+      light: assets/didgpu-light.theme
+      dark: assets/didgpu-dark.theme
+    css: assets/fonts/fonts.css
     toc: true
     toc-depth: 3
     toc-location: right
     fig-cap-location: bottom
-    css: styles.css
+    fig-responsive: true
+    lightbox: auto            # tap or click a figure to see it full size
 
 execute:
   freeze: auto

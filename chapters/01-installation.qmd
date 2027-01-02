@@ -2,114 +2,138 @@
 title: "Installation"
 ---
 
-# Installation
-
-didgpu is on CRAN and on r-universe. Pick whichever lane you prefer.
-
-## From CRAN (recommended)
-
-```{r install-cran, eval=FALSE}
-install.packages("didgpu")
+```{r}
+#| include: false
+source("_common.R")
 ```
 
-This gets you the pure-R and Rcpp backends. They are sufficient for
-every estimator in this book; the chapters that follow do not require
-GPU.
-
-## From r-universe (newest)
-
-If you want the latest commit on `main` before it lands on CRAN:
-
-```{r install-runiverse, eval=FALSE}
-install.packages(
-  "didgpu",
-  repos = c("https://joshuaammons.r-universe.dev", "https://cloud.r-project.org")
-)
+```{r}
+#| echo: false
+#| output: asis
+cat(install_md(changelog = "14-changelog.qmd"))
 ```
 
-## From source (with GPU support)
+That installs a build that runs every estimator in this book on the CPU. You
+need more only for the optional CUDA backend, which is built from source with
+the CUDA Toolkit (below).
 
-If you have an NVIDIA GPU and the CUDA Toolkit installed, install from
-source to compile the GPU kernels:
+Most users do not need the CUDA backend. It speeds up one job, the bootstrap
+of `didgpu_cs()`. Everything else runs about as fast on the CPU, and some of
+it faster; `didgpu_fect()` always runs on the CPU.
+The measured times are in [GPU and performance](08-gpu-and-performance.qmd).
 
-```{r install-source, eval=FALSE}
-# (1) Set CUDA_HOME or CUDA_PATH to point at your CUDA install:
-Sys.setenv(CUDA_HOME = "/usr/local/cuda")             # Linux
-# or
-Sys.setenv(CUDA_PATH = "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2")  # Windows
+## Prerequisites
 
-# (2) Then install from source:
-install.packages("didgpu", type = "source")           # CRAN source
-# -- or --
-remotes::install_github("JoshuaAmmons/didgpu")        # GitHub head
+- R 4.1 or newer. `R.version.string` shows your version.
+- To build from source, a C++ compiler:
+  - macOS: the Command Line Tools, from `xcode-select --install` in Terminal.
+  - Linux: `build-essential` on Debian and Ubuntu, or the Development Tools
+    group on Fedora and RHEL.
+  - Windows: [Rtools45](https://cran.r-project.org/bin/windows/Rtools/).
+- For the CUDA backend only: the
+  [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) 12.0 or
+  newer, with cuBLAS and cuSOLVER, and an NVIDIA GPU of compute capability 7.5
+  or higher.
+
+r-universe builds the latest commit on GitHub. On macOS and Windows that
+command installs a binary, so no compiler is needed. On Linux it installs from
+source, so you need the compiler listed above. r-universe also builds Linux
+binaries for the latest Ubuntu release; its
+[documentation](https://docs.r-universe.dev/install/binaries.html) gives the
+repository address to use.
+
+## From source, with CUDA
+
+Tell R where the CUDA Toolkit is, then install from source:
+
+```r
+# Linux
+Sys.setenv(CUDA_HOME = "/usr/local/cuda")
+
+# Windows
+Sys.setenv(CUDA_PATH = "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2")
+
+install.packages("didgpu", type = "source")
+# or the development version:
+remotes::install_github("JoshuaAmmons/didgpu")
 ```
 
-didgpu's configure script will print a one-line confirmation at install
-time telling you whether it found CUDA:
+The configure script reports what it found:
 
-```
-*** didgpu configure ***
-  CUDA toolkit detected: /usr/local/cuda
-  -> Building WITH GPU support.
-     backends available after install: 'r', 'cpu', 'cuda'
-```
-
-If CUDA is not found, the install still succeeds — only the `r` and
-`cpu` backends are compiled and `backend = "cuda"` returns an
-informative error at runtime. There is no CRAN-style ERROR or WARNING
-during install in that case.
-
-::: {.callout-note}
-## "Did the GPU build actually work?"
-
-After install, the fastest way to check is:
-
-```{r check-cuda, eval=FALSE}
-library(didgpu)
-didgpu_has_cuda_support()
-#> [1] TRUE
+```text
+didgpu configure
+CUDA toolkit detected: /usr/local/cuda
+-> Building WITH GPU support.
+backends available after install: 'r', 'cpu', 'cuda'
 ```
 
-If you see `TRUE`, you can pass `backend = "cuda"` to any of the
-estimator functions in this book. If you see `FALSE`, didgpu still
-works in pure-R / Rcpp; only the GPU acceleration is unavailable.
-:::
+When it finds no toolkit, as on any Mac, it prints
+`CUDA toolkit not found. Building CPU-only.` in the middle of the compiler
+output. That is not an error. The install continues, builds the R and C++
+backends, and ends with `* DONE (didgpu)`.
 
-## Supported GPUs
+Windows needs extra steps for CUDA (the MSVC Build Tools, and a workaround for
+CUDA 13). They are in
+[`inst/doc/cuda_setup.md`](https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/cuda_setup.md).
 
-didgpu compiles for compute capabilities **sm_75** through **sm_120**,
-which covers:
+### Supported GPUs
 
 | Architecture | Compute capability | Example cards |
 |---|---|---|
-| Turing | sm_75 | RTX 20-series, T4, GTX 16-series |
-| Ampere (data center) | sm_80 | A100 |
-| Ampere (desktop) | sm_86 | RTX 30-series |
-| Ada Lovelace | sm_89 | RTX 40-series, RTX 4000 Ada |
-| Hopper | sm_90 | H100 |
-| Blackwell | sm_120 | RTX PRO Blackwell, RTX 50-series |
+| Turing | `sm_75` | RTX 20 series, GTX 16 series, T4 |
+| Ampere | `sm_80`, `sm_86` | A100, RTX 30 series |
+| Ada Lovelace | `sm_89` | RTX 40 series, RTX 4000 Ada |
+| Hopper | `sm_90` | H100 |
+| Blackwell | `sm_120` | RTX 50 series, RTX PRO Blackwell |
 
-There is also a `compute_120` PTX target so newer Blackwell-and-after
-cards JIT-compile from PTX cleanly.
+A `compute_120` PTX target lets later cards compile the kernels when the
+package loads.
 
-## System requirements
+## Check the install
 
-* R ≥ 4.1
-* On Linux/macOS: GNU make (already on most systems)
-* On Windows: [Rtools45](https://cran.r-project.org/bin/windows/Rtools/)
-  (only when building from source)
-* **Optional** for GPU: NVIDIA CUDA Toolkit ≥ 12.0 with cuBLAS, cuSOLVER,
-  cuRAND
+```{r}
+library(didgpu)
+packageVersion("didgpu")
+didgpu_backend_info()
+```
 
-CUDA is *optional*. The package builds, installs, and passes its full
-test suite without it.
+`didgpu_backend_info()` lists the backends this installation can use. The
+output above is from a Mac, so `cuda` is not available. On a machine where the
+CUDA backend was built, `didgpu_has_cuda_support()` returns `TRUE`.
 
-## What didgpu installs alongside
+## Dependencies
 
-didgpu depends on a small, stable set of packages — `data.table`,
-`Rcpp`/`RcppEigen`, `MASS`, `sandwich`, `jsonlite`. It deliberately does
-**not** import `polars` or any of the reference packages it benchmarks
-against; those are in `Suggests` and only loaded when you ask for the
-`backend = "reference"` parity mode (used for testing).
+didgpu imports `data.table`, `jsonlite`, `MASS`, `Rcpp` and `sandwich`, and
+compiles against `RcppEigen`. The packages it reimplements are suggested, not
+imported: you need them only to compare results with them, as in
+[Agreement with the reference packages](12a-verification.qmd).
 
-Go to the next chapter to fit your first model.
+```r
+install.packages(c("did", "DIDmultiplegtDYN", "fect", "contdid", "HonestDiD"))
+```
+
+`DIDmultiplegtDYN` needs `polars`, which is not on CRAN:
+
+```r
+install.packages("polars", repos = "https://rpolars.r-universe.dev")
+```
+
+## Common install problems
+
+- macOS: `xcrun: error: invalid active developer path`. The Command Line
+  Tools are missing. Run `xcode-select --install` and install again.
+- macOS: `ld: unsupported tapi file type`. The Command Line Tools are
+  newer than your R. Update R from <https://cran.r-project.org/bin/macosx/>.
+- macOS on Apple silicon: the wrong R. `Sys.info()[["machine"]]` should
+  return `"arm64"`. If it returns `"x86_64"`, you are running the Intel build
+  of R; install the arm64 build instead.
+- Windows: `make: command not found`. Rtools is missing or not on the
+  `PATH`. Install Rtools45.
+- CUDA installed, but `didgpu_has_cuda_support()` is `FALSE`. The configure
+  script did not find `nvcc`. Set `CUDA_HOME` (Linux) or `CUDA_PATH`
+  (Windows) to the toolkit's directory and install from source again.
+
+If your problem is not listed, open an issue at
+<https://github.com/JoshuaAmmons/didgpu/issues> with the output of
+`sessionInfo()`, of `Sys.getenv(c("CUDA_HOME", "CUDA_PATH"))`, and the
+install log, in particular the lines starting with `didgpu configure`.

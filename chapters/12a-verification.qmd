@@ -1,0 +1,409 @@
+---
+title: "Agreement with the reference packages"
+code-link: false  # linking fect:: names loads GGally, which warns on load
+---
+
+```{r}
+#| include: false
+source("_common.R")
+`%||%` <- function(a, b) if (is.null(a)) b else a
+fmt <- function(x) formatC(x, format = "e", digits = 1)
+```
+
+Each estimator in didgpu reimplements a published method that already has an
+R package, except `didgpu_did_continuous()`. This chapter runs didgpu and the
+original package on the same data with the same options and reports the
+largest absolute difference between their results. Everything below is
+computed when this page is built, with these versions:
+
+```{r}
+#| echo: false
+pk <- c("didgpu", "DIDmultiplegtDYN", "did", "fect", "contdid", "DIDmultiplegt")
+knitr::kable(data.frame(package = pk,
+  version = vapply(pk, function(p) as.character(packageVersion(p)), "")),
+  row.names = FALSE)
+```
+
+The comparisons cover the examples in this book and a few common options, not
+every combination. The package's test suite compares more configurations,
+and in December 2026 every estimator was compared with its reference package
+on thousands of random panels; see `NEWS.md` for what that found and fixed.
+
+A difference around $10^{-15}$ is rounding error: the two packages compute
+the same number.
+
+## What agreement shows
+
+didgpu was written against the source of these packages, and some of its
+code is adapted from them, with modifications. The fitting algorithms of
+`didgpu_fect()` are ported from `fect`; the outcome regression, IPW and
+doubly robust estimators inside `didgpu_cs()` are adapted from `DRDID`, the
+package that `did` uses for them; and parts of `didgpu()` (its printed
+output, design tables, argument checks and some options) are adapted from
+`DIDmultiplegtDYN`. `didgpu_test_sharp_null()` is adapted from `TestMechs`,
+and a few messages come from `did`, `eventstudyr` and `contdid`.
+[`inst/COPYRIGHTS`](https://github.com/JoshuaAmmons/didgpu/blob/main/inst/COPYRIGHTS)
+lists the files, credits the authors and includes the MIT notices.
+
+So when didgpu matches one of these packages, that shows the code reproduces
+it faithfully, including any mistake the two might share. It is not
+independent evidence that the method is implemented correctly. The separate
+evidence is the simulations in this book, which build data with known true
+effects and check that the estimates recover them:
+
+| Estimator | Compared with | Code adapted from that package | Simulations with known effects |
+|---|---|---|---|
+| `didgpu()` | `DIDmultiplegtDYN` | Yes, for output, checks, some options and a matrix-inversion helper | [Standard errors](11-bootstrap-and-clustering.qmd) (200 panels at two sizes); [Dynamic DiD](03-dynamic-did.qmd) (200 panels at two sizes, switching on and off) |
+| `didgpu_cs()` | `did` | Its inner estimators come from `DRDID`; some messages from `did` | [Callaway-Sant'Anna](04-callaway-santanna.qmd) (one panel) |
+| `didgpu_fect()` | `fect` | Yes, the fitting algorithms and bootstrap | [Counterfactual estimators](05-fect-ifect-mc.qmd) (one panel) |
+| `didgpu_did_static()` | `DIDmultiplegt` | No evidence of copying found | [Instantaneous effects](06-static-did.qmd) (one panel) |
+| `didgpu_cs_continuous()` | `contdid` | One error message | [Continuous treatments](07-continuous-treatment.qmd) (one panel) |
+| `didgpu_did_continuous()` | none | Not applicable | [Continuous treatments](07-continuous-treatment.qmd) (one panel) |
+
+"No evidence of copying found" is the result of two checks of the source
+code, not a guarantee. The first looked for lines of 30 or more characters
+that appear in both packages. The second replaced variable names, strings and
+numbers with placeholders and compared every pair of functions; no function
+of `didgpu_did_static()` was closer to `DIDmultiplegt`'s than unrelated
+functions are to each other. A simulation on one panel shows that
+the estimate lands near the truth once; the repeated simulations show how
+often it does.
+
+## `didgpu()` and `DIDmultiplegtDYN`
+
+`DIDmultiplegtDYN` needs the `polars` package attached, not just installed;
+without it, `did_multiplegt_dyn()` stops with "object 'pl' not found".
+
+```{r}
+library(polars)
+```
+
+Every argument of `DIDmultiplegtDYN::did_multiplegt_dyn()` is also an argument
+of `didgpu()`:
+
+```{r}
+setdiff(names(formals(DIDmultiplegtDYN::did_multiplegt_dyn)),
+        names(formals(didgpu)))
+```
+
+The function below fits both with the same arguments and returns the largest
+difference in the estimates and standard errors of the effects, the placebos
+and the average effect.
+
+```{r}
+compare_dyn <- function(df, ...) {
+  ours <- didgpu(df, "Y", "unit", "period", "D", ..., graph_off = TRUE)
+  invisible(capture.output(ref <- suppressMessages(
+    DIDmultiplegtDYN::did_multiplegt_dyn(df, "Y", "unit", "period", "D", ...,
+                                         graph_off = TRUE))))
+  diff_in <- function(col) {
+    d <- unlist(lapply(c("Effects", "Placebos", "ATE"), function(b) {
+      a <- ours$results[[b]]; r <- ref$results[[b]]
+      if (is.null(a) || is.null(r)) return(NULL)
+      abs(as.matrix(a)[, col] - as.matrix(r)[, col])
+    }))
+    max(d, na.rm = TRUE)
+  }
+  c(estimate = diff_in("Estimate"), se = diff_in("SE"))
+}
+```
+
+```{r}
+panel <- didgpu_simulate_panel(
+  n_units = 60, n_periods = 12, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 9,
+  tau_profile = c(0.5, 1.0, 1.2, 1.0, 0.8), sigma = 0.4, seed = 17
+)
+set.seed(1)
+panel$x <- rnorm(nrow(panel))                   # a time-varying control
+panel$w <- runif(60, 0.5, 2)[panel$unit]        # a weight
+panel$region <- panel$unit %% 10                # a coarser cluster
+bidir <- didgpu_simulate_panel_bidir(n_units = 100, n_periods = 12, seed = 3)
+
+dyn <- rbind(
+  "5 effects, 3 placebos"  = compare_dyn(panel, effects = 5, placebo = 3),
+  "normalized"             = compare_dyn(panel, effects = 5, placebo = 3, normalized = TRUE),
+  "controls"               = compare_dyn(panel, effects = 5, placebo = 3, controls = "x"),
+  "weight"                 = compare_dyn(panel, effects = 5, placebo = 3, weight = "w"),
+  "cluster"                = compare_dyn(panel, effects = 5, placebo = 3, cluster = "region"),
+  "trends_lin"             = compare_dyn(panel, effects = 4, placebo = 2, trends_lin = TRUE),
+  "switchers in (on/off)"  = compare_dyn(bidir, effects = 3, placebo = 2, switchers = "in"),
+  "switchers out (on/off)" = compare_dyn(bidir, effects = 3, placebo = 2, switchers = "out")
+)
+```
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(options = rownames(dyn),
+                        estimates = fmt(dyn[, "estimate"]),
+                        standard_errors = fmt(dyn[, "se"])),
+             row.names = FALSE, align = "lrr")
+```
+
+`didgpu_compare()` runs the same kind of check on your own data.
+
+## `didgpu_cs()` and `did`
+
+`did::att_gt()` is called with `bstrap = FALSE` and `cband = FALSE`, so that
+both packages report analytic standard errors (see
+[Callaway-Sant'Anna](04-callaway-santanna.qmd) for why). The comparison covers
+every $ATT(g, t)$ and the four aggregations.
+
+```{r}
+compare_cs <- function(df, est_method = "dr", control_group = "nevertreated",
+                       covariates = NULL) {
+  ours <- didgpu_cs(df, "Y", "unit", "period", "D",
+                    est_method = c(reg = "OR", ipw = "IPW", dr = "DR")[[est_method]],
+                    control_group = c(nevertreated = "never",
+                                      notyettreated = "notyet")[[control_group]],
+                    covariates = covariates, verbose = FALSE)
+  xf <- if (is.null(covariates)) ~1 else reformulate(covariates)
+  ref <- suppressWarnings(suppressMessages(did::att_gt(
+    "Y", "period", "unit", "G", xformla = xf, data = df,
+    est_method = est_method, control_group = control_group,
+    bstrap = FALSE, cband = FALSE)))
+  key_o <- paste(ours$att_gt$g, ours$att_gt$t)
+  key_r <- paste(ref$group, ref$t)
+  m <- match(key_r, key_o)
+  out <- c(att_gt = max(abs(ours$att_gt$att[m] - ref$att)),
+           att_gt_se = max(abs(ours$att_gt$se[m] - ref$se)))
+  types <- c(event = "dynamic", group = "group", calendar = "calendar",
+             overall = "simple")
+  for (a in names(types)) {
+    o <- didgpu_cs_aggregate(ours, a)$aggregation
+    r <- suppressWarnings(did::aggte(ref, type = types[[a]],
+                                     bstrap = FALSE, cband = FALSE))
+    if (a == "overall") {
+      d  <- abs(o$estimate - r$overall.att); ds <- abs(o$se - r$overall.se)
+    } else {
+      mm <- match(r$egt, o[[1]])
+      d  <- abs(o$estimate[mm] - r$att.egt); ds <- abs(o$se[mm] - r$se.egt)
+    }
+    out[paste0(a, c("", "_se"))] <- c(max(d), max(ds))
+  }
+  out
+}
+```
+
+The data are the panel of the [Callaway-Sant'Anna](04-callaway-santanna.qmd)
+chapter, with its covariate `x`. `did` needs the first treated period in a
+column, 0 for units never treated:
+
+```{r}
+cs_panel <- didgpu_simulate_panel(
+  n_units = 200, n_periods = 10, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 8,
+  tau_profile = c(0.5, 1.0, 1.2, 1.0, 0.8), sigma = 0.4, seed = 11
+)
+first <- attr(cs_panel, "truth")$F_g
+set.seed(11)
+x <- rnorm(200) + is.finite(first)
+cs_panel$x <- x[cs_panel$unit]
+cs_panel$Y <- cs_panel$Y + 0.15 * cs_panel$x * cs_panel$period
+cs_panel$G <- ifelse(is.finite(first), first, 0)[cs_panel$unit]
+
+cs <- rbind(
+  "no covariates, never treated"     = compare_cs(cs_panel, "reg"),
+  "no covariates, not yet treated"   = compare_cs(cs_panel, "reg", "notyettreated"),
+  "x, outcome regression"            = compare_cs(cs_panel, "reg", covariates = "x"),
+  "x, inverse probability weighting" = compare_cs(cs_panel, "ipw", covariates = "x"),
+  "x, doubly robust"                 = compare_cs(cs_panel, "dr",  covariates = "x"),
+  "x, doubly robust, not yet treated"= compare_cs(cs_panel, "dr", "notyettreated", "x")
+)
+```
+
+```{r}
+#| echo: false
+est_cols <- c("att_gt", "event", "group", "calendar", "overall")
+knitr::kable(data.frame(
+  options = rownames(cs),
+  estimates = fmt(apply(cs[, est_cols, drop = FALSE], 1, max)),
+  standard_errors = fmt(apply(cs[, paste0(est_cols, c("_se", "_se", "_se", "_se", "_se")), drop = FALSE], 1, max))
+), row.names = FALSE, align = "lrr")
+```
+
+Each row is the largest difference over all $ATT(g, t)$ and all four
+aggregations.
+
+## `didgpu_fect()` and `fect`
+
+`fect::fect()` is called with cross-validation off (`CV = FALSE`), so both
+fit the same number of factors and the same penalty.
+
+```{r}
+#| error: true
+compare_fect <- function(df, method, r = 0, lambda = NULL) {
+  ours <- didgpu_fect(df, "Y", "unit", "period", "D", method = method,
+                      r = if (method == "ife") r else 2L, lambda = lambda,
+                      bootstrap_reps = 0, verbose = FALSE)
+  ref <- suppressMessages(suppressWarnings(fect::fect(
+    Y ~ D, data = df, index = c("unit", "period"), method = method,
+    r = r, lambda = lambda, CV = FALSE, force = "two-way", se = FALSE)))
+  t <- didgpu_tidy(ours)
+  abs(t$estimate[t$kind == "ate"] - ref$att.avg)
+}
+
+fe_panel <- panel
+fe_panel$D <- as.integer(fe_panel$D >= 0.5)
+fect_diff <- c(
+  "fe"                  = compare_fect(fe_panel, "fe"),
+  "ife, r = 1"          = compare_fect(fe_panel, "ife", r = 1),
+  "ife, r = 2"          = compare_fect(fe_panel, "ife", r = 2),
+  "mc, lambda = 0.01"   = compare_fect(fe_panel, "mc", lambda = 0.01)
+)
+```
+
+```{r}
+#| echo: false
+#| error: true
+knitr::kable(data.frame(method = names(fect_diff), ATT = fmt(fect_diff)),
+             row.names = FALSE, align = "lr")
+```
+
+Since version 0.2.2, `didgpu_fect()` runs fect's own algorithm from fect's
+starting values. On other panels the two can differ by up to about $10^{-7}$
+(more in some placebo tests): `fect` takes its starting values from `fixest`,
+which stops slightly short of the exact least-squares fit, and the iterations
+stop at the tolerance `tol`. `NEWS.md` gives the details.
+
+## `didgpu_cs_continuous()` and `contdid`
+
+On two periods and with a never-treated comparison group, the dose-response
+should equal `contdid::cont_did()`'s. The data are those of the
+[Continuous treatments](07-continuous-treatment.qmd) chapter.
+
+```{r}
+#| error: true
+set.seed(7)
+n_units <- 1000
+treated <- seq_len(n_units) <= 600
+dose    <- ifelse(treated, runif(n_units), 0)
+cdata <- data.frame(id = rep(seq_len(n_units), each = 2), time = rep(1:2, n_units),
+                    D = rep(dose, each = 2), G = rep(ifelse(treated, 2, 0), each = 2))
+cdata$Y <- rnorm(n_units)[cdata$id] + 0.5 * (cdata$time == 2) +
+  ifelse(cdata$time == 2, 2 * cdata$D^2, 0) + rnorm(nrow(cdata), sd = 0.3)
+
+dv <- c(0.2, 0.4, 0.6, 0.8)
+ours <- didgpu_cs_continuous(cdata, "Y", "D", "G", "time", "id", dvals = dv,
+                             degree = 3, num_knots = 0, bootstrap_reps = 0,
+                             verbose = FALSE)
+ref <- suppressWarnings(contdid::cont_did(
+  yname = "Y", dname = "D", gname = "G", tname = "time", idname = "id",
+  data = cdata, target_parameter = "level", aggregation = "dose",
+  treatment_type = "continuous", control_group = "nevertreated",
+  degree = 3, num_knots = 0, dvals = dv, bstrap = FALSE, cband = FALSE))
+cont_diff <- c(ATT  = max(abs(ours$att.d - ref$att.d)),
+               ACRT = max(abs(ours$acrt.d - ref$acrt.d)),
+               overall_ATT  = abs(ours$overall_att - ref$overall_att),
+               overall_ACRT = abs(ours$overall_acrt - ref$overall_acrt))
+cont_diff
+```
+
+## `didgpu_did_static()` and `DIDmultiplegt`
+
+`DIDmultiplegt` 2.1.0, the current CRAN version, cannot be used as it is: in
+its `mode = "old"`, which computes $DID_M$, it takes R's `stats::lag()`
+instead of `dplyr::lag()`, so every first difference is zero and it returns
+`NaN`, on its own example too. The comparison below points that function at
+`dplyr::lag()` for the duration of the call, as didgpu's tests do (see
+`tests/testthat/test-did-static.R`).
+
+```{r}
+#| include: false
+ref_did_m <- function(...) {
+  ie <- parent.env(asNamespace("DIDmultiplegt"))
+  lag_ok <- get("lag", envir = environment(get("lead", envir = ie)))
+  if (!identical(get("lag", envir = ie), lag_ok)) {
+    old <- get("lag", envir = ie)
+    unlockBinding("lag", ie)
+    assign("lag", lag_ok, envir = ie)
+    on.exit({ assign("lag", old, envir = ie); lockBinding("lag", ie) })
+  }
+  suppressMessages(DIDmultiplegt::did_multiplegt(mode = "old", ...))
+}
+```
+
+```{r}
+#| error: true
+set.seed(4)
+tau  <- runif(150, 0, 2)
+sp <- expand.grid(period = 1:8, unit = 1:150)
+sp$D <- rbinom(nrow(sp), 1, plogis(-1 + 1.5 * tau)[sp$unit])
+sp$Y <- rnorm(150)[sp$unit] + 0.2 * sp$period + tau[sp$unit] * sp$D +
+  rnorm(nrow(sp), sd = 0.5)
+
+ours <- didgpu_did_static(sp, "Y", "unit", "period", "D",
+                          bootstrap_reps = 0, verbose = FALSE)
+ref  <- ref_did_m(sp, "Y", "unit", "period", "D")
+dm_diff <- c(DID_M = abs(ours$did - as.numeric(ref$effect)),
+             switchers = abs(ours$n_switchers - as.numeric(ref$N_switchers_effect)))
+dm_diff
+```
+
+```{r}
+#| include: false
+#| error: false
+# The homepage and this page say that every difference is below 1e-14.
+# Stop the build if that is no longer true, or if a comparison failed to run.
+all_diffs <- c(unlist(dyn), unlist(cs), unlist(fect_diff), unlist(cont_diff),
+               unlist(dm_diff))
+stopifnot(length(all_diffs) > 0, all(is.finite(all_diffs)),
+          max(all_diffs) < 1e-14)
+```
+
+Across every comparison on this page, the largest difference is
+`r fmt(max(all_diffs))`.
+
+## `didgpu_did_continuous()`
+
+There is no R package for the estimator of @dechaisemartin2024continuous to
+compare with. The [Continuous treatments](07-continuous-treatment.qmd) chapter
+shows it recovering a known dose-response in a simulation.
+
+## Reproducing these results
+
+Every number in this book comes from code you can run yourself. To rebuild
+the whole book:
+
+1. Install [R](https://cloud.r-project.org) (4.1 or later) and
+   [Quarto](https://quarto.org/docs/get-started/).
+2. Download the source, either with
+   `git clone https://github.com/JoshuaAmmons/didgpu.git` or from the green
+   *Code* button on the [GitHub page](https://github.com/JoshuaAmmons/didgpu).
+3. In R, install didgpu and the packages it is compared with:
+
+   ```r
+   install.packages(c("didgpu", "DIDmultiplegtDYN", "did", "fect",
+                      "contdid", "DIDmultiplegt", "ggplot2", "knitr",
+                      "rmarkdown"))
+   install.packages("polars", repos = "https://rpolars.r-universe.dev")
+   ```
+
+4. In a terminal, inside the downloaded folder, delete the `_freeze` folder,
+   which holds the results of the last build, and run `quarto render`. Every
+   chapter then runs its code again.
+
+The numbers in the text are computed from that code as the book is built,
+and the build stops with an error if a statement in the text no longer
+matches the results. Your results should match this page to within rounding
+error if you have the same package versions; with other versions they can
+differ.
+
+To run a single example instead, copy its code into R. Each chapter first
+runs `_common.R` from the top folder of the source, which loads didgpu and
+sets print options and the plot style. This chapter also defines a small
+helper, `ref_did_m()`, that fixes the bug in `DIDmultiplegt` described above;
+it is in the source of this page, `chapters/12a-verification.qmd`.
+
+The computer and software this build used:
+
+```{r}
+#| label: session-info
+#| echo: false
+sessionInfo()
+```
+
+## References
+
+::: {#refs}
+:::

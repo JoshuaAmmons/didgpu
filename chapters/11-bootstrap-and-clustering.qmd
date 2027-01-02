@@ -1,75 +1,115 @@
 ---
-title: "Bootstrap variants & clustering"
+title: "Standard errors, bootstraps and clustering"
 ---
 
-# Bootstrap variants & clustering
-
-didgpu supports two bootstrap kinds for `didgpu_cs()` and `didgpu_fect()`:
-
-| Kind | Description | When to use |
-|---|---|---|
-| `"cluster"` | unit-level resampling, fit refit per replicate | classical, agnostic about the inference. Slow at large B. |
-| `"multiplier"` | influence-function multiplier on per-unit IFs | much faster (no refit per replicate). Requires the IF representation, which all estimators in didgpu have. |
-
-For `didgpu()` only the cluster bootstrap is supported (the dynamic
-estimator's IFs require additional work that is on the roadmap).
-
-## Specifying a cluster
-
-By default the bootstrap clusters on the unit:
-
-```{r cluster-default, eval=FALSE}
-fit <- didgpu(..., bootstrap_reps = 500)
+```{r}
+#| include: false
+source("_common.R")
 ```
 
-If your unit is *not* the natural cluster (panel of student outcomes
-where the policy varies at the school level, etc.), pass `cluster`:
+The estimators differ in how they compute standard errors by default, and
+each follows the package it reimplements:
 
-```{r cluster-explicit, eval=FALSE}
-fit <- didgpu(
-  panel, ...,
-  cluster        = "school_id",
-  bootstrap_reps = 500
-)
+| Function | Default | Bootstrap | Cluster other than the unit |
+|---|---|---|---|
+| `didgpu()` | Analytic | `bootstrap_reps`: resamples groups or clusters | `cluster` |
+| `didgpu_cs()` | Analytic | `bootstrap_reps`, with `bootstrap_kind = "cluster"` (resample units and refit) or `"multiplier"` | no |
+| `didgpu_fect()` | Bootstrap, 200 draws | fect's bootstrap: treated, control and reversing units drawn separately | no |
+| `didgpu_did_static()` | Bootstrap, 100 draws | Resamples units or clusters | `cluster` |
+| `didgpu_cs_continuous()` | Bootstrap, 200 draws | Multiplier bootstrap over units | no |
+| `didgpu_did_continuous()` | Bootstrap, 200 draws | Resamples units | no |
+
+`bootstrap_reps = 0` turns the bootstrap off. For the last four estimators
+that returns the estimates without standard errors.
+
+## When to bootstrap `didgpu()` and `didgpu_cs()`
+
+Their analytic standard errors are those of `DIDmultiplegtDYN` and of `did`
+with `bstrap = FALSE`. For `didgpu()`, the authors of `DIDmultiplegtDYN`
+recommend a bootstrap only with a continuous treatment (`continuous = 1`),
+where the analytic standard errors can be too small, and `didgpu()` prints
+their note when you ask for one in other cases.
+
+For `didgpu_cs()`, a bootstrap is mainly useful to reproduce `did`'s default
+output. `did::att_gt()` reports multiplier-bootstrap standard errors and
+uniform confidence bands unless `bstrap = FALSE`; `bootstrap_kind =
+"multiplier"` computes standard errors the same way (it does not compute
+uniform bands). `"cluster"` refits the model on each resampled panel,
+which is slower but does not rely on the influence functions.
+
+## Clustering
+
+`didgpu()` and `didgpu_did_static()` cluster by unit unless `cluster` names
+another column. A coarser cluster, such as the school when the units are
+students and the policy varies by school, is passed by name:
+
+```r
+fit <- didgpu(panel, "Y", "student", "year", "D", effects = 3,
+              cluster = "school_id")
 ```
 
-## Resampling at multiple levels
+In `didgpu()`, `cluster` affects both the analytic standard errors and the
+bootstrap. With two nested levels, cluster on the higher one. To cluster on
+combinations of two variables, build one column from them:
 
-For multi-way clustering (e.g. classroom-within-school), use a
-composite cluster id:
-
-```{r multi-way, eval=FALSE}
-panel$cluster_composite <- paste(panel$school_id, panel$classroom_id, sep = ":")
-fit <- didgpu(panel, ..., cluster = "cluster_composite", bootstrap_reps = 500)
+```r
+panel$state_year <- paste(panel$state, panel$cohort, sep = ":")
 ```
 
-didgpu's resampler is a 1-pass random hash of clusters → reps, so it
-scales linearly in B.
+## How often do the tests and intervals get it right?
 
-## Multiplier bootstrap
+A 95% confidence interval should contain the true effect in 95% of samples,
+and a test at 5% should reject a true null hypothesis in 5% of them. With
+small panels the analytic standard errors can fall short of that. The code
+below repeats the [Quick start](02-quickstart.qmd) example on 200 simulated
+panels with 60 units and 200 with 240 units. The true effects are known and
+there is no pre-trend, so every placebo rejection is a false alarm. It takes a
+few minutes.
 
-```{r multiplier, eval=FALSE}
-cs <- didgpu_cs(
-  panel, ...,
-  est_method     = "DR",
-  bootstrap_reps = 5000,
-  bootstrap_kind = "multiplier",
-  seed           = 17
-)
+```{r}
+#| label: quickstart-simulation
+#| file: tools/quick-sim.R
 ```
 
-This is the fast variant. It uses per-unit influence functions
-$\psi_i$ and Rademacher / Mammen multipliers $\xi_b$:
+```{r}
+#| include: false
+s60 <- summary_tab[summary_tab$units == 60, ]
+s240 <- summary_tab[summary_tab$units == 240, ]
+# The text below says the joint test over-rejects with 60 units and less so
+# with 240, and that two significant placebos are rare. Check it.
+stopifnot(s60$joint_test_rejects > 0.075,
+          s240$joint_test_rejects < s60$joint_test_rejects,
+          s60$two_or_more_significant < 0.10)
+```
 
-$$
-\hat\theta^{(b)} - \hat\theta \approx \frac{1}{n} \sum_i \xi_b \, \psi_i
-$$
+`coverage` is the share of effect intervals that contain the true effect,
+and `joint_test_sim_se` is the simulation standard error of the joint test's
+rejection rate: with 200 panels, the rate itself is uncertain by about that
+much.
 
-On the GPU, all of this is a couple of GEMVs and a Cholesky per
-multiplier — vastly faster than refitting the inner estimator 5000
-times.
+With 60 units, `r pct1(s60$coverage)` of the effect intervals contain the true
+effect, a little below 95%. At least one of the three placebos is significant
+in `r pct1(s60$any_placebo_significant)` of the panels and two or more in
+`r pct1(s60$two_or_more_significant)`, although no panel has a pre-trend; the
+Quick start panel, with two, is an unusual draw. The joint test rejects in
+`r pct1(s60$joint_test_rejects)` of the panels (simulation standard error
+`r sprintf("%.1f", 100 * s60$joint_test_sim_se)` points), more than the 5% it
+aims for. With 240 units it rejects in `r pct1(s240$joint_test_rejects)`
+(simulation standard error
+`r sprintf("%.1f", 100 * s240$joint_test_sim_se)` points), and the intervals
+cover `r pct1(s240$coverage)`.
 
-::: {.callout-tip}
-A worked example comparing cluster and multiplier bootstrap SEs on
-the same panel (they agree to ~1e-2 at B = 2000) is in progress.
-:::
+A placebo that rejects in a small panel is therefore a warning to
+investigate, not proof either way. Look at the size and pattern of the
+placebo estimates, and use the [sensitivity analysis](09-sensitivity-honestdid.qmd)
+to ask how large a violation of parallel trends would have to be to change
+the conclusion.
+
+## Same seed, same answer
+
+Bootstrap draws are generated from `seed`, so a run repeated with the same
+`seed` gives the same standard errors, and an interrupted run resumed from a
+checkpoint gives the same result as an uninterrupted one. The draws of
+`didgpu()` with a given `seed` are those of `DIDmultiplegtDYN`, and those of
+`didgpu_fect()` are those of `fect`. See
+[Reproducibility and checkpointing](10-reproducibility-checkpointing.qmd).

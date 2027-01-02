@@ -1,60 +1,240 @@
 /*-- scss:defaults --*/
-// didgpu light theme — academic deep slate primary, warm accent.
-// Bootstrap variables get re-compiled by Quarto with these overrides.
+// didgpu docs, light theme. One accent (teal), one text font, one code font.
+// Contrast (WCAG): text 15.8:1, muted 6.1:1, accent 6.3:1 on white.
 
-$primary:       #2c3e50;   // deep slate (sidebar accents, headings)
-$secondary:     #5d6d7e;   // muted slate
-$success:       #1e8449;   // muted green for "passing tests" callouts
-$info:          #2980b9;   // info-callout blue
-$warning:       #d68910;   // warm amber
-$danger:        #c0392b;   // muted red
+$didgpu-accent:       #0a6b72;
+$didgpu-accent-hover: #074d52;
+$didgpu-text:         #1f2328;
+$didgpu-muted:        #59636e;
+$didgpu-border:       #d8dee4;
+$didgpu-code-bg:      #f3f5f7;
+$didgpu-card-bg:      #f8fafb;
 
-$link-color:    #2c3e50;
-$link-hover-color: #c0392b;
+$primary:          $didgpu-accent;
+$body-bg:          #ffffff;
+$body-color:       $didgpu-text;
+$link-color:       $didgpu-accent;
+$link-hover-color: $didgpu-accent-hover;
+$text-muted:       $didgpu-muted;
+$border-color:     $didgpu-border;
 
-// Typography
-$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                          "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-$font-family-monospace:  "JetBrains Mono", "Fira Code", "SF Mono",
-                          Consolas, monospace;
+$navbar-bg:        #ffffff;
+$navbar-fg:        $didgpu-text;
+$navbar-hl:        $didgpu-accent;
+$sidebar-bg:       #ffffff;
+$sidebar-fg:       $didgpu-muted;
+$sidebar-hl:       $didgpu-accent;
+$footer-bg:        #ffffff;
+
+$code-color:       $didgpu-text;
+$code-bg:          $didgpu-code-bg;
+$code-block-bg:    $didgpu-code-bg;
+$pre-color:        $didgpu-text;
+
+$font-family-sans-serif: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+                         "Helvetica Neue", Arial, sans-serif;
+$font-family-monospace:  "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
+                         Menlo, Consolas, monospace;
+$font-size-root:         17px;
+$line-height-base:       1.65;
 $headings-font-weight:   600;
+$headings-color:         $didgpu-text;
+$border-radius:          6px;
 
-// Slightly tighter content width for readability
-$content-padding-top:    1.5rem;
+$callout-color-note:    $didgpu-accent;
+$callout-color-tip:     $didgpu-accent;
 
 /*-- scss:rules --*/
-
-// Code block trim: subtle brand-color left border + soft bg
-pre.sourceCode {
-  border-left: 3px solid $primary !important;
-  background-color: #f7f9fb !important;
-  padding-left: 0.9rem !important;
-}
-
-// Inline code: brand color on light gray
-:not(pre) > code {
-  color: $primary;
-  background-color: #f4f6f8;
-  padding: 0.12em 0.32em;
+// ---- base ------------------------------------------------------------
+a:focus-visible, button:focus-visible, .btn:focus-visible,
+summary:focus-visible, input:focus-visible {
+  outline: 3px solid $didgpu-accent;
+  outline-offset: 2px;
   border-radius: 3px;
-  font-size: 0.92em;
 }
+h1, .h1 { border-bottom: none; }
+main h2 { margin-top: 2.2rem; }
+.quarto-title-meta-heading { color: $didgpu-muted; }
 
-// Sidebar part headers ("Getting Started", "Estimators", ...) — uppercase
-// label-ish styling, matches academic-doc convention.
-.sidebar nav > ul > li > .sidebar-section-header {
+// ---- navbar and sidebar ----------------------------------------------
+.navbar { border-bottom: 1px solid $didgpu-border; box-shadow: none; }
+.navbar-brand img, .navbar-logo { max-height: 34px; }
+.navbar .nav-link { color: $didgpu-text; }
+.navbar .nav-link:hover, .navbar .nav-link.active { color: $didgpu-accent; }
+.sidebar { background-color: transparent; }
+.sidebar nav > ul > li > .sidebar-item-container .sidebar-item-section,
+.sidebar .sidebar-section-header, .sidebar .menu-text .chapter-number { color: inherit; }
+.sidebar nav[role="doc-toc"] > ul > li > .sidebar-item-container > a > .menu-text,
+.sidebar-item-section > .sidebar-item-container .sidebar-item-text {
   font-weight: 600;
   text-transform: uppercase;
   font-size: 0.78rem;
   letter-spacing: 0.05em;
-  color: $primary;
-  margin-top: 1.2rem;
-  margin-bottom: 0.3rem;
+  color: $didgpu-muted;
 }
 
-// H1 underline keeps the page header visually separated
-h1 {
-  border-bottom: 3px solid $primary;
-  padding-bottom: 0.35rem;
-  margin-bottom: 1rem;
+.sidebar .menu-text code, .sidebar-item-text code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: transparent;
+  padding: 0;
+  font-size: 0.92em;
+}
+
+// ---- code --------------------------------------------------------------
+:not(pre) > code {
+  color: $didgpu-text;
+  background-color: $didgpu-code-bg;
+  padding: 0.1em 0.32em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+div.sourceCode, pre.sourceCode {
+  background-color: $didgpu-code-bg;
+  border: 1px solid $didgpu-border;
+  border-radius: $border-radius;
+}
+div.sourceCode { border-left: 3px solid $didgpu-accent; }
+pre code { font-size: 0.86rem; line-height: 1.5; }
+.cell-output pre { border-left: 3px solid $didgpu-border; padding-left: 0.8rem; }
+
+// ---- tables: scroll inside, never the page ---------------------------
+main table { font-size: 0.93rem; }
+main table thead th { border-bottom: 2px solid $didgpu-border; }
+@media (max-width: 767.98px) {
+  main table { display: block; max-width: 100%; overflow-x: auto; }
+}
+
+// ---- figures: white card, readable in both modes ----------------------
+.cell-output-display img, .quarto-figure img {
+  background: #ffffff;
+  border: 1px solid $didgpu-border;
+  border-radius: $border-radius;
+  padding: 6px;
+}
+
+// ---- homepage ----
+.didgpu-home #title-block-header, .didgpu-home .quarto-title-block { display: none; }
+.didgpu-home main > section > h2, .didgpu-home main h2 { margin-top: 2.4rem; }
+.didgpu-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 1.5rem;
+  align-items: center;
+  margin: 0.5rem 0 1.5rem;
+}
+.didgpu-hero img { width: 140px; height: auto; }
+.didgpu-hero p.lead { font-size: 1.25rem; color: $didgpu-text; margin: 0.4rem 0 1rem; }
+.didgpu-hero .didgpu-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+// Pandoc wraps the buttons in one paragraph, so that paragraph holds the row.
+.didgpu-hero .didgpu-actions > p { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0; }
+.didgpu-hero .didgpu-actions .btn { font-weight: 600; }
+.didgpu-hero .didgpu-actions a.didgpu-gh { font-size: 0.95rem; white-space: nowrap; }
+.didgpu-hero .didgpu-byline { color: $didgpu-muted; font-size: 0.9rem; margin: 0.9rem 0 0; }
+@media (max-width: 575.98px) {
+  .didgpu-hero { grid-template-columns: 1fr; }
+  .didgpu-hero img { width: 96px; order: -1; }
+}
+.didgpu-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.didgpu-card {
+  background: $didgpu-card-bg;
+  border: 1px solid $didgpu-border;
+  border-radius: $border-radius;
+  padding: 1rem 1.1rem;
+}
+.didgpu-card h3, .didgpu-card .card-title {
+  font-size: 1.02rem;
+  margin: 0 0 0.4rem;
+  border: none;
+}
+.didgpu-card p { margin-bottom: 0.4rem; font-size: 0.95rem; }
+.didgpu-card .didgpu-meta { color: $didgpu-muted; font-size: 0.88rem; }
+.didgpu-card svg.didgpu-icon {
+  width: 28px; height: 28px;
+  stroke: $didgpu-accent; fill: none; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+  margin-bottom: 0.4rem;
+}
+.didgpu-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.didgpu-example > * { min-width: 0; }
+@media (max-width: 991.98px) { .didgpu-example { grid-template-columns: minmax(0, 1fr); } }
+
+// Definition lists (Key terms, function arguments): space between entries.
+main dl dt { margin-top: 0.9rem; }
+main dl dt:first-child { margin-top: 0; }
+main dl dd { margin-bottom: 0; }
+
+// Output blocks and plain-text code take the body text color, so they stay
+// readable in both modes (Bootstrap otherwise keeps them near-black).
+pre, pre code, .cell-output pre, .cell-output pre code,
+div.sourceCode, pre.sourceCode { color: $didgpu-text; }
+
+// Navbar links: Quarto removes the outline, so put it back for keyboard users.
+.navbar .navbar-nav .nav-link:focus-visible,
+.navbar .navbar-brand:focus-visible,
+.navbar .quarto-navigation-tool:focus-visible,
+.navbar .aa-DetachedSearchButton:focus-visible {
+  outline: 3px solid $didgpu-accent;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+// Phones: keep the breadcrumb to one line so it does not run under the navbar.
+@media (max-width: 991.98px) {
+  .quarto-secondary-nav .breadcrumb { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+  .quarto-secondary-nav .breadcrumb-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+
+// Long URLs and function names wrap instead of widening the page on phones.
+#quarto-document-content :not(pre) > code,
+#TOC code, .sidebar code { white-space: pre-wrap; overflow-wrap: anywhere; }
+#quarto-document-content a { overflow-wrap: anywhere; }
+
+// ---- copy page as Markdown ------------------------------------------------
+.didgpu-copy-md {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+  margin: 0.6rem 0 0;
+  border: 1px solid $didgpu-border;
+  border-radius: $border-radius;
+  background: transparent;
+  color: $didgpu-text;
+}
+.didgpu-copy-md:hover { border-color: $didgpu-accent; color: $didgpu-accent; }
+
+// ---- callouts --------------------------------------------------------------
+.callout { box-shadow: none; }
+
+// Phones: wrap long lines of R code instead of hiding them off the right edge.
+// Printed output keeps its columns and scrolls sideways instead.
+@media (max-width: 575.98px) {
+  div.sourceCode pre.sourceCode code { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+// Display equations wider than the screen scroll inside their own box.
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+
+// ---- references --------------------------------------------------------------
+// Quarto books hide each chapter's reference list (display: none on #refs).
+// Show it, so every citation leads to a full reference on the same page.
+#refs.references { display: block !important; }
+
+// ---- tables --------------------------------------------------------------
+// Space between a table and whatever follows it.
+#quarto-document-content table { margin-bottom: 1.75rem; }
+// Function names and other code in tables stay whole instead of breaking mid-word.
+#quarto-document-content table code,
+#quarto-document-content table a { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+// On narrow screens a wide table scrolls sideways inside its own box.
+@media (max-width: 767.98px) {
+  #quarto-document-content table { display: block; overflow-x: auto; }
 }

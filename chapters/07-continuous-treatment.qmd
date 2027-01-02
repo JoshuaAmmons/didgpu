@@ -1,63 +1,239 @@
 ---
-title: "Continuous treatment — `didgpu_did_continuous()`"
+title: "Continuous treatments"
 ---
 
-# Continuous DiD with no stayers — `didgpu_did_continuous()`
-
-`didgpu_did_continuous()` implements the no-stayers continuous-treatment
-DiD of @dechaisemartin2024continuous. It is for the case where the
-treatment **dose** changes for nearly every unit between $t-1$ and $t$
-— so there is no pure control group, and identification has to come
-from the *first-difference* regression interior.
-
-## What it estimates
-
-Two related quantities:
-
-* **effect(d)** — the *level* effect of being exposed to dose $d$
-  rather than the baseline dose, at first difference.
-* **ACR(d)** — the average causal response — i.e., the derivative
-  of `effect(d)` with respect to $d$ at the population dose-density.
-
-Both are point-identified under the assumption that
-$\mathbb{E}\bigl[\Delta Y \mid \Delta D = 0\bigr]$ is recoverable from
-"quasi-stayers" (units with $|\Delta D| \le h$ for some bandwidth $h$).
-
-## Two estimator flavours
-
-* **`type = "parametric"`** — polynomial spline in $d$, $\sqrt{n}$-rate
-  estimator. Closed-form SEs.
-* **`type = "nonparametric"`** — local-linear smoother with bandwidth
-  $h \sim n^{-2/5}$. Bootstrap SEs.
-
-## Function signature
-
-```{r sig, eval=FALSE}
-didgpu_did_continuous(
-  df,
-  outcome, group, time, treatment,
-  type           = c("parametric", "nonparametric"),
-  degree         = 3L,         # spline degree for "parametric"
-  bandwidth      = NULL,       # auto if NULL, for "nonparametric"
-  bootstrap_reps = 0L,
-  cluster        = NULL,
-  ci_level       = 95,
-  backend        = "auto",
-  seed           = NULL,
-  verbose        = TRUE
-)
+```{r}
+#| include: false
+source("_common.R")
 ```
 
-::: {.callout-tip}
-Full chapter with simulated dose-response examples and a comparison of
-the two estimator flavours is in progress.
-:::
+When treatment is a dose (a tax rate, a subsidy amount, hours of exposure)
+rather than on or off, the question becomes how the effect varies with the
+dose. didgpu has two estimators for this, for two different designs:
 
-## See also
+| | `didgpu_cs_continuous()` | `didgpu_did_continuous()` |
+|---|---|---|
+| Design | Some units get a dose in one period; the rest get none | Every unit's dose changes between two periods |
+| Comparison group | Untreated units (dose 0) | "Quasi-stayers," units whose dose barely changes |
+| Estimates | $ATT(d)$ and its slope $ACRT(d)$ | $effect(d)$ and its slope $ACR(d)$ |
+| Method paper | @callaway2024continuous | @dechaisemartin2024continuous |
+| Reference package | `contdid` | none |
 
-* @dechaisemartin2024continuous — the method paper.
-* [`contdid`](https://github.com/bcallaway11/contdid) —
-  the reference R implementation.
+A third option is `didgpu()`, which applies the dynamic estimator of
+@dechaisemartin2024dynamic to a continuous treatment and reports effects by
+time since the dose changed; see [Dynamic DiD](03-dynamic-did.qmd). It needs
+`continuous = 1` only when every unit starts with a different dose; when all
+units start untreated, plain `didgpu()` applies
+([Choosing an estimator](02b-choosing-estimator.qmd) explains why).
+
+## Doses against an untreated group: `didgpu_cs_continuous()`
+
+@callaway2024continuous define $ATT(d)$, the average effect of dose $d$ among
+units that received dose $d$, and its derivative $ACRT(d)$, the average
+causal response to a marginal increase in the dose. With an untreated
+comparison group, $ATT(d)$ is identified by comparing the outcome change of
+units with dose $d$ to the outcome change of untreated units.
+`didgpu_cs_continuous()` fits the dose-response with a B-spline regression of
+the outcome change on the dose and differentiates the spline for $ACRT(d)$.
+
+It handles one treated cohort compared with never-treated units, and uses the
+cohort's first treated period. On two periods its estimates are those of
+`contdid::cont_did()`.
+
+### When to use it
+
+Some units receive a dose and the rest receive none, and you want the effect
+of each dose and how it changes with the dose.
+
+### When not to use it
+
+- Every unit's dose changes and none stays at zero: use
+  `didgpu_did_continuous()` below.
+- Several cohorts start treatment at different dates: only one treated cohort
+  is supported. `didgpu()` handles staggered timing, with `continuous = 1`
+  only if every unit starts with a different dose.
+
+### Assumptions
+
+- Parallel trends: without treatment, units at every dose would have moved
+  like the untreated units. This identifies $ATT(d)$.
+- Interpreting $ACRT(d)$, or comparisons of $ATT(d)$ across doses, as causal
+  needs "strong" parallel trends: units at each dose would have responded to
+  other doses as the units that received those doses did
+  [@callaway2024continuous].
+
+### Example
+
+1,000 units are observed in two periods. 600 receive a dose drawn uniformly
+between 0 and 1 in period 2; the rest are never treated. The effect of dose
+$d$ is $2d^2$, so the true $ATT(d)$ is $2d^2$ and the true $ACRT(d)$ is $4d$.
+
+```{r}
+set.seed(7)
+n_units <- 1000
+treated <- seq_len(n_units) <= 600
+dose    <- ifelse(treated, runif(n_units), 0)
+
+cdata <- data.frame(
+  id   = rep(seq_len(n_units), each = 2),
+  time = rep(1:2, n_units),
+  D    = rep(dose, each = 2),
+  G    = rep(ifelse(treated, 2, 0), each = 2)
+)
+cdata$Y <- rnorm(n_units)[cdata$id] + 0.5 * (cdata$time == 2) +
+  ifelse(cdata$time == 2, 2 * cdata$D^2, 0) + rnorm(nrow(cdata), sd = 0.3)
+```
+
+As in `contdid`, `D` holds each unit's dose in every period and `G` the period
+it is first treated, 0 for never treated. `dvals` sets the doses at which the
+dose-response is reported.
+
+```{r}
+fit_cs <- didgpu_cs_continuous(cdata, yname = "Y", dname = "D", gname = "G",
+                               tname = "time", idname = "id",
+                               dvals = c(0.2, 0.4, 0.6, 0.8), degree = 3,
+                               verbose = FALSE)
+fit_cs
+```
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(
+  dose = fit_cs$dose,
+  ATT = fit_cs$att.d, true_ATT = 2 * fit_cs$dose^2,
+  ACRT = fit_cs$acrt.d, true_ACRT = 4 * fit_cs$dose
+), digits = 3)
+```
+
+```{r}
+#| include: false
+err_att  <- max(abs(fit_cs$att.d - 2 * fit_cs$dose^2))
+err_acrt <- max(abs(fit_cs$acrt.d - 4 * fit_cs$dose))
+```
+
+### Output
+
+The printout gives the cohort and the number of treated and comparison units,
+then $ATT(d)$ and $ACRT(d)$ at each value of `dvals` with their bootstrap
+standard errors, and the overall averages. In this simulation, the largest
+error in $ATT(d)$ across the four doses is `r sprintf("%.3f", err_att)`. The
+largest error in $ACRT(d)$, a slope and so harder to estimate, is
+`r sprintf("%.3f", err_acrt)`.
+
+`degree` is the degree of the B-spline and `num_knots` the number of interior
+knots; the defaults (a cubic with no interior knots) are those of `contdid`.
+Standard errors come from a multiplier bootstrap over units with 200 draws by
+default; `bootstrap_reps = 0` skips it.
+
+### Pitfalls
+
+- `control_group` must be `"nevertreated"`; other values stop with an error.
+- With more than one period after treatment, only the first treated period is
+  used, while `contdid` averages over all of them, so the two differ.
+- The dose-response is only as good as the spline. Check that `degree` and
+  `num_knots` are flexible enough for your data.
+
+## No untreated units: `didgpu_did_continuous()`
+
+Some designs have no untreated group: every unit's dose changes from one
+period to the next, as with prices, temperatures or tax rates.
+@dechaisemartin2024continuous show that effects are still identified if some
+units' doses change very little. These "quasi-stayers" play the role of the
+comparison group. `didgpu_did_continuous()` works with each unit's change in
+outcome $\Delta Y$ and change in dose $\Delta D$ between the first and last
+period and estimates
+
+$$
+effect(d) = E[\Delta Y \mid \Delta D = d] - E[\Delta Y \mid \Delta D = 0],
+$$
+
+the effect of a dose change of $d$, and its slope $ACR(d)$, the average causal
+response.
+
+`estimator = "parametric"` (the default) fits $E[\Delta Y \mid \Delta D]$ with
+a polynomial of degree `degree`. `estimator = "nonparametric"` uses a
+local-linear regression around each dose and is slower to converge. There is
+no R reference package for this estimator. didgpu's implementation is checked
+by simulation, as below, and the nonparametric path is marked experimental.
+
+### When to use it
+
+Every unit's dose changes between the two periods, as with prices,
+temperatures or tax rates, but some units' doses change very little.
+
+### When not to use it
+
+- Some units receive no dose at all: use `didgpu_cs_continuous()` above.
+- No unit's dose change is close to zero: there are no quasi-stayers to
+  compare with.
+
+### Assumptions
+
+- Parallel trends: without the dose change, outcomes would have moved alike
+  whatever the size of the change.
+- Quasi-stayers exist: some units' dose changes are close to zero.
+- With `estimator = "parametric"`, the polynomial of degree `degree` describes
+  $E[\Delta Y \mid \Delta D]$ well.
+
+### Example
+
+800 units, two periods, every unit's dose changes. The change in outcome is
+$0.3 + 2\Delta D - 0.5\Delta D^2$ plus noise, so $effect(d) = 2d - 0.5d^2$
+and $ACR(d) = 2 - d$.
+
+```{r}
+set.seed(1)
+n_units <- 800
+dD <- rnorm(n_units)
+dY <- 0.3 + 2 * dD - 0.5 * dD^2 + rnorm(n_units, sd = 0.5)
+
+ndata <- data.frame(
+  id = rep(seq_len(n_units), each = 2),
+  t  = rep(1:2, n_units),
+  D  = as.vector(rbind(0, dD)),
+  Y  = as.vector(rbind(0, dY))
+)
+
+fit_nc <- didgpu_did_continuous(ndata, outcome = "Y", treatment = "D",
+                                id = "id", time = "t",
+                                dvals = c(-1, -0.5, 0.5, 1), degree = 2,
+                                verbose = FALSE)
+fit_nc
+```
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(
+  dose_change = fit_nc$dose,
+  effect = fit_nc$effect.d, true_effect = 2 * fit_nc$dose - 0.5 * fit_nc$dose^2,
+  ACR = fit_nc$acr.d, true_ACR = 2 - fit_nc$dose
+), digits = 3)
+```
+
+```{r}
+#| include: false
+err_nc <- max(abs(c(fit_nc$effect.d - (2 * fit_nc$dose - 0.5 * fit_nc$dose^2),
+                    fit_nc$acr.d - (2 - fit_nc$dose))))
+```
+
+### Output
+
+The printout gives $effect(d)$ and $ACR(d)$ at each dose change in `dvals`,
+with their bootstrap standard errors, and the average causal response over
+all units. Here no estimate of $effect(d)$ or $ACR(d)$ is further than
+`r fmt_up(err_nc, 3)` from the true value.
+
+`bandwidth` sets the kernel bandwidth of the nonparametric estimator. As with
+`didgpu_cs_continuous()`, standard errors come from 200 bootstrap draws by
+default.
+
+### Pitfalls
+
+- The nonparametric estimator is marked experimental, and there is no
+  reference package to check it against.
+- Only each unit's first and last periods are used.
+- The estimates rest on the units whose dose barely changed; if there are few
+  of them, the comparison is noisy.
 
 ## References
 

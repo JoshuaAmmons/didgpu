@@ -9,7 +9,7 @@ estimator family. It is mostly of interest to people verifying
 numerical equivalence with the reference packages, or porting didgpu's
 algorithms to another language.
 
-## Dynamic DiD — `didgpu()`
+## Dynamic DiD: `didgpu()`
 
 The estimator is described in two papers. The current implementation
 follows the algorithm of @dechaisemartin2024dynamic verbatim, with the
@@ -18,7 +18,7 @@ following implementation notes specific to this package:
 * **Same-switchers gate.** The package's `same_switchers` option
   applies a per-group `still_switcher_XX` indicator computed before
   the per-event-time loop. The placebo block uses the same gate
-  (verified against `DIDmultiplegtDYN` 2.3.x).
+  as in `DIDmultiplegtDYN`.
 * **Neyman pooling weight.** The pooling weight
   $w_\text{in} = N_\text{in}/(N_\text{in} + N_\text{out})$ uses the
   exact (un-floored) weighted switcher mass.
@@ -31,7 +31,7 @@ following implementation notes specific to this package:
   control, didgpu drops the trailing NA row to match the reference's
   reported horizon count.
 
-## Callaway-Sant'Anna — `didgpu_cs()`
+## Callaway-Sant'Anna: `didgpu_cs()`
 
 * **Inner estimators.** OR uses an in-thread Cholesky per (g, t); IPW
   / DR add a per-cell IRLS logistic propensity model replicating
@@ -42,28 +42,32 @@ following implementation notes specific to this package:
   multiplier variant uses per-unit IFs and is the recommended
   inference for large B.
 
-## FEct / IFEct / MC — `didgpu_fect()`
+## FEct, IFEct and MC: `didgpu_fect()`
 
-* **IFE.** Two-pass Gauss-Seidel sweep on the factor matrix, then a
-  truncated SVD via the GPU's cuSOLVER. CV on rank selection.
-* **MC.** Soft-impute via `cuSolverDnDgesvd`, with the nuclear-norm
-  $\lambda$ chosen by CV from a log grid.
+* **Algorithm.** Since 0.2.2, every method runs fect's own fitting
+  algorithm (ported from fect 2.4.5's C++), from fect's starting fit, so at
+  the same `tol` the estimates are fect's. The starting fit comes from
+  `fixest` when it is installed, as in fect.
+* **Matrix completion.** With no `lambda`, `lambda` is chosen by fect's
+  cross-validation (rolling hold-outs in 20 folds, MSPE, the one-standard-error
+  rule), on fect's scale.
+* **Bootstrap.** Treated, control and reversing units are drawn separately,
+  and replicate $j$ uses fect's $j$-th random-number stream, so the standard
+  errors are fect's.
 
-## Reproducibility & seeding
+## Reproducibility and seeding
 
-didgpu's bootstrap seed scheme is a deterministic
-`hash(seed, replicate_index)` per cell. This guarantees that:
+The point estimate is cell 0 and bootstrap draw $b$ is cell $b$. In
+`didgpu()`, draw $b$ uses the seed `seed + b`. As a result:
 
-* same seed + same cells = same result
-* across crashes, resumed cells equal what a fresh run would produce
-* GPU and CPU agree on the deterministic point estimate (only the
-  bootstrap RNG stream differs).
+* the same seed and the same cells give the same result;
+* a cell computed before a crash equals what a fresh run would compute;
+* every backend gives the same point estimate, and only GPU bootstraps,
+  which draw their own random numbers, differ.
 
-::: {.callout-tip}
-The internal reference notes (`inst/doc/reference_internals.md`)
-have the full algorithmic pseudo-code for each estimator. Selected
-sections will be inlined into this chapter as the book matures.
-:::
+The internal reference notes,
+[`inst/doc/reference_internals.md`](https://github.com/JoshuaAmmons/didgpu/blob/main/inst/doc/reference_internals.md),
+give the algorithm of each estimator in more detail.
 
 ## References
 
