@@ -3,12 +3,17 @@
 \docType{package}
 \name{didgpu-package}
 \alias{didgpu-package}
-\title{didgpu: GPU-Accelerated, Checkpointed Difference-in-Differences}
+\title{didgpu: Heterogeneity-Robust Difference-in-Differences for Large Panels}
 \description{
-A reimplementation of the de Chaisemartin and D'Haultfoeuille
-dynamic difference-in-differences estimator, designed for long-running
-econometric work. Three architectural commitments distinguish it from
-the reference 'DIDmultiplegtDYN':
+Six difference-in-differences estimators behind one interface: the
+dynamic estimator of de Chaisemartin and D'Haultfoeuille (\code{\link[=didgpu]{didgpu()}}),
+the group-time estimator of Callaway and Sant'Anna (\code{\link[=didgpu_cs]{didgpu_cs()}}), the
+counterfactual estimators of Liu, Wang and Xu (\code{\link[=didgpu_fect]{didgpu_fect()}}), the
+instantaneous estimator of de Chaisemartin and D'Haultfoeuille
+(\code{\link[=didgpu_did_static]{didgpu_did_static()}}) and two continuous-treatment estimators
+(\code{\link[=didgpu_cs_continuous]{didgpu_cs_continuous()}}, \code{\link[=didgpu_did_continuous]{didgpu_did_continuous()}}). For the dynamic
+estimator, three design choices distinguish it from the reference
+'DIDmultiplegtDYN':
 }
 \details{
 \enumerate{
@@ -25,9 +30,15 @@ inner loop. The backends give the same estimates and analytic SEs
 }
 \section{Origin of the code}{
  The estimators were written against the
-source of the reference packages, and some code is adapted from
-'DIDmultiplegtDYN' and 'DRDID'; see
-\code{system.file("COPYRIGHTS", package = "didgpu")}.
+source of the reference packages, and some code is adapted, with
+modifications, from 'DIDmultiplegtDYN' (MIT), 'DRDID' (GPL-3), 'fect'
+(MIT), 'TestMechs' (GPL-3 or later), 'did' (GPL-3), 'eventstudyr' (MIT)
+and 'contdid' (GPL-3). \code{system.file("COPYRIGHTS", package = "didgpu")}
+lists the files concerned and their authors, and includes the MIT
+notices. Because of this, agreement with those packages shows that
+didgpu reproduces them faithfully, not that the methods are right; the
+simulations with known true effects in the documentation are separate
+evidence.
 }
 
 \author{

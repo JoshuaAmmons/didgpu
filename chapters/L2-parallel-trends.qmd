@@ -1,0 +1,201 @@
+---
+title: "What if the treated city was already gaining jobs before the policy?"
+code-fold: true
+code-summary: "Show the R code"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+library(ggplot2)
+signed <- function(x) if (x > 0) paste0("+", x) else if (x < 0) paste0("\u2212", abs(x)) else "0"
+k  <- function(x) paste(x, "thousand")
+sk <- function(x) paste(signed(x), "thousand")
+```
+
+*The city that raised its minimum wage was adding jobs fast even before the
+change. Can I still compare it with a city that was not?* On the
+[previous page](L1-four-numbers.qmd), difference-in-differences rested on
+*parallel trends*: without the policy, the treated city's jobs would have
+changed by as much as the comparison city's. This page shows what the
+estimate does when that is false, and how the years before the policy can
+warn you.
+
+The numbers are again invented and show nothing about real minimum wages.
+There are now four years, and the treated city raises its minimum wage at the
+start of year 4. Because we made the data up, we also know something real
+data never tells you: without the policy, the treated city would have kept
+adding 2 thousand jobs a year and reached 20 thousand in year 4.
+
+```{r}
+towns <- data.frame(year = 1:4, treated = c(14, 16, 18, 21),
+                    comparison = c(24, 24, 24, 24))
+without_policy <- 20      # invented: the treated city's jobs in year 4 without the policy
+true_effect <- towns$treated[4] - without_policy
+chg <- function(x) c("", sapply(diff(x), signed))
+knitr::kable(data.frame(year = paste("Year", towns$year),
+                        treated = towns$treated, t_change = chg(towns$treated),
+                        comparison = towns$comparison, c_change = chg(towns$comparison)),
+             col.names = c("", "Treated city", "Change", "Comparison city", "Change"),
+             align = "lrrrr",
+             caption = "Jobs, in thousands (invented numbers). The policy starts in year 4.")
+```
+
+## The estimate is off by the difference in trends
+
+Difference-in-differences from year 3 to year 4 subtracts the comparison
+city's change from the treated city's change:
+
+```{r}
+did_34 <- (towns$treated[4] - towns$treated[3]) -
+          (towns$comparison[4] - towns$comparison[3])
+```
+
+That is `r sk(towns$treated[4] - towns$treated[3])` minus
+`r sk(towns$comparison[4] - towns$comparison[3])`, or `r sk(did_34)` jobs. The
+true effect is `r sk(true_effect)`. The extra `r k(did_34 - true_effect)` was
+not caused by the policy. The treated city was gaining
+`r k(towns$treated[3] - towns$treated[2])` jobs a year while the comparison
+city stayed flat, and difference-in-differences counts that difference in
+trends as part of the effect. The estimate is *biased*: it misses the truth in
+a predictable direction, and more data of the same kind would not fix it.
+
+```{r}
+#| include: false
+stopifnot(did_34 == 3, true_effect == 1,
+          all(diff(towns$treated[1:3]) == 2), all(diff(towns$comparison) == 0))
+```
+
+## Earlier years can warn you
+
+Between years 2 and 3 no policy had started yet, so if the cities were moving
+in parallel, the same calculation over those two years should give about
+zero. A calculation like
+this, over years with no policy, is called a *placebo*, after the sugar pill
+that should do nothing in a medical trial.
+
+```{r}
+placebo_23 <- (towns$treated[3] - towns$treated[2]) -
+              (towns$comparison[3] - towns$comparison[2])
+```
+
+It gives `r sk(placebo_23)`, not zero. The two cities were not moving in
+parallel before the policy, so there is little reason to believe they would
+have moved in parallel after it. Here the placebo equals the bias,
+`r k(did_34 - true_effect)`, because the treated city's trend was a steady
+`r k(2)` a year; with real data the match is rarely so exact.
+
+```{r}
+#| include: false
+stopifnot(placebo_23 == did_34 - true_effect)
+```
+
+A placebo near zero is reassuring but not proof. Parallel movement before the
+policy does not guarantee parallel movement after it. Even if the cities had
+moved in parallel up to year 3, so that the placebo was zero, a factory
+closing in the comparison city in year 4 could still make the estimate
+wrong. (In this example the placebo is not zero.) The [sensitivity chapter](09-sensitivity-honestdid.qmd)
+shows how to ask how large a departure from parallel trends it would take to
+change a conclusion.
+
+```{r}
+#| label: fig-parallel-trends
+#| fig-cap: !expr 'sprintf("Difference-in-differences assumes the treated city would have stayed flat, like the comparison city (orange dashed line), and finds %s jobs. The city was already adding 2 thousand a year; on that path (teal dotted line) it would have reached %s, so the true effect is %s.", sk(did_34), k(without_policy), sk(true_effect))'
+#| fig-alt: !expr 'sprintf("Line chart of jobs in thousands over years 1 to 4. The comparison city stays at 24. The treated city rises 14, 16, 18, then 21 in year 4. From year 3, one dashed line stays at 18, what difference-in-differences assumes, and a dotted line rises to %s, the treated city''s own trend. The gap from 21 to 18 is %s; the gap from 21 to %s is %s.", without_policy, signed(did_34), without_policy, signed(true_effect))'
+#| fig-width: 6.5
+#| fig-height: 4
+lines <- rbind(
+  data.frame(year = towns$year, jobs = towns$comparison, line = "Comparison city"),
+  data.frame(year = towns$year, jobs = towns$treated, line = "Treated city"),
+  data.frame(year = 3:4, jobs = c(18, 18), line = "What difference-in-differences assumes"),
+  data.frame(year = 3:4, jobs = c(18, without_policy), line = "Treated city on its own trend"))
+ggplot(lines, aes(year, jobs, colour = line, linetype = line)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.2) +
+  geom_vline(xintercept = 3.5, colour = "#8c959f", linewidth = 0.4) +
+  annotate("text", x = 3.52, y = 25.2, label = "policy starts", hjust = 0,
+           colour = "#59636e", size = 3.5) +
+  annotate("text", x = 1, y = 24.7, label = "Comparison city", hjust = 0, colour = "#59636e") +
+  annotate("text", x = 1.05, y = 13.6, label = "Treated city", hjust = 0, colour = "#0a6b72") +
+  scale_colour_manual(values = c("Comparison city" = "#59636e", "Treated city" = "#0a6b72",
+                                 "What difference-in-differences assumes" = "#b35c00",
+                                 "Treated city on its own trend" = "#0a6b72")) +
+  scale_linetype_manual(values = c("Comparison city" = "solid", "Treated city" = "solid",
+                                   "What difference-in-differences assumes" = "dashed",
+                                   "Treated city on its own trend" = "dotted")) +
+  scale_x_continuous(breaks = 1:4, labels = paste("Year", 1:4)) +
+  labs(x = NULL, y = "Jobs (thousands)", colour = NULL, linetype = NULL) +
+  guides(colour = guide_legend(ncol = 2)) +
+  theme(legend.position = "bottom")
+```
+
+## What to do about it
+
+Three things help, and none of them is a guarantee:
+
+- Look at several years before the policy and compute a placebo for each
+  pair. One placebo away from zero can be chance; several in a row pointing
+  the same way are a warning.
+- Choose comparison units that moved like the treated unit before the
+  policy, not only ones with a similar number of jobs.
+- Report how sensitive the estimate is to departures from parallel trends,
+  as in the [sensitivity chapter](09-sensitivity-honestdid.qmd).
+
+With many units, each placebo comes with a range of plausible values, and
+they are drawn on an event-study plot;
+[Reading an event-study plot](L4-event-study-plots.qmd) covers how to read one.
+
+## Practice
+
+**1.** Compute the placebo from year 1 to year 2. What does it add to the
+placebo from year 2 to year 3?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+placebo_12 <- (towns$treated[2] - towns$treated[1]) -
+              (towns$comparison[2] - towns$comparison[1])
+gap <- towns$comparison[1:3] - towns$treated[1:3]   # how far behind the treated city is
+```
+
+```{r}
+#| include: false
+stopifnot(all(gap == c(10, 8, 6)))
+```
+
+It is `r sk(towns$treated[2] - towns$treated[1])` minus
+`r sk(towns$comparison[2] - towns$comparison[1])`, or `r sk(placebo_12)`, the
+same as the year 2 to 3 placebo. Together they say the gap between the cities
+shrinks from `r k(gap[1])` to `r k(gap[2])` to `r k(gap[3])`: it changes
+steadily, in the treated city's favor. A steady change in the gap is stronger
+evidence against parallel trends than either placebo alone.
+:::
+
+**2.** Replace the comparison city with one that had 20, 22, 24 and 26 thousand
+jobs in years 1 to 4. What are the estimate from year 3 to 4 and the placebo
+from year 2 to 3?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+other <- c(20, 22, 24, 26)
+est2 <- (towns$treated[4] - towns$treated[3]) - (other[4] - other[3])
+pla2 <- (towns$treated[3] - towns$treated[2]) - (other[3] - other[2])
+```
+
+This city was also gaining `r k(2)` jobs a year. The placebo is
+`r sk(towns$treated[3] - towns$treated[2])` minus `r sk(other[3] - other[2])`,
+which is `r signed(pla2)`, and the estimate is
+`r sk(towns$treated[4] - towns$treated[3])` minus `r sk(other[4] - other[3])`,
+which is `r sk(est2)`, the true effect. Before the policy, this comparison
+city had `r k(other[1] - towns$treated[1])` more jobs than the treated city in
+every year, and that does not matter: what matters is that it moved the same
+way.
+
+```{r}
+#| include: false
+stopifnot(pla2 == 0, est2 == true_effect, all(other[1:3] - towns$treated[1:3] == 6))
+```
+:::

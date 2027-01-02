@@ -6,7 +6,7 @@ citHeader(
 
 bibentry(
   bibtype = "Manual",
-  title   = "{didgpu}: GPU-Accelerated, Checkpointed Difference-in-Differences Estimators",
+  title   = "{didgpu}: Heterogeneity-Robust Difference-in-Differences for Large Panels",
   author  = c(person("Joshua", "Ammons"), person("George", "Agbesi")),
   year    = "2026",
   note    = paste("R package version", meta$Version),
@@ -16,7 +16,8 @@ bibentry(
 citFooter(
   "didgpu reimplements published estimators. Please also cite the relevant ",
   "method paper(s) -- de Chaisemartin & D'Haultfoeuille (2020, 2024); ",
+  "de Chaisemartin, D'Haultfoeuille & Vazquez-Bare (2024); ",
   "Callaway & Sant'Anna (2021); Callaway, Goodman-Bacon & Sant'Anna (2024); ",
-  "Liu, Wang & Xu (2024); Goodman-Bacon (2021); Freyaldenhoven, Hansen & ",
+  "Liu, Wang & Xu (2024); Athey et al. (2021); Goodman-Bacon (2021); Freyaldenhoven, Hansen & ",
   "Shapiro (2019); Rambachan & Roth (2023); Kwon & Roth (2026) -- shown on ",
   "each estimator's help page.")

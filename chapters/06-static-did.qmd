@@ -1,56 +1,147 @@
 ---
-title: "Static DID_M — `didgpu_did_static()`"
+title: "Instantaneous effects: `didgpu_did_static()`"
 ---
 
-# Instantaneous DID_M — `didgpu_did_static()`
+```{r}
+#| include: false
+source("_common.R")
+```
 
-`didgpu_did_static()` implements the instantaneous, non-absorbing DiD
-estimator of @dechaisemartin2020twoway. Unlike most staggered-adoption
-methods, it allows treatment to switch **on and off** (non-absorbing)
-and is identified period-by-period without imposing an event-study
-structure.
+`didgpu_did_static()` computes the $DID_M$ estimator of
+@dechaisemartin2020twoway. It is meant for designs where treatment switches
+on and off, possibly many times, and where the effect of treatment in a period
+depends on the treatment in that period only. Effects can differ across units
+and periods.
+
+$DID_M$ was the authors' answer to a problem with the two-way fixed effects
+regression $Y_{it} = \alpha_i + \gamma_t + \beta D_{it} + \varepsilon_{it}$:
+when effects are heterogeneous, $\beta$ is a weighted average of the
+unit-period effects in which some weights can be negative. $DID_M$ is instead
+the average effect among switchers, in the periods when they switch.
+
+It matches `DIDmultiplegt::did_multiplegt()` with `mode = "old"`. If past
+treatment can affect current outcomes, use [`didgpu()`](03-dynamic-did.qmd),
+which estimates dynamic effects.
+
+## When to use it
+
+- Treatment switches on and off, possibly several times per unit.
+- Effects may differ across units and periods.
+- Past treatment does not affect current outcomes.
+
+## When not to use it
+
+- Effects build up or persist after treatment changes: use
+  [`didgpu()`](03-dynamic-did.qmd), which estimates dynamic effects.
+- Treatment is absorbing and you want an event study: use `didgpu()` or
+  [`didgpu_cs()`](04-callaway-santanna.qmd).
+
+## Assumptions
+
+- Parallel trends between switchers and units that keep their treatment.
+- No anticipation.
+- No dynamic effects: the outcome depends on current treatment only.
+- In each period with switchers, some units keep the treatment the switchers
+  had before.
 
 ## What it estimates
 
-For each unit-period $(i, t)$ where the unit *switches* between
-$t-1$ and $t$, the period-over-period outcome change
-$Y_{i,t} - Y_{i,t-1}$ is compared against the analogous change of
-**same-baseline stayers** (units with the same treatment value at
-$t-1$ that do not switch at $t$). Averaging over all switch events
-gives the unweighted DID_M; the cluster bootstrap provides SEs.
+In each period $t$, a "switcher in" is a unit untreated in $t - 1$ and treated
+in $t$; a "switcher out" is the reverse. Each switcher in is compared with
+units untreated in both periods, and each switcher out with units treated in
+both periods, through the change in outcomes from $t - 1$ to $t$. $DID_M$
+averages these comparisons over periods, weighting each by its number of
+switchers. Under parallel trends and no anticipation it is the average
+treatment effect among switchers at the time they switch.
 
-## Function signature
+With a treatment that takes more than two values, units whose treatment goes
+up or down from a level are compared with units that stay at it, and the
+estimate is per unit of treatment change.
 
-```{r sig, eval=FALSE}
-didgpu_did_static(
-  df,
-  outcome, group, time, treatment,
-  bootstrap_reps = 0L,
-  cluster        = NULL,
-  ci_level       = 95,
-  backend        = "auto",
-  seed           = NULL,
-  verbose        = TRUE
-)
+## Example
+
+The panel below has 150 units and 8 periods. Each period, each unit is
+treated or not at random, so treatment switches on and off. The effect of
+treatment differs across units: unit $i$'s effect is `tau[i]`, drawn between
+0 and 2.
+
+```{r}
+set.seed(4)
+n_units <- 150; n_periods <- 8
+tau  <- runif(n_units, 0, 2)
+p_on <- plogis(-1 + 1.5 * tau)
+
+panel <- expand.grid(period = seq_len(n_periods), unit = seq_len(n_units))
+panel$D <- rbinom(nrow(panel), 1, p_on[panel$unit])
+panel$Y <- rnorm(n_units)[panel$unit] + 0.2 * panel$period +
+  tau[panel$unit] * panel$D + rnorm(nrow(panel), sd = 0.5)
+head(panel)
 ```
 
-## Bit-for-bit equivalence target
+The true average effect among switchers is the mean of `tau` over switch
+events:
 
-Matches the
-[`DIDmultiplegt`](https://cran.r-project.org/package=DIDmultiplegt)
-package's `did_multiplegt(robust_dynamic = FALSE)` output.
+```{r}
+panel <- panel[order(panel$unit, panel$period), ]
+switch <- with(panel, unit == c(NA, head(unit, -1)) & D != c(NA, head(D, -1)))
+mean(tau[panel$unit[which(switch)]])
+```
 
-::: {.callout-tip}
-Full chapter with worked examples (including a non-absorbing toy
-panel where standard TWFE produces a wrong-sign coefficient) is in
-progress.
-:::
+```{r}
+fit <- didgpu_did_static(panel, outcome = "Y", group = "unit",
+                         time = "period", treatment = "D",
+                         verbose = FALSE)
+```
 
-## See also
+## Output
 
-* @dechaisemartin2020twoway — the method paper.
-* [`DIDmultiplegt`](https://cran.r-project.org/package=DIDmultiplegt) —
-  the reference R implementation.
+```{r}
+fit
+```
+
+The printout gives $DID_M$, its bootstrap standard error and confidence
+interval, and the number of switchers. Its closing lines are the package's
+own description of the estimator. Whatever that description says, $DID_M$
+assumes that past treatment does not affect current outcomes.
+
+```{r}
+#| include: false
+truth <- mean(tau[panel$unit[which(switch)]])
+```
+
+## Interpretation
+
+$DID_M$ is `r round(fit$did, 3)`, against a true average effect among
+switchers of `r round(truth, 3)`.
+
+## The result
+
+`fit$did` is the estimate, `fit$se` its standard error and `fit$ci` the
+confidence interval. `fit$per_period` breaks the estimate down by period and
+direction of switch:
+
+```{r}
+fit$per_period
+```
+
+## Standard errors
+
+Standard errors come from a bootstrap that resamples units (or the clusters
+named in `cluster`), as in `DIDmultiplegt`. The default is 100 draws.
+`bootstrap_reps = 0` returns the estimate alone. `weight` names a column of
+observation weights.
+
+## Pitfalls
+
+- If past treatment affects current outcomes, $DID_M$ does not estimate the
+  effect of current treatment. Use `didgpu()`.
+- With a treatment that takes several values, the estimate is per unit of
+  treatment change, not per switch.
+- The standard errors come from 100 bootstrap draws by default; increase
+  `bootstrap_reps` for the final version of a result.
+- `DIDmultiplegt` 2.1.0 returns `NaN` in `mode = "old"` because of a bug in
+  that package; see [Agreement with the reference
+  packages](12a-verification.qmd) for how to compare the two.
 
 ## References
 

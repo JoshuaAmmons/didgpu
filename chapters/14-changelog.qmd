@@ -1,23 +1,30 @@
 ---
 title: "Changelog"
+execute:
+  freeze: false
+code-link: false  # linking fect:: names loads GGally, which warns on load
 ---
 
-# Changelog
-
-The changelog is maintained in
+The changelog is kept in
 [`NEWS.md`](https://github.com/JoshuaAmmons/didgpu/blob/main/NEWS.md)
-in the package source. The chapter below is auto-rendered from that
-file on every build of the docs site.
+in the package source. This page shows that file as it was when the site was
+last built.
 
 ```{r changelog, echo=FALSE, results='asis'}
+invisible(suppressWarnings(requireNamespace("GGally", quietly = TRUE)))
 news_path <- file.path(rprojroot::find_root(rprojroot::is_r_package), "NEWS.md")
 if (file.exists(news_path)) {
   txt <- readLines(news_path, warn = FALSE)
   # Strip the top-level "# NEWS" heading if present so it doesn't duplicate
   # the page's H1.
   if (length(txt) && grepl("^# NEWS$", trimws(txt[1]))) txt <- txt[-1]
+  # Move every heading down one level, outside code blocks, so that each
+  # release is a section of this chapter rather than a chapter of its own.
+  in_code <- cumsum(grepl("^\\s*```", txt)) %% 2 == 1
+  head_line <- !in_code & grepl("^#+ ", txt)
+  txt[head_line] <- paste0("#", txt[head_line])
   cat(paste(txt, collapse = "\n"))
 } else {
-  cat("_(NEWS.md not found at build time — falling back to GitHub.)_\n")
+  cat("_(NEWS.md was not found at build time; see the link above.)_\n")
 }
 ```

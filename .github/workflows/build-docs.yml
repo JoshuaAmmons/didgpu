@@ -10,9 +10,18 @@ on:
     paths:
       - "index.qmd"
       - "_quarto.yml"
+      - "_common.R"
+      - "_freeze/**"
       - "chapters/**"
-      - "styles.css"
+      - "reference/**"
+      - "man/**"
+      - "tools/build-reference.R"
+      - "tools/post-render.R"
+      - "assets/**"
+      - "custom.scss"
+      - "custom-dark.scss"
       - "references.bib"
+      - "paper/benchmarks/results.csv"
       - "NEWS.md"
       - "README.md"
       - "DESCRIPTION"
@@ -44,11 +53,14 @@ jobs:
           r-version: "release"
           use-public-rspm: true
 
-      # Docs-only dependencies. Every chunk in index.qmd and chapters/**
-      # is `eval: false`, so rendering executes no R code and needs none
-      # of the package's Suggests -- only knitr/rmarkdown to process the
-      # chunks. Installing Suggests here pulled in heavyweight compiled
-      # packages (polars is Rust, fect is C++) that the runner cannot
+      # Docs-only dependencies. The chapters whose code runs (the
+      # estimator chapters, the verification chapter and others) are
+      # rendered locally and their results committed in _freeze/, so this
+      # step does not run them and needs none of the package's Suggests.
+      # Only the changelog chapter runs here (it reads NEWS.md, with
+      # rprojroot), and knitr/rmarkdown process the chunks. Installing
+      # Suggests here pulled in heavyweight compiled packages
+      # (polars is Rust, fect is C++) that the runner cannot
       # build, which failed this step while the site itself needs
       # nothing from them.
       - name: Install R deps

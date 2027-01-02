@@ -1,0 +1,85 @@
+<script>
+// "Copy page as Markdown": copies this page's content for pasting into an
+// editor or an AI assistant. Uses the page's .llms.md file when the site has
+// one, and otherwise converts the rendered page.
+(function () {
+  function txt(n) { return (n.textContent || "").replace(/\s+/g, " ").trim(); }
+  function inline(n) {
+    var out = "";
+    n.childNodes.forEach(function (c) {
+      if (c.nodeType === 3) { out += c.textContent.replace(/\s+/g, " "); return; }
+      if (c.nodeType !== 1) return;
+      var t = c.tagName;
+      if (t === "CODE") out += "`" + c.textContent + "`";
+      else if (t === "A") { var h = c.getAttribute("href") || ""; var s = inline(c);
+        out += (h && !h.startsWith("#") && s) ? "[" + s + "](" + new URL(h, location.href).href + ")" : s; }
+      else if (t === "STRONG" || t === "B") out += "**" + inline(c) + "**";
+      else if (t === "EM" || t === "I") out += "*" + inline(c) + "*";
+      else if (c.classList.contains("math")) out += c.textContent;
+      else if (t !== "BUTTON" && t !== "SCRIPT") out += inline(c);
+    });
+    return out;
+  }
+  function block(n, out) {
+    n.childNodes.forEach(function (c) {
+      if (c.nodeType !== 1) return;
+      var t = c.tagName;
+      if (c.matches(".didgpu-copy-md, script, style, nav, .anchorjs-link, .code-copy-button")) return;
+      if (/^H[1-6]$/.test(t)) {
+        var h = c.cloneNode(true); h.querySelectorAll(".header-section-number, .anchorjs-link").forEach(function (x) { x.remove(); });
+        out.push("#".repeat(+t[1]) + " " + txt(h)); out.push("");
+      }
+      else if (t === "P") { out.push(inline(c).trim()); out.push(""); }
+      else if (t === "PRE") {
+        var lang = c.classList.contains("r") || c.querySelector(".r") ? "r" : "";
+        out.push("```" + lang); out.push(c.textContent.replace(/\n$/, "")); out.push("```"); out.push("");
+      }
+      else if (t === "UL" || t === "OL") {
+        var i = 0;
+        c.querySelectorAll(":scope > li").forEach(function (li) { i++; out.push((t === "OL" ? i + ". " : "- ") + inline(li).trim()); });
+        out.push("");
+      }
+      else if (t === "TABLE") {
+        var rows = Array.from(c.querySelectorAll("tr")).map(function (r) {
+          return "| " + Array.from(r.children).map(function (td) { return inline(td).trim().replace(/\|/g, "\\|"); }).join(" | ") + " |";
+        });
+        if (rows.length) { var k = c.querySelector("tr").children.length;
+          rows.splice(1, 0, "|" + " --- |".repeat(k)); out.push(rows.join("\n")); out.push(""); }
+      }
+      else if (t === "IMG") { out.push("![" + (c.getAttribute("alt") || "") + "](" + c.src + ")"); out.push(""); }
+      else block(c, out);
+    });
+  }
+  function pageMarkdown() {
+    var main = document.querySelector("main#quarto-document-content") || document.querySelector("main");
+    var out = ["Source: " + location.href, ""];
+    block(main, out);
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
+  function copy(text, btn, status) {
+    var done = function () { status.textContent = "Copied"; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy page as Markdown"; status.textContent = ""; }, 2000); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta);
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var host = document.querySelector("#quarto-margin-sidebar") || document.querySelector("main");
+    if (!host) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "didgpu-copy-md"; btn.textContent = "Copy page as Markdown";
+    var status = document.createElement("span"); status.className = "visually-hidden"; status.setAttribute("aria-live", "polite");
+    btn.addEventListener("click", function () {
+      var mdUrl = location.pathname.replace(/\/$/, "/index.html").replace(/\.html$/, ".llms.md");
+      fetch(mdUrl).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+        .then(function (t) { copy(t, btn, status); })
+        .catch(function () { copy(pageMarkdown(), btn, status); });
+    });
+    var wrap = document.createElement("div"); wrap.appendChild(btn); wrap.appendChild(status);
+    if (host.id === "quarto-margin-sidebar") host.insertBefore(wrap, host.firstChild); else host.appendChild(wrap);
+  });
+})();
+</script>

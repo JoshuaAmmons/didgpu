@@ -1,0 +1,265 @@
+---
+title: "Why the usual regression can fail when cities start in different years"
+code-fold: true
+code-summary: "Show the R code"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+library(ggplot2)
+signed <- function(x) if (x > 0) paste0("+", x) else if (x < 0) paste0("\u2212", abs(x)) else "0"
+k  <- function(x) paste(x, "thousand")
+sk <- function(x) paste(signed(x), "thousand")
+```
+
+*Cities raised their minimum wage in different years. Can't I just run one
+regression with a variable for the policy?* A *regression* finds the numbers
+that best describe an outcome, here jobs, as a sum of parts, such as a
+constant for each city plus an amount added when the policy is in place. This
+one is the standard tool, and with more than two periods it is what most
+people mean by difference-in-differences. This page builds a small example where the right
+answer is known exactly, shows the regression missing it, and shows why.
+
+## Three cities, five years
+
+The numbers are invented and show nothing about real minimum wages. Each city
+would have had 10 thousand jobs every year without the policy, so the cities
+move in parallel and parallel trends holds exactly. Any error below comes from
+the method, not from the data.
+
+- City A adopts the policy in year 3. Its effect grows: `r sk(1)` jobs in
+  year 3, `r sk(2)` in year 4 and `r sk(3)` in year 5.
+- City B adopts it in year 5, with an effect of `r sk(1)`.
+- City C never adopts it.
+
+```{r}
+effect <- function(city, year) {
+  if (city == "A" && year >= 3) return(year - 2)   # 1, 2, 3 in years 3, 4, 5
+  if (city == "B" && year >= 5) return(1)
+  0
+}
+panel <- expand.grid(year = 1:5, city = c("A", "B", "C"), stringsAsFactors = FALSE)
+panel$effect <- mapply(effect, panel$city, panel$year)
+panel$D      <- as.integer(panel$effect > 0)      # 1 in the years a city has the policy
+panel$jobs   <- 10 + panel$effect
+wide <- reshape(panel[, c("city", "year", "jobs", "D")], idvar = "city",
+                timevar = "year", direction = "wide")
+cells <- sapply(1:5, function(y) ifelse(wide[[paste0("D.", y)]] == 1,
+                                        paste0("**", wide[[paste0("jobs.", y)]], "**"),
+                                        wide[[paste0("jobs.", y)]]))
+knitr::kable(data.frame(paste("City", wide$city), cells),
+             col.names = c("", paste("Year", 1:5)), align = "lrrrrr",
+             caption = "Jobs, in thousands (invented numbers). Bold: years with the policy.")
+```
+
+## The regression
+
+The usual regression is called *two-way fixed effects*. It explains jobs with
+a *treatment indicator*, a variable equal to 1 for a city in a year when it
+has the policy and 0 otherwise, plus a separate constant for each city and
+one for each year. These constants are the *fixed effects*: the city ones
+absorb permanent differences between cities, and the year ones absorb
+anything that moves all cities together in a given year. The coefficient on
+the treatment indicator is read as the effect of the policy.
+
+```{r}
+twfe <- lm(jobs ~ D + factor(city) + factor(year), data = panel)
+twfe_est <- unname(coef(twfe)["D"])
+truth_avg <- mean(panel$effect[panel$D == 1])
+```
+
+There are `r sum(panel$D)` city-years with the policy, with true effects of
+`r paste(panel$effect[panel$D == 1], collapse = ", ")` thousand jobs, which
+average `r k(truth_avg)`. The regression reports `r k(round(twfe_est, 4))`. The
+data have no noise and parallel trends holds, yet the regression is
+`r k(round(truth_avg - twfe_est, 4))` too low.
+
+```{r}
+#| include: false
+stopifnot(abs(twfe_est - 1.3125) < 1e-9, truth_avg == 1.75)
+```
+
+## Why: a treated city used as a comparison
+
+With several cities and years, the regression's coefficient is a weighted
+average of comparisons between groups of cities: one group that starts the
+policy against another, before and after the start, often averaged over
+several years on each side [@goodmanbacon2021difference]. Some of those
+comparisons use a city that already has the policy as the comparison. The
+simplest case to see is city B, which adopts the policy in year 5, over the
+single step from year 4 to year 5:
+
+```{r}
+change <- function(c, y0, y1) panel$jobs[panel$city == c & panel$year == y1] -
+                               panel$jobs[panel$city == c & panel$year == y0]
+b_vs_c <- change("B", 4, 5) - change("C", 4, 5)
+b_vs_a <- change("B", 4, 5) - change("A", 4, 5)
+knitr::kable(data.frame(
+  comparison = c("City B against city C", "City B against city A"),
+  calc = c(sprintf("(%s) \u2212 (%s)", signed(change("B", 4, 5)), signed(change("C", 4, 5))),
+           sprintf("(%s) \u2212 (%s)", signed(change("B", 4, 5)), signed(change("A", 4, 5)))),
+  answer = c(sk(b_vs_c), sk(b_vs_a))),
+  col.names = c("Year 4 to year 5", "Change in B minus change in the other", "Estimate of B's effect"),
+  align = "lcr")
+```
+
+Compared with C, which never adopts the policy, B's effect comes out as
+`r sk(b_vs_c)`, the truth. Compared with A, it comes out as `r sk(b_vs_a)`.
+City A did nothing new between years 4 and 5, but its effect was still
+growing, from `r k(effect("A", 4))` to `r k(effect("A", 5))`, so its jobs rose
+by `r k(change("A", 4, 5))`. Using A as the comparison subtracts that growth
+and cancels B's effect. The regression includes comparisons like this one,
+and here they pull the estimate down. With other patterns of effects they
+can push it past zero, to the wrong sign [@dechaisemartin2020twoway].
+
+```{r}
+#| include: false
+stopifnot(b_vs_c == 1, b_vs_a == 0)
+```
+
+```{r}
+#| label: fig-staggered
+#| fig-cap: "From year 4 to year 5, city B gains 1 thousand jobs when its policy starts, and so does city A, whose effect is still growing. Compared with A, B seems to gain nothing; compared with C, which never adopts the policy, B gains its true 1 thousand."
+#| fig-alt: "Line chart of jobs in thousands in three cities over years 1 to 5. City C stays at 10. City B stays at 10 until year 5, when it reaches 11. City A stays at 10 until year 2, then rises to 11, 12 and 13 in years 3 to 5. Filled points mark years with the policy. Between years 4 and 5, both A and B rise by 1."
+#| fig-width: 6.5
+#| fig-height: 4
+panel$status <- ifelse(panel$D == 1, "with the policy", "without the policy")
+ggplot(panel, aes(year, jobs, colour = city)) +
+  annotate("rect", xmin = 3.85, xmax = 5.15, ymin = 9.6, ymax = 13.4,
+           fill = "#f3f4f6", colour = NA) +
+  annotate("text", x = 4.5, y = 13.6, label = "year 4 to year 5",
+           colour = "#59636e", size = 3.5) +
+  geom_line(linewidth = 1, position = position_dodge(width = 0.12)) +
+  geom_point(aes(shape = status), size = 2.8, stroke = 1.1,
+             position = position_dodge(width = 0.12)) +
+  scale_shape_manual(values = c("with the policy" = 16, "without the policy" = 1)) +
+  scale_colour_manual(values = c(A = "#0a6b72", B = "#b35c00", C = "#59636e"),
+                      labels = c(A = "City A (from year 3)", B = "City B (from year 5)",
+                                 C = "City C (never)")) +
+  annotate("text", x = 5.2, y = c(13, 11, 10), hjust = 0,
+           label = c("City A, from year 3", "City B, from year 5", "City C, never"),
+           colour = c("#0a6b72", "#b35c00", "#59636e")) +
+  scale_x_continuous(breaks = 1:5, labels = paste("Year", 1:5),
+                     expand = expansion(add = c(0.3, 1.6))) +
+  labs(x = NULL, y = "Jobs (thousands)", colour = NULL, shape = NULL) +
+  guides(colour = "none") +
+  theme(legend.position = "bottom")
+```
+
+## Comparing only with cities that have not started yet
+
+The estimators in didgpu avoid these comparisons. `didgpu()`, for example,
+compares each city that starts the policy with cities that have not started
+it yet, measuring both from the year before the start
+[@dechaisemartin2024dynamic]. For the effect in a city's first year with the
+policy, that means:
+
+- city A from year 2 to year 3, against B and C, neither of which has it yet;
+- city B from year 4 to year 5, against C only, because A already has it.
+
+```{r}
+first_year <- c(A = change("A", 2, 3) - mean(c(change("B", 2, 3), change("C", 2, 3))),
+                B = change("B", 4, 5) - change("C", 4, 5))
+```
+
+Both comparisons give `r sk(first_year[["A"]])`, the true first-year effect. `didgpu()` is built for data with many units, so
+here is the same example with ten copies of each city, still without noise:
+
+```{r}
+copies <- do.call(rbind, lapply(1:10, function(i) transform(panel, unit = paste0(city, i))))
+fit <- didgpu(copies, outcome = "jobs", group = "unit", time = "year",
+              treatment = "D", effects = 3, graph_off = TRUE)
+est <- didgpu_tidy(fit)
+est <- est[est$kind == "effect", ]
+knitr::kable(data.frame(year = c("First", "Second", "Third"),
+                        estimate = round(est$estimate, 6), truth = c(1, 2, 3)),
+             col.names = c("Year with the policy", "didgpu() estimate (thousand jobs)", "True effect"),
+             align = "lrr")
+```
+
+```{r}
+#| include: false
+stopifnot(nrow(est) == 3, max(abs(est$estimate - c(1, 2, 3))) < 1e-10,
+          all(first_year == 1))
+```
+
+The estimates are the effects we built in, where the regression gave a single
+`r k(round(twfe_est, 4))`.
+
+## Practice
+
+**1.** The problem above came from A's effect growing. Try two other cases.
+(a) A's effect stays at `r k(1)` jobs in every year after it starts. (b) A's
+effect stays at `r k(2)` every year, while B's is `r k(1)`: the effects
+differ between cities but do not change over time. In each case, what does the
+comparison of B against A from year 4 to year 5 give, and what does the
+regression give?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+# Build jobs from given effects for A and B, then run the two calculations.
+case <- function(eff_a, eff_b) {
+  d <- panel
+  d$effect <- ifelse(d$city == "A" & d$year >= 3, eff_a,
+              ifelse(d$city == "B" & d$year >= 5, eff_b, 0))
+  d$jobs <- 10 + d$effect
+  ch <- function(c) d$jobs[d$city == c & d$year == 5] - d$jobs[d$city == c & d$year == 4]
+  c(b_vs_a = ch("B") - ch("A"),
+    regression = unname(coef(lm(jobs ~ D + factor(city) + factor(year), d))["D"]),
+    simple_average = mean(d$effect[d$D == 1]))
+}
+res <- rbind("(a) A's effect 1 every year, B's 1" = case(1, 1),
+             "(b) A's effect 2 every year, B's 1" = case(2, 1))
+knitr::kable(apply(res, 2, function(x) sprintf("%.3f", x)), align = "rrr",
+             col.names = c("B against A, year 4 to 5", "Regression", "Average of true effects"))
+```
+
+```{r}
+#| include: false
+stopifnot(res[1, "b_vs_a"] == 1, abs(res[1, "regression"] - 1) < 1e-9,
+          res[2, "b_vs_a"] == 1, abs(res[2, "regression"] - 1.625) < 1e-9,
+          res[2, "simple_average"] == 1.75)
+w_a <- (res[2, "regression"] - 1) / (2 - 1)   # weight on A when the answer is w*2 + (1 - w)*1
+```
+
+In both cases A's jobs do not change from year 4 to year 5, so comparing B
+with A gives B's true effect, `r sk(res[1, "b_vs_a"])`. The bad comparison on
+this page needs an effect that grows, or shrinks, over time.
+
+In case (a) every effect is `r k(1)`, and the regression gives
+`r k(round(res[1, "regression"], 4))`, the right answer.
+
+Case (b) is different. Every comparison is now valid, but the regression gives
+`r k(round(res[2, "regression"], 4))`, not the simple average of the four true
+effects, `r k(res[2, "simple_average"])`. When effects differ between cities
+and stay constant, the regression still averages the right effects, but with
+its own weights: here `r round(w_a, 3)` on city A's effect and
+`r round(1 - w_a, 3)` on city B's, where A has three of the four city-years
+with the policy. The answer is a fair average of true effects, just not the
+one most people would expect.
+:::
+
+**2.** Using only years 2 and 3, compare city A with city C. Can a comparison
+with a city that never adopts the policy suffer from the problem on this page?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+a_vs_c <- change("A", 2, 3) - change("C", 2, 3)
+```
+
+It gives `r sk(change("A", 2, 3))` minus `r sk(change("C", 2, 3))`, or
+`r sk(a_vs_c)`, A's true first-year effect. A city that never adopts the
+policy has no effect of its own that could grow, so it never cancels
+anything. The risk is only in comparisons with cities that already have the
+policy.
+:::
+
+## References
+
+::: {#refs}
+:::

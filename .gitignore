@@ -93,7 +93,8 @@ tests/testthat/testthat-problems.rds
 # ----------------------------------------------------------------------------
 # Quarto build artifacts (NOT /docs/ -- that is the published static site)
 # ----------------------------------------------------------------------------
-/_freeze/
+# /_freeze/ is committed: it holds the output of the executed chapters,
+# rendered locally, so the docs build in CI does not need to run R code.
 /_site/
 /_book/
 /.quarto/
@@ -104,3 +105,8 @@ paper/benchmarks/pilot/
 paper/benchmarks/results/
 paper/benchmarks/full.csv
 paper/benchmarks/pilot.csv
+
+**/*.quarto_ipynb
+
+# Checkpoints written while the docs build
+/docs-example-checkpoints/

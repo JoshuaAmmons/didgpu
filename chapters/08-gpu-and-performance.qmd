@@ -1,38 +1,96 @@
 ---
-title: "GPU & performance"
+title: "GPU and performance"
 ---
 
-# GPU & performance
+```{r}
+#| include: false
+source("_common.R")
+```
 
-Measured times and memory, against the packages didgpu follows:
+Measured times and memory, against the packages didgpu follows. They were
+measured on 20 December 2026, before version 0.2.2. Every number in this
+table is read from the benchmark results file when the book is built.
 
-| Task (staggered panel, 12 periods) | Original package | didgpu, no GPU | didgpu, GPU |
-|---|---|---|---|
-| `didgpu()`, 1,000 units | 1.9 s, 6.6 GB | 0.5 s, 0.6 GB | 0.5 s, 0.9 GB |
-| `didgpu()`, 20,000 units | 5.4 s, 9.0 GB | 4.1 s, 0.7 GB | 7.1 s, 1.0 GB |
-| `didgpu()`, 100,000 units | 20 s, 22 GB | 26 s, 1.3 GB | 29 s, 1.8 GB |
-| `didgpu()`, 1,000 units, 100 bootstrap draws | 538 s | 28 s (5.6 s with 12 workers) | 49 s |
-| `didgpu()`, `continuous = 1`, 400 units | 8.3 s, 25 GB | 0.6 s, 0.6 GB | - |
-| `didgpu_cs()`, 100,000 units | 4.0 s | 11 s | 11 s |
-| `didgpu_cs()`, 5,000 units, 1,000 bootstrap draws | 0.8 s | 27 s | 1.4 s |
-| `didgpu_cs()`, 100,000 units, 1,000 bootstrap draws | 15 s | 689 s | 9.3 s |
-| `didgpu_cs_continuous()`, 100,000 units, 1,000 draws | 54 s | 6.8 s | - |
-| `didgpu_fect()`, `mc`, 5,000 units, 30 periods | 587 s | 11 s | - |
-| `didgpu_fect()`, `ife`, 5,000 units, 30 periods | 1.2 s | 2.0 s | - |
+Each didgpu column is one value of the `backend` argument, as measured: `"r"`
+and `"cpu"` run on the CPU, `"cuda"` on the GPU. Without a CUDA build,
+`didgpu()` uses `"cpu"` by default, and `didgpu_cs()` runs in R whatever you
+ask for except `"cuda"` (see [What `backend` does](#what-backend-does)).
 
-Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0,
-December 2026) against 'DIDmultiplegtDYN' 2.4.1, 'did' 2.5.1, 'fect' 2.4.1 and
-'contdid' 0.1.3, at matched settings. GB is the peak memory the R process
-reserved. The packages gave the same estimates in every comparison.
+| Task | Original package | didgpu `"r"` | didgpu `"cpu"` | didgpu `"cuda"` |
+|---|---|---|---|---|
+| `didgpu()`, 1,000 units | `r bench_cell("dcdh", 0, 1000, "ref")` | `r bench_cell("dcdh", 0, 1000, "r")` | `r bench_cell_or("dcdh", 0, 1000, "cpu")` | `r bench_cell("dcdh", 0, 1000, "cuda")` |
+| `didgpu()`, 20,000 units | `r bench_cell("dcdh", 0, 20000, "ref")` | `r bench_cell("dcdh", 0, 20000, "r")` | `r bench_cell_or("dcdh", 0, 20000, "cpu")` | `r bench_cell("dcdh", 0, 20000, "cuda")` |
+| `didgpu()`, 100,000 units | `r bench_cell("dcdh", 0, 1e5, "ref")` | `r bench_cell("dcdh", 0, 1e5, "r")` | `r bench_cell_or("dcdh", 0, 1e5, "cpu")` | `r bench_cell("dcdh", 0, 1e5, "cuda")` |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | `r bench("dcdh", 100, 1000, "ref")` | `r bench("dcdh", 100, 1000, "r")` (`r bench("dcdh", 100, 1000, "r12")` with 12 workers) | `r bench_cell_or("dcdh", 100, 1000, "cpu", mem = FALSE)` | `r bench("dcdh", 100, 1000, "cuda")` |
+| `didgpu()`, `continuous = 1`, 400 units | `r bench_cell("dcdh", 0, 400, "ref", variant = "cont1")` | `r bench_cell("dcdh", 0, 400, "r", variant = "cont1")` | runs as `"r"` | not measured |
+| `didgpu_cs()`, 100,000 units | `r bench("cs", 0, 1e5, "ref")` | `r bench("cs", 0, 1e5, "r")` | runs as `"r"` | `r bench("cs", 0, 1e5, "cuda")` |
+| `didgpu_cs()`, 5,000 units, 1,000 multiplier-bootstrap draws | `r bench("cs", 1000, 5000, "ref")` | `r bench("cs", 1000, 5000, "r")` | runs as `"r"` | `r bench("cs", 1000, 5000, "cuda")` |
+| `didgpu_cs()`, 100,000 units, 1,000 multiplier-bootstrap draws | `r bench("cs", 1000, 1e5, "ref")` | `r bench("cs", 1000, 1e5, "r")` | runs as `"r"` | `r bench("cs", 1000, 1e5, "cuda")` |
+| `didgpu_cs_continuous()`, 100,000 units, 2 periods, 1,000 draws | `r bench("contdid", 1000, 1e5, "ref", T = 2)` | `r bench("contdid", 1000, 1e5, "r", T = 2)` | no backends | no backends |
+
+```{r}
+#| include: false
+shown <- .bench[.bench$exp %in% c("dcdh", "cs", "contdid") & .bench$status == "ok" &
+                .bench$tool != "ref" & !is.na(.bench$max_est_diff), ]
+max_shown_diff <- max(as.numeric(shown$max_est_diff))
+```
+
+Median times on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell, R 4.6.0)
+against `DIDmultiplegtDYN` 2.4.1, `did` 2.5.1 and `contdid` 0.1.3, at matched
+settings, on simulated staggered panels with 12 periods (2 periods for
+`didgpu_cs_continuous()`, which, like `contdid`, needs exactly two). Both
+`didgpu_cs()` and `did::att_gt()` were run with the doubly robust estimator
+(`est_method = "DR"` and `"dr"`), named in the call, so the change of
+`didgpu_cs()`'s default in 0.2.3 does not affect these times; the bootstraps
+were multiplier bootstraps in both, not `didgpu_cs()`'s default cluster
+bootstrap. GB is the
+peak memory the R process reserved (its committed memory, as Windows reports
+it), which can be more than it actually touched. In every `didgpu()`, `didgpu_cs()` and
+`didgpu_cs_continuous()` run in the results file, the estimates differed from
+the original package's by at most about `r format(max_shown_diff, digits = 2)`
+(the results file rounds these differences to two significant digits). The
+script is
+[`paper/benchmarks/run.R`](https://github.com/JoshuaAmmons/didgpu/tree/main/paper/benchmarks),
+and every result is in `results.csv` in the same folder.
+
+Timings for `didgpu_fect()` are not shown. Version 0.2.2 replaced its fitting
+algorithm with fect's own, which runs on the CPU, and it has not been timed
+against `fect` since.
+
+## Where didgpu is slower
+
+```{r}
+#| include: false
+stopifnot(
+  bench_value("dcdh", 0, 1e5, "cpu") > bench_value("dcdh", 0, 1e5, "ref"),
+  bench_value("cs", 0, 1e5, "r") > bench_value("cs", 0, 1e5, "ref"),
+  bench_value("cs", 1000, 5000, "r") > bench_value("cs", 1000, 5000, "ref"),
+  bench_value("dcdh", 100, 1000, "cuda") > bench_value("dcdh", 100, 1000, "r"),
+  bench_value("dcdh", 0, 20000, "cuda") > bench_value("dcdh", 0, 20000, "cpu"),
+  bench_value("dcdh", 0, 1e5, "cuda") > bench_value("dcdh", 0, 1e5, "cpu")
+)
+```
+
+Without a bootstrap, the original packages were faster on the largest
+panels: `r bench("dcdh", 0, 1e5, "ref")` against `r bench("dcdh", 0, 1e5, "cpu")`
+for `didgpu()` on 100,000 units with `"cpu"`, and `r bench("cs", 0, 1e5, "ref")` against
+`r bench("cs", 0, 1e5, "r")` for `didgpu_cs()`. Without a GPU, the bootstrap of
+`didgpu_cs()` is much slower than `did`'s: `r bench("cs", 1000, 5000, "r")`
+against `r bench("cs", 1000, 5000, "ref")` for 1,000 draws on 5,000 units. And the GPU
+slows `didgpu()` down: on 20,000 units it took `r bench("dcdh", 0, 20000, "cuda")`
+against `r bench("dcdh", 0, 20000, "cpu")` with `"cpu"`, and its bootstrap took
+`r bench("dcdh", 100, 1000, "cuda")` against `r bench("dcdh", 100, 1000, "r")`
+on the CPU. On a machine where the CUDA backend is built, `backend = "auto"`
+picks the GPU for `didgpu()`, so pass `backend = "cpu"` there to avoid it.
 
 ## When a GPU pays for itself
 
-* **`didgpu_cs()` with `bootstrap_reps` above zero.** Without a GPU this is much
-  slower than `did`; with one it is about level, and faster from 100,000 units.
-* **`didgpu_fect(method = "mc")`** on very large panels (90 s instead of 123 s at
-  20,000 units and 30 periods).
+One job gains from a GPU: `didgpu_cs()` with `bootstrap_reps` above zero.
+Without a GPU this bootstrap is much slower than `did`'s; with one it is about
+as fast, and faster from 100,000 units.
 
-For `didgpu()` use `n_workers` rather than the GPU to speed up a bootstrap.
+For `didgpu()`, use `n_workers` rather than the GPU to speed up a bootstrap.
+`didgpu_fect()` runs on the CPU even when a GPU is available.
 
 ## Setup
 
@@ -49,36 +107,44 @@ The short version:
 * Reinstall didgpu from source. Verify with
   `didgpu::didgpu_has_cuda_support()`.
 
-## Picking a backend
+## What `backend` does
 
-```{r backend-choice, eval=FALSE}
-fit <- didgpu(panel, ..., backend = "auto")
-```
+The `backend` argument means something different in each function. In all of
+them, a GPU is used only if the CUDA backend was built when didgpu was
+installed (`didgpu_has_cuda_support()` returns `TRUE`).
 
-`backend = "auto"` does the right thing:
+`didgpu()`
 
-1. If CUDA is compiled in, it uses CUDA where a GPU kernel exists;
-2. otherwise it falls back to the Rcpp backend (`cpu`);
-3. and if that path doesn't support a feature you asked for (controls,
-   continuous treatment, normalized estimator), it falls back further
-   to the pure-R backend.
+- `"auto"`, the default, picks the first backend available out of `"cuda"`,
+  `"cpu"` and `"r"`. On a machine without the CUDA backend that is `"cpu"`.
+- `"cuda"` computes the effects on the GPU and the placebos in R. It stops
+  with an error if the CUDA backend was not built.
+- `"cpu"` computes the effects and placebos in C++.
+- `"r"` computes everything in R. `"reference"` calls
+  `DIDmultiplegtDYN::did_multiplegt_dyn()` itself.
+- The GPU and C++ code handle only a plain design. With `controls`, `weight`,
+  `continuous`, `trends_nonparam`, `trends_lin`, `normalized`,
+  `same_switchers`, `same_switchers_pl`, `only_never_switchers`, `predict_het`
+  or `less_conservative_se`, both run the call in R instead; `"cuda"` prints a
+  message when it does, `"cpu"` does not.
 
-You can force a backend explicitly with `backend = "r"`, `"cpu"`,
-or `"cuda"`. The output of any backend is bit-for-bit identical on
-the deterministic point estimate; only the bootstrap RNG stream
-differs between the GPU and CPU bootstraps (the SEs converge as
-B → ∞).
+`didgpu_cs()`
 
-## Bookkeeping: which Blackwell card?
+- `"auto"`, `"r"`, `"cpu"` and `"reference"` all run in R, so the bootstrap
+  standard errors for a given `seed` are the same on every machine.
+- `"cuda"` runs the bootstrap on the GPU, with random draws of its own. If the
+  CUDA backend was not built, or the call has `weight`, it runs in R instead,
+  without a message.
 
-If you have a current-generation Blackwell card (RTX PRO Blackwell,
-RTX 50-series), make sure you're on **didgpu ≥ 0.1.1** — earlier
-versions silently returned all-zero CUDA results on Blackwell because
-the kernels were compiled only for sm_75–sm_90. The fix added
-`sm_120` and a `compute_120` PTX fallback; this is in every release
-from 0.1.1 onward.
+`didgpu_fect()` runs on the CPU whatever `backend` says.
 
-::: {.callout-tip}
-A full benchmark chapter with reproducible bench scripts and per-method
-profiling output is in progress.
-:::
+Every backend gives the same point estimates. Only GPU bootstraps differ,
+because they draw their own random numbers; their standard errors differ from
+the CPU's by simulation noise.
+
+## Blackwell cards
+
+On a Blackwell card (RTX 50 series, RTX PRO Blackwell), use didgpu 0.1.1 or
+later. Earlier versions compiled the kernels only for `sm_75` to `sm_90`, and
+returned zeros on Blackwell without an error. 0.1.1 added `sm_120` and a
+`compute_120` PTX target.

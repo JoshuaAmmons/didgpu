@@ -1,94 +1,316 @@
 ---
-title: "Welcome"
+title: "didgpu"
+body-classes: didgpu-home
+toc: false
 ---
 
-# Welcome to didgpu {.unnumbered}
+```{r}
+#| include: false
+source("_common.R")
+```
 
-**didgpu** is a single R package that gives you five published
-heterogeneity-robust difference-in-differences estimator families,
-each with:
+::: {.didgpu-hero}
+::: {}
+# didgpu {.unnumbered .unlisted}
 
-- ⚡ an optional **CUDA backend** for the bootstrap of `didgpu_cs()` and for
-  matrix completion on very large panels;
-- 💾 **per-cell checkpointing to disk**, so a 12-hour cluster bootstrap that
-  crashes at hour 11 resumes from cell 10,994 instead of starting over;
-- 🎯 results that **agree with the reference R packages**
-  (`DIDmultiplegtDYN`, `did`, `fect`, ...), checked on thousands of random
-  panels.
+<p class="lead">Run difference-in-differences on big panels, right on your laptop.</p>
 
-You can use any of the estimators from a single, consistent interface, mix
-GPU and CPU backends per call, and resume any long-running fit after a
-crash, an OOM, or a reboot.
+Big panels can eat up your computer's memory, and bootstrapping them can be
+slow. `didgpu()` was built to fix both. With 100,000 units, it took about
+`r bench("dcdh", 0, 1e5, "r", what = "gb")` of memory, while
+`DIDmultiplegtDYN`, the package it's based on, took about
+`r bench("dcdh", 0, 1e5, "ref", what = "gb")`. With 1,000 units, 100
+bootstrap draws finished in
+[`r round(bench_value("dcdh", 100, 1000, "r"))` seconds instead of
+`r round(bench_value("dcdh", 100, 1000, "ref") / 60)` minutes](#speed-and-memory).
 
-## The five estimator families
+You also get six published estimators in one package, so you can try another
+method without learning a new tool.
+[Five are checked](chapters/12a-verification.qmd) against their authors' own R
+packages. You don't need a GPU.
 
-| Family | Function | Reference |
-|---|---|---|
-| Dynamic, heterogeneity-robust DiD | `didgpu()` | de Chaisemartin & D'Haultfoeuille (2024) |
-| Callaway-Sant'Anna staggered DiD | `didgpu_cs()` | Callaway & Sant'Anna (2021) |
-| Fixed-effects counterfactual (FEct/IFEct/MC) | `didgpu_fect()` | Liu, Wang & Xu (2024); Athey et al. (2021) |
-| Instantaneous DID_M (non-absorbing binary) | `didgpu_did_static()` | de Chaisemartin & D'Haultfoeuille (2020) |
-| Continuous treatment, no stayers | `didgpu_did_continuous()` | de Chaisemartin & D'Haultfoeuille (2024) |
+::: {.didgpu-actions}
+[Get started](chapters/02-quickstart.qmd){.btn .btn-primary}
+[New to difference-in-differences? Start here](chapters/L1-four-numbers.qmd){.btn .btn-outline-primary}
+[Choose an estimator](chapters/02b-choosing-estimator.qmd){.btn .btn-outline-primary}
+[Source on GitHub](https://github.com/JoshuaAmmons/didgpu){.didgpu-gh}
+:::
 
-Each one has a chapter in this book.
+<p class="didgpu-byline">By Joshua Ammons and George Agbesi</p>
+:::
 
-## Why "GPU"?
+<img src="assets/logo.png" alt="didgpu logo: a small event-study plot inside a hexagon">
+:::
 
-Two jobs gain from one: the bootstrap of `didgpu_cs()`, and matrix completion
-on very large panels. For the rest the GPU makes little difference, and the
-gain over `DIDmultiplegtDYN` comes from using much less memory. The measured
-times are in [Chapter 8](chapters/08-gpu-and-performance.qmd).
+## What it does {.unnumbered}
 
-**You do not need a GPU to use didgpu.** All five estimators have pure-R
-and Rcpp fallbacks; the GPU backend is optional and detected at install
-time. CRAN's build farm does not have a GPU and the package still
-installs and runs correctly there.
+Difference-in-differences estimates the effect of a policy or event by
+comparing how outcomes changed for the units it affected with how they
+changed, over the same periods, for units it did not affect. When units are
+treated at different times, or the effect changes over time, the usual
+two-way fixed effects regression can give a misleading answer. didgpu
+implements six estimators designed for those cases, behind one interface.
+Five of them are checked against the R packages written by their authors. If
+the terms are new to you, start with [Key terms](chapters/02a-key-terms.qmd).
 
-## Why "checkpointed"?
+## Install {.unnumbered}
 
-Long bootstrap runs *will* die at some point — OOM, power outage,
-Windows update reboot, network blip on a slurm node. didgpu writes one
-small RDS file per bootstrap replicate. If the run dies, you re-launch
-exactly the same command and it picks up from where it stopped. No code
-changes, no `tryCatch` plumbing, no babysitting.
+```{r}
+#| label: home-install
+#| echo: false
+#| output: asis
+cat(install_md(changelog = "chapters/14-changelog.qmd"))
+```
 
-## How to read this book
+No GPU or CUDA is needed. [Installation](chapters/01-installation.qmd) covers
+the optional CUDA backend.
 
-- **Part I (Getting Started)** — install the package, run your first
-  estimator. Start here if you've never used didgpu.
-- **Part II (Estimators)** — one chapter per estimator family. Each
-  chapter shows the math behind it, the function signature, common
-  options, and an end-to-end worked example.
-- **Part III (Advanced)** — GPU setup, sensitivity analysis,
-  reproducibility/checkpointing, bootstrap variants. Reach for these
-  once you're comfortable with at least one estimator.
-- **Part IV (Reference)** — methodology notes (the math), FAQ, and the
-  changelog.
+## A first estimate {.unnumbered}
 
-## Cite
+A simulated panel with 60 units over 12 periods. Treatment starts between
+periods 4 and 9, and its true effect is 0.5, 1.0, 1.2, 1.0 and 0.8 in the
+first five periods of treatment.
 
-If didgpu played a role in published work, please cite both this
-package and the relevant method papers:
+::: {.didgpu-example}
+::: {}
+```{r}
+#| label: home-example
+library(didgpu)
 
-```{r citation, eval=FALSE}
+panel <- didgpu_simulate_panel(
+  n_units = 60, n_periods = 12, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 9,
+  tau_profile = c(0.5, 1.0, 1.2, 1.0, 0.8),
+  sigma = 0.4, seed = 17
+)
+fit <- didgpu(panel, "Y", "unit", "period", "D",
+              effects = 5, placebo = 3,
+              graph_off = TRUE)
+est <- didgpu_tidy(fit)
+est[, c("term", "estimate",
+        "conf.low", "conf.high")]
+```
+:::
+
+::: {}
+```{r}
+#| label: home-plot
+#| echo: false
+#| fig-width: 6
+#| fig-height: 4.2
+#| fig-alt: !expr event_study_alt(fit)
+fit$plot
+```
+
+The five effects and their 95% intervals, with the three placebos to the left
+of period 0. [Quick start](chapters/02-quickstart.qmd) walks through this
+output. Two of the three placebo intervals miss zero, although these data
+have no pre-trend; [How to read an event-study plot](chapters/L4-event-study-plots.qmd)
+explains how that happens.
+
+```{r}
+#| include: false
+# The sentence above counts the placebo intervals that miss zero. Check it.
+pl <- didgpu_tidy(fit); pl <- pl[pl$kind == "placebo", ]
+stopifnot(nrow(pl) == 3, sum(pl$conf.low > 0 | pl$conf.high < 0) == 2)
+```
+:::
+:::
+
+## Why use it {.unnumbered}
+
+::: {.didgpu-cards}
+::: {.didgpu-card}
+### The reference packages' numbers {.unnumbered}
+With matching options, the estimates agree with `DIDmultiplegtDYN`, `did`,
+`fect`, `contdid` and `DIDmultiplegt` to within $10^{-14}$ on every comparison
+in this book, and so do the analytic standard errors of `didgpu()` and
+`didgpu_cs()`. On other panels `didgpu_fect()` can differ from `fect` by about
+$10^{-7}$.
+
+[See the comparisons](chapters/12a-verification.qmd)
+:::
+
+::: {.didgpu-card}
+### Large panels in less memory {.unnumbered}
+On 1,000 units, the R process reserved
+`r bench("dcdh", 0, 1000, "r", what = "gb")` of memory running `didgpu()` and
+`r bench("dcdh", 0, 1000, "ref", what = "gb")` running `DIDmultiplegtDYN`; on
+100,000 units, `r bench("dcdh", 0, 1e5, "r", what = "gb")` and
+`r bench("dcdh", 0, 1e5, "ref", what = "gb")`.
+
+[See the benchmarks](chapters/08-gpu-and-performance.qmd)
+:::
+
+::: {.didgpu-card}
+### Long runs that survive a crash {.unnumbered}
+Set `checkpoint_dir`, and `didgpu()` and `didgpu_fect()` can save their
+bootstrap draws to disk. If a run stops, the same call continues from the last
+saved draw, with the same result.
+
+[See checkpointing](chapters/10-reproducibility-checkpointing.qmd)
+:::
+:::
+
+## The estimators {.unnumbered}
+
+::: {.didgpu-cards}
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M9 4v16M5 16v.01M7 16v.01M12 12v.01M15 9v.01M18 7v.01"/></svg>
+
+### [Event studies, any treatment](chapters/03-dynamic-did.qmd) {.unnumbered}
+Effects by time since treatment changed, for binary, multivalued or
+continuous treatments that may switch off.
+
+<p class="didgpu-meta">`didgpu()` · reference: `DIDmultiplegtDYN`</p>
+:::
+
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h6"/></svg>
+
+### [Staggered adoption](chapters/04-callaway-santanna.qmd) {.unnumbered}
+Group-time effects $ATT(g, t)$ for treatment that starts at different dates
+and stays on, with covariate adjustment.
+
+<p class="didgpu-meta">`didgpu_cs()` · reference: `did`</p>
+:::
+
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/></svg>
+
+### [Counterfactual estimators](chapters/05-fect-ifect-mc.qmd) {.unnumbered}
+Fixed effects, interactive fixed effects and matrix completion, when trends
+are driven by unobserved factors.
+
+<p class="didgpu-meta">`didgpu_fect()` · reference: `fect`</p>
+:::
+
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h4V8h5v8h4V8h5"/></svg>
+
+### [Treatment that switches on and off](chapters/06-static-did.qmd) {.unnumbered}
+The average effect among switchers when past treatment does not affect
+current outcomes.
+
+<p class="didgpu-meta">`didgpu_did_static()` · reference: `DIDmultiplegt`</p>
+:::
+
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M3 20V4M5 18c5 0 9-4 14-12"/></svg>
+
+### [Doses, with an untreated group](chapters/07-continuous-treatment.qmd) {.unnumbered}
+The effect of each dose, $ATT(d)$, and its slope, against units that
+received none.
+
+<p class="didgpu-meta">`didgpu_cs_continuous()` · reference: `contdid`</p>
+:::
+
+::: {.didgpu-card}
+<svg class="didgpu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 20V4M4 16c3-6 13-6 16-12"/></svg>
+
+### [Doses, with no untreated units](chapters/07-continuous-treatment.qmd#no-untreated-units-didgpu_did_continuous) {.unnumbered}
+The effect of a dose change when every unit's dose changes, using units
+whose dose barely moved.
+
+<p class="didgpu-meta">`didgpu_did_continuous()` · no reference package</p>
+:::
+:::
+
+## Agreement and benchmarks {.unnumbered}
+
+### Agreement {.unnumbered}
+
+[Agreement with the reference
+packages](chapters/12a-verification.qmd) runs didgpu and each reference
+package on the same simulated panels with matching options and reports the
+largest difference. This build of the book ran on
+`r trimws(format(Sys.Date(), "%e %B %Y"))`, on `r docs_machine()` with
+`r R.version.string`, didgpu `r packageVersion("didgpu")`,
+`DIDmultiplegtDYN` `r packageVersion("DIDmultiplegtDYN")`, `did`
+`r packageVersion("did")`, `fect` `r packageVersion("fect")`, `contdid`
+`r packageVersion("contdid")` and `DIDmultiplegt`
+`r packageVersion("DIDmultiplegt")`, with analytic standard errors
+throughout. Every difference was below $10^{-14}$; that page stops the build
+if one is not. The comparisons cover the examples in this
+book and a few common options; the package's tests cover more. Known
+differences are documented on the help pages: for instance, `didgpu_twfe()`
+handles leads and lags outside the data differently from `fixest`.
+
+### Speed and memory {.unnumbered}
+
+Measured on 20 December 2026, before version 0.2.2, on a
+laptop with a Core Ultra 9 275HX and an RTX PRO 5000 Blackwell GPU, R 4.6.0,
+on simulated staggered panels with 12 periods. Times are medians; memory is
+the peak the R process reserved (its committed memory, as Windows reports
+it), which can be more than it actually touched.
+
+Each didgpu column is one value of the `backend` argument. Without a CUDA
+build, `didgpu()` uses `"cpu"` and `didgpu_cs()` runs as `"r"`.
+
+| Task | Reference package | didgpu `"r"` | didgpu `"cpu"` | didgpu `"cuda"` |
+|---|---|---|---|---|
+| `didgpu()`, 1,000 units | `r bench_cell("dcdh", 0, 1000, "ref")` | `r bench_cell("dcdh", 0, 1000, "r")` | `r bench_cell_or("dcdh", 0, 1000, "cpu")` | `r bench_cell("dcdh", 0, 1000, "cuda")` |
+| `didgpu()`, 100,000 units | `r bench_cell("dcdh", 0, 1e5, "ref")` | `r bench_cell("dcdh", 0, 1e5, "r")` | `r bench_cell_or("dcdh", 0, 1e5, "cpu")` | `r bench_cell("dcdh", 0, 1e5, "cuda")` |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | `r bench("dcdh", 100, 1000, "ref")` | `r bench("dcdh", 100, 1000, "r")` | `r bench_cell_or("dcdh", 100, 1000, "cpu", mem = FALSE)` | `r bench("dcdh", 100, 1000, "cuda")` |
+| `didgpu_cs()`, 100,000 units | `r bench("cs", 0, 1e5, "ref")` | `r bench("cs", 0, 1e5, "r")` | runs as `"r"` | `r bench("cs", 0, 1e5, "cuda")` |
+| `didgpu_cs()`, 5,000 units, 1,000 multiplier-bootstrap draws | `r bench("cs", 1000, 5000, "ref")` | `r bench("cs", 1000, 5000, "r")` | runs as `"r"` | `r bench("cs", 1000, 5000, "cuda")` |
+| `didgpu_cs()`, 100,000 units, 1,000 multiplier-bootstrap draws | `r bench("cs", 1000, 1e5, "ref")` | `r bench("cs", 1000, 1e5, "r")` | runs as `"r"` | `r bench("cs", 1000, 1e5, "cuda")` |
+
+```{r}
+#| include: false
+# The paragraph below says didgpu is slower in these cases. Check it.
+stopifnot(
+  bench_value("dcdh", 0, 1e5, "cpu") > bench_value("dcdh", 0, 1e5, "ref"),
+  bench_value("dcdh", 0, 1e5, "cuda") > bench_value("dcdh", 0, 1e5, "cpu"),
+  bench_value("cs", 0, 1e5, "r") > bench_value("cs", 0, 1e5, "ref"),
+  bench_value("cs", 1000, 5000, "r") > bench_value("cs", 1000, 5000, "ref"),
+  bench_value("dcdh", 100, 1000, "cuda") > bench_value("dcdh", 100, 1000, "r")
+)
+```
+
+didgpu is not faster everywhere. Without a bootstrap, the original packages
+were faster on the largest panels: `r bench("dcdh", 0, 1e5, "ref")` against
+`r bench("dcdh", 0, 1e5, "cpu")` for `didgpu()` on 100,000 units, and
+`r bench("cs", 0, 1e5, "ref")` against `r bench("cs", 0, 1e5, "r")` for
+`didgpu_cs()`. Without a GPU, the bootstrap of `didgpu_cs()` is much slower
+than `did`'s (`r bench("cs", 1000, 5000, "r")` against
+`r bench("cs", 1000, 5000, "ref")` on 5,000 units). For `didgpu()` the GPU
+was slower than `"cpu"` in every benchmark that ran both. On a machine where
+the CUDA backend is built, `backend = "auto"` picks the GPU for `didgpu()`, so
+pass `backend = "cpu"` there.
+
+```{r}
+#| include: false
+# "Slower than cpu in every benchmark that ran both": check it.
+bb <- .bench[.bench$exp == "dcdh" & .bench$status == "ok" & .bench$tool %in% c("cpu", "cuda"), ]
+k <- paste(bb$variant, bb$B, bb$T, bb$n)
+both <- intersect(k[bb$tool == "cpu"], k[bb$tool == "cuda"])
+stopifnot(length(both) > 0, all(sapply(both, function(x)
+  bb$median_s[bb$tool == "cuda" & k == x] > bb$median_s[bb$tool == "cpu" & k == x])))
+```
+
+The script is
+[`paper/benchmarks/run.R`](https://github.com/JoshuaAmmons/didgpu/tree/main/paper/benchmarks)
+and all results are in `results.csv` there. Timings for `didgpu_fect()` are
+left out: version 0.2.2 replaced its fitting algorithm with fect's own, and
+it has not been timed since.
+
+## Citation {.unnumbered}
+
+```{r}
+#| label: home-citation
 citation("didgpu")
 ```
 
-::: {.callout-tip}
-The package print method always reminds you which method paper goes
-with the estimator you just ran. There is a one-line `citation()` for
-each estimator family.
-:::
+Please also cite the method paper of each estimator you use; each estimator's
+chapter lists it.
 
-## Status
+## Status {.unnumbered}
 
-didgpu is actively maintained. Source and issue tracker:
-<https://github.com/JoshuaAmmons/didgpu>.
-
-In December 2026 every estimator with a reference package was compared with it
-on thousands of random panels, with random options, gaps and missing values, and
-with or without never-treated units. This found errors, some of them large,
-which version 0.2.2 corrects: if you used an earlier version, please read
-`NEWS.md`. Since then the results agree where both packages give an answer. The
-known exceptions are on the help pages; for instance, `didgpu_twfe()` treats
-unknown leads and lags differently from `fixest`.
+This site describes didgpu
+`r unname(read.dcf("DESCRIPTION", fields = "Version")[1, 1])`. In December 2026 every estimator with a reference package was compared with it
+on thousands of random panels, with random options, gaps and missing values,
+and with or without never-treated units. This found errors, some of them
+large, which version 0.2.2 corrects. If you used an earlier version, please
+read [`NEWS.md`](chapters/14-changelog.qmd). Problems and questions:
+<https://github.com/JoshuaAmmons/didgpu/issues>.

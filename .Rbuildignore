@@ -46,3 +46,12 @@
 ^tests/testthat/Rplots\.pdf$
 ^inst/doc$
 ^paper$
+^assets$
+^reference$
+^_common\.R$
+^tools/build-reference\.R$
+^tools/post-render\.R$
+^\.docs-work$
+^docs-example-checkpoints$
+^tools/quick-sim\.R$
+^README\.Rmd$

@@ -1,0 +1,227 @@
+---
+title: "Choosing an estimator"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+didgpu has six estimators. They answer related questions under different
+assumptions, and which one fits depends on three things: how the treatment is
+coded (binary or continuous, absorbing or not), whether units start treatment
+at different times, and which identifying assumption you are prepared to
+defend. This chapter goes through those questions; [Key
+terms](02a-key-terms.qmd) explains the vocabulary. The table at the end
+summarizes the answers.
+
+## Six situations, six estimators
+
+Which estimator fits depends on how the treatment behaves in your data. Each
+situation below is invented, and each points to the estimator built for it.
+The table after them gives the same advice in general terms.
+
+1. Cities adopt a four-day school week in different years, and some later
+   go back to five days. The treatment switches on and off, and its effect
+   may grow over the first few years. Use `didgpu()`, which compares each
+   city that changes with cities that have not changed yet.
+
+2. States expand a health program in different years, and none reverses
+   it. You want the effect for each group of states that started in the
+   same year, in each later year, perhaps allowing for differences in state
+   income. Use `didgpu_cs()`.
+
+3. Some stores in a chain start a loyalty app, but stores were never on
+   parallel paths: tourist towns rise and fall with the seasons. If those
+   shared patterns can be described by a few underlying factors, use
+   `didgpu_fect()`, which models them instead of assuming parallel trends.
+
+4. Schools switch a uniform rule on and off from year to year, and you are
+   willing to assume this year's rule affects only this year's results.
+   Use `didgpu_did_static()`.
+
+5. In one year, each county receives a different amount of road-repair
+   money, and some receive none. The treatment is a dose, all doses start
+   at the same time, and there are untreated counties. Use
+   `didgpu_cs_continuous()`. Its estimate of the effect at each dose rests on
+   parallel trends; its slopes, which say how the effect changes as the dose
+   rises, need a stronger assumption, strong parallel trends.
+
+6. Between two years, every country's import tax changes: a lot for some,
+   barely at all for others. No unit is untreated, but some barely change.
+   Use `didgpu_did_continuous()`, which uses the units that barely change,
+   called quasi-stayers, as the comparison.
+
+## Decision table
+
+Find the row that matches your treatment, then check that you can defend the
+assumption in the third column.
+
+| Treatment | Switches on and off? | Main assumption | Use |
+|---|---|---|---|
+| Binary, starts at different dates, stays on | No | Parallel trends | `didgpu()` for effects by time since treatment; `didgpu_cs()` for effects by cohort and period, or covariates through IPW or DR |
+| Binary | Yes | Parallel trends; effects may build up over time | `didgpu()` |
+| Binary or a few values | Yes | Parallel trends; no dynamic effects | `didgpu_did_static()` |
+| Binary | Yes or no | Untreated outcomes follow a fixed effects or factor model | `didgpu_fect()` |
+| Takes several values | Yes or no | Parallel trends | `didgpu()` |
+| Continuous, changes at different dates | Yes or no | Parallel trends | `didgpu()`, adding `continuous = 1` if units' starting doses all differ |
+| Continuous dose, one cohort, plus untreated units | No | Parallel trends; strong parallel trends for slopes | `didgpu_cs_continuous()` |
+| Continuous, every unit's dose changes | Changes for all | Parallel trends; some units' doses barely change | `didgpu_did_continuous()` |
+
+`continuous` is needed only when every unit starts with a different dose, so
+that no two units share a starting value. It then assumes that a unit's
+outcome, had its dose not changed, would have evolved as a polynomial in its
+starting dose, of the degree given by `continuous`. When
+all units start untreated and then receive doses of different sizes, plain
+`didgpu()` applies. `DIDmultiplegtDYN`'s documentation notes that the analytic
+standard errors with `continuous` are not backed by a proven asymptotic result
+and recommends a bootstrap.
+
+## The six estimators
+
+`didgpu()` is the event-study estimator of @dechaisemartin2024dynamic, a
+reimplementation of `DIDmultiplegtDYN`. It handles binary, multivalued and
+continuous treatments, absorbing or not, with staggered timing. It reports the
+effect at each horizon after the first change in treatment, placebos before
+it, and an average effect per unit of treatment, with analytic standard
+errors.
+
+`didgpu_cs()` is the estimator of @callaway2021difference, a reimplementation
+of `did`. It estimates $ATT(g, t)$ for each cohort $g$ and period $t$ under
+staggered adoption of a binary, absorbing treatment, with outcome regression,
+inverse probability weighting or doubly robust adjustment for covariates, and
+aggregates them into an event study, cohort effects, period effects or one
+overall effect. Its standard errors are analytic by default.
+
+`didgpu_fect()` implements the counterfactual estimators of
+@liu2024practical and the matrix completion estimator of @athey2021matrix, a
+reimplementation of `fect`. It fits a model of the untreated outcome (two-way
+fixed effects, interactive fixed effects or matrix completion), predicts the
+untreated outcome of treated observations, and averages the differences.
+Treatment may switch on and off. Standard errors come from fect's bootstrap.
+
+`didgpu_did_static()` is the $DID_M$ estimator of @dechaisemartin2020twoway:
+the average effect among units that switch treatment, in the periods when they
+switch. It allows treatment to switch on and off but assumes that past
+treatment does not affect current outcomes.
+
+`didgpu_cs_continuous()` is the continuous-treatment estimator of
+@callaway2024continuous. It estimates the effect of each dose, $ATT(d)$, and
+its slope, $ACRT(d)$, against a group of untreated units. It covers one
+treated cohort compared with never-treated units. Interpreting $ACRT(d)$ as a
+causal response requires a stronger parallel trends assumption than $ATT(d)$
+does.
+
+`didgpu_did_continuous()` is the estimator of @dechaisemartin2024continuous
+for designs in which every unit's dose changes. It uses units whose dose
+changes very little, "quasi-stayers," as the comparison group, and reports
+$effect(d)$ and its slope $ACR(d)$ for dose changes $d$. There is no R
+reference package for it.
+
+## A decision guide
+
+### Is the treatment continuous?
+
+If treatment is a dose measured on a continuous scale (a tax rate, an amount,
+hours), use one of the two continuous estimators. Which one depends on whether
+some units receive no dose:
+
+- With a group of untreated units, use `didgpu_cs_continuous()`.
+- If every unit's dose changes, use `didgpu_did_continuous()`.
+
+`didgpu()` is a third option when you want effects by time since the dose
+changed, and the only one of the three that allows doses to change at
+different dates. As in the decision table, add `continuous = 1` only if every
+unit starts with a different dose; when all units start untreated, plain
+`didgpu()` applies.
+
+### Can the treatment switch off?
+
+If treatment is absorbing, go to the next question. If it can switch off (a
+policy repealed, a subsidy that ends):
+
+- If past treatment cannot affect current outcomes, `didgpu_did_static()` is
+  the most direct estimator.
+- If effects can build up or persist, use `didgpu()`, which estimates dynamic
+  effects.
+- If you suspect unobserved confounders that vary over time, use
+  `didgpu_fect()` with `method = "ife"` or `"mc"`.
+
+### Do units start treatment at different times?
+
+If every treated unit starts in the same period, a standard two-group,
+two-period comparison is enough, and any regression package will do. If start
+dates differ, the two-way fixed effects regression can be badly biased when
+effects vary, and the two main options are:
+
+- `didgpu()`, which gives an event study by time since treatment started;
+- `didgpu_cs()`, which gives every $ATT(g, t)$ and several ways to aggregate
+  them. Choose it when you want effects broken down by cohort or by period,
+  or covariate adjustment by inverse probability weighting or a doubly robust
+  estimator.
+
+`didgpu_fect()` is a useful robustness check with either.
+
+### Which assumption can you defend?
+
+- `didgpu()` and `didgpu_cs()` assume parallel trends, possibly conditional on
+  covariates.
+- `didgpu_fect()` with `"ife"` or `"mc"` allows departures from parallel
+  trends that a few unobserved factors can explain.
+- `didgpu_did_static()` assumes parallel trends and no dynamic effects.
+- The continuous estimators assume parallel trends in outcome changes across
+  doses. Their slope parameters, $ACRT(d)$ and $ACR(d)$, need stronger
+  versions of that assumption than the level parameters.
+
+No estimator here rescues a design in which parallel trends fails in a way a
+few factors cannot capture.
+
+## Summary
+
+| Function | Method paper | Treatment | Timing | Comparison group | Standard errors by default |
+|---|---|---|---|---|---|
+| `didgpu()` | @dechaisemartin2024dynamic | Binary, multivalued or continuous; may switch off | Any | Not-yet-switchers with the same initial treatment | Analytic |
+| `didgpu_cs()` | @callaway2021difference | Binary, absorbing | Staggered | Never treated or not yet treated | Analytic |
+| `didgpu_fect()` | @liu2024practical; @athey2021matrix | Binary; may switch off | Any | Untreated observations | Bootstrap, 200 draws |
+| `didgpu_did_static()` | @dechaisemartin2020twoway | Binary or a few values; may switch off | Any | Units keeping their treatment | Bootstrap, 100 draws |
+| `didgpu_cs_continuous()` | @callaway2024continuous | Continuous dose | One cohort | Untreated units | Bootstrap, 200 draws |
+| `didgpu_did_continuous()` | @dechaisemartin2024continuous | Continuous dose, changing for all units | Two periods | Quasi-stayers | Bootstrap, 200 draws |
+
+## didgpu or the reference package?
+
+With matching options, didgpu returns the reference packages' estimates, and
+the analytic standard errors of `didgpu()` and `didgpu_cs()` match those of
+`DIDmultiplegtDYN` and `did`; [Agreement with the reference
+packages](12a-verification.qmd) shows the comparisons. Bootstrap standard
+errors match where didgpu draws the same samples as the reference package
+(`didgpu()`, `didgpu_fect()`) and otherwise agree up to simulation noise.
+
+The reasons to use didgpu are speed, memory and long runs. On the benchmarks
+in [GPU and performance](08-gpu-and-performance.qmd), R reserved no more than a
+tenth as much memory for `didgpu()` as for `DIDmultiplegtDYN`, and `didgpu()`
+bootstrapped 1,000 units with
+100 draws in `r bench("dcdh", 100, 1000, "r")` instead of
+`r bench("dcdh", 100, 1000, "ref")`. Without a GPU, though, the bootstrap of
+`didgpu_cs()` is slower than `did`'s. Long bootstraps can be checkpointed and
+resumed after a crash.
+
+```{r}
+#| include: false
+# "A tenth of the memory or less": check every didgpu() run on the CPU
+# against the matching DIDmultiplegtDYN run.
+d <- .bench[.bench$exp == "dcdh" & .bench$status == "ok", ]
+ours <- d[d$tool == "r", ]; ref <- d[d$tool == "ref", ]
+m <- match(paste(ours$variant, ours$B, ours$T, ours$n),
+           paste(ref$variant, ref$B, ref$T, ref$n))
+stopifnot(max(ours$peak_gb[!is.na(m)] / ref$peak_gb[m[!is.na(m)]]) <= 0.1)
+```
+
+The reference packages are maintained by the methods' authors and offer
+features didgpu does not, such as additional plots and helpers. If a referee
+asks for numbers from the original package, the comparisons in this book show
+how to produce them with matching options.
+
+## References
+
+::: {#refs}
+:::

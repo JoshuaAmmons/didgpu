@@ -1,71 +1,89 @@
 ---
-title: "Reproducibility & checkpointing"
+title: "Reproducibility and checkpointing"
 ---
 
-# Reproducibility & checkpointing
+```{r}
+#| include: false
+source("_common.R")
+unlink("docs-example-checkpoints", recursive = TRUE)  # start the example from nothing
+```
 
-didgpu's checkpointing is the difference between a 12-hour bootstrap
-that resumes after a crash and a 12-hour bootstrap that has to start
-over.
+A bootstrap of a large panel can run for hours, and anything from an
+out-of-memory error to an operating system update can stop it. With
+`checkpoint_dir`, `didgpu()` and `didgpu_fect()` save each finished piece of
+work to disk, so the same call run again continues from where it stopped
+instead of starting over. One limit up front: with more than one worker
+(`n_workers`), `didgpu()` saves its bootstrap draws only once all the workers
+have finished, so an interrupted parallel run computes its draws again (see
+[Parallel bootstraps](#parallel-bootstraps)).
 
 ## Turn it on
 
-```{r checkpoint, eval=FALSE}
-fit <- didgpu(
-  panel, ...,
-  bootstrap_reps = 2000,
-  checkpoint_dir = "~/didgpu-runs/2026-05-28-fit",
-  seed           = 17
-)
+Pass a directory that will still exist after R closes, such as a folder next
+to your script. Do not use `tempdir()`: R deletes it when the session ends,
+which is exactly when you would need the checkpoint. Each completed cell (the point estimate is cell 0, and
+bootstrap draw $b$ is cell $b$) is written there as it finishes, with a
+manifest that records which cells are complete. The panel itself is not
+saved, only a hash of it.
+
+```{r}
+panel <- didgpu_simulate_panel(n_units = 60, n_periods = 12, seed = 17)
+ckpt <- file.path("docs-example-checkpoints", "event-study")
+
+fit <- didgpu(panel, "Y", "unit", "period", "D", effects = 3,
+              bootstrap_reps = 20, seed = 1,
+              checkpoint_dir = ckpt, graph_off = TRUE)
+length(didgpu_aggregate_cells(ckpt))
 ```
 
-didgpu writes one small RDS file per bootstrap cell (the per-rep
-sufficient statistics, not the panel — usually a few KB each).
+That is the point estimate and 20 draws.
 
-## Resume after a crash
+## Resume
 
-Just rerun the **same call** with the **same** `checkpoint_dir` and
-`seed`. didgpu reads the existing cells, picks up at the next missing
-one, and finishes:
+To resume after an interruption, run the same call again with the same
+`checkpoint_dir` and `seed`. `didgpu()` reads the manifest, skips the cells it
+finds, and computes the rest. Draw $b$ uses the seed `seed + b`, so a draw
+computed before the interruption is the same as the one a fresh run would
+compute, and the result does not depend on where the run stopped.
 
-```{r resume, eval=FALSE}
-fit <- didgpu(
-  panel, ...,
-  bootstrap_reps = 2000,
-  checkpoint_dir = "~/didgpu-runs/2026-05-28-fit",  # same path
-  seed           = 17                                # same seed
-)
+`didgpu_resume()` does the same without repeating the arguments, which it
+reads from the checkpoint. It needs the panel, because the panel is not
+stored; its hash is checked against the one saved.
+
+```{r}
+fit_again <- didgpu_resume(ckpt, panel, graph_off = TRUE)
+all.equal(coef(fit_again), coef(fit))
 ```
 
-No `tryCatch`, no manual sharding, no "what was I up to?" archaeology.
+## Add draws
 
-## How "same seed = same result" works
+If 20 draws turn out to be too few, `didgpu_bootstrap_more()` adds more to the
+same checkpoint and computes only the new ones:
 
-didgpu's bootstrap uses a deterministic per-cell seed derived from
-`(seed, replicate_index)`. So:
-
-* Cells produced before the crash are bit-identical to what the resumed
-  run would produce.
-* The aggregator sees a complete cell set regardless of which run
-  wrote each one.
-* Bootstrap point estimate, SE, CI, and joint p-values are
-  reproducible across crashes.
-
-## Aggregating already-saved cells
-
-If you want to look at a partial run without re-fitting:
-
-```{r aggregate, eval=FALSE}
-partial <- didgpu_aggregate_cells(
-  checkpoint_dir = "~/didgpu-runs/2026-05-28-fit"
-)
-partial
+```{r}
+fit_more <- didgpu_bootstrap_more(ckpt, panel, extra_reps = 10,
+                                  graph_off = TRUE)
+length(didgpu_aggregate_cells(ckpt))
 ```
 
-Returns the aggregated fit using whatever cells exist on disk. Useful
-for sanity-checking convergence while a long run is still going.
+## Parallel bootstraps
 
-::: {.callout-tip}
-A worked example — deliberately interrupt a 1000-rep bootstrap, then
-resume it, then compare to a fresh run — is in progress.
-:::
+`n_workers` runs the draws in several R processes. In `didgpu()`, with more
+than one worker the draws are saved when all the workers have finished, so an
+interrupted parallel run recomputes its draws when it resumes.
+`didgpu_fect()` saves each draw as it finishes, with any number of workers.
+
+## Reproducible estimates
+
+The estimates do not depend on random numbers. Standard errors depend on them
+only when they come from a bootstrap; with the same `seed` they are the same
+on every run. Two exceptions are noted in the chapters concerned:
+`didgpu_cs(backend = "cuda")` draws its bootstrap on the GPU, with draws that
+differ from R's, and `didgpu_fect(method = "mc")` without a `lambda` and
+without a bootstrap chooses `lambda` by cross-validation with folds drawn from
+the session's random-number stream, so call `set.seed()` first.
+
+```{r}
+#| include: false
+unlink("docs-example-checkpoints", recursive = TRUE)  # remove the example's files
+```

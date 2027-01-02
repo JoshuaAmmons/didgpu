@@ -1,6 +1,6 @@
 Package: didgpu
-Title: GPU-Accelerated, Checkpointed Difference-in-Differences Estimator
-Version: 0.2.2
+Title: Heterogeneity-Robust Difference-in-Differences for Large Panels
+Version: 0.2.3
 Authors@R: c(
     person("Joshua", "Ammons", role = c("aut", "cre", "cph"),
            email = "jdammons89@gmail.com"),
@@ -17,8 +17,12 @@ Authors@R: c(
            comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
     person("Anzony", "Quispe", role = "ctb",
            comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Ana María", "Patrón", role = "ctb",
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
+    person("Alberto", "Trelles", role = "ctb",
+           comment = "Author of 'DIDmultiplegtDYN' code adapted here"),
     person("Pedro H. C.", "Sant'Anna", role = c("ctb", "cph"),
-           comment = "Author of 'DRDID' code adapted here"),
+           comment = "Author of 'DRDID', 'did' and 'contdid' code adapted here"),
     person("Jun", "Zhao", role = "ctb",
            comment = "Author of 'DRDID' code adapted here"),
     person("Soonwoo", "Kwon", role = c("ctb", "cph"),
@@ -26,21 +30,67 @@ Authors@R: c(
     person("Jonathan", "Roth", role = c("ctb", "cph"),
            comment = "Author of 'TestMechs' code adapted here"),
     person("Yiqing", "Xu", role = c("ctb", "cph"),
-           comment = "Copyright holder of 'fect' code adapted here"))
-Description:
-    Heterogeneity-robust difference-in-differences for long-running
-    econometric work. Reimplements the dynamic estimator of de Chaisemartin
-    and D'Haultfoeuille (2024) <doi:10.1162/rest_a_01414> for binary,
-    multivalued and continuous treatments, and the group-time estimator of
-    Callaway and Sant'Anna (2021) <doi:10.1016/j.jeconom.2020.12.001>.
-    Adds checkpointing to disk, runs that resume after a crash, a parallel
-    cluster bootstrap, and a choice of backends (pure R, 'Rcpp', and
-    optionally 'CUDA'). Results are tested against the reference packages
-    'DIDmultiplegtDYN' and 'did'. Some code is adapted from
-    'DIDmultiplegtDYN', 'DRDID', 'TestMechs' and 'fect'.
+           comment = "Copyright holder of 'fect' code adapted here"),
+    person("Licheng", "Liu", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Ziyi", "Liu", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Ye", "Wang", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Tianzhu", "Qin", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Shiyun", "Hu", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Rivka", "Lipkovitz", role = "ctb",
+           comment = "Author of 'fect' code adapted here"),
+    person("Brantly", "Callaway", role = "ctb",
+           comment = "Author of 'did' and 'contdid' code adapted here"),
+    person("Andrew", "Goodman-Bacon", role = "ctb",
+           comment = "Author of 'contdid' code adapted here"),
+    person("JMSLab", role = "cph",
+           comment = "Copyright holder of 'eventstudyr' code adapted here"),
+    person("Simon", "Freyaldenhoven", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Christian", "Hansen", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Jorge", "Pérez Pérez", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Jesse", "Shapiro", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Veli", "Andirin", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Richard", "Calvo", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Santiago", "Hermo", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Nathan", "Schor", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"),
+    person("Emily", "Wang", role = "ctb",
+           comment = "Author of 'eventstudyr' code adapted here"))
+Description: Difference-in-differences estimators for treatments that
+    start at different times, switch on and off, or vary in amount, when
+    effects differ across units and over time. Implements the dynamic
+    estimator of de Chaisemartin and D'Haultfoeuille (2024)
+    <doi:10.1162/rest_a_01414>, the group-time estimator of Callaway and
+    Sant'Anna (2021) <doi:10.1016/j.jeconom.2020.12.001>, the counterfactual
+    estimators of Liu, Wang and Xu (2024) <doi:10.1111/ajps.12723>, the
+    instantaneous estimator of de Chaisemartin and D'Haultfoeuille (2020)
+    <doi:10.1257/aer.20181169>, and the continuous-treatment estimators of
+    Callaway, Goodman-Bacon and Sant'Anna (2024) <doi:10.3386/w32117> and
+    de Chaisemartin, D'Haultfoeuille and Vazquez-Bare (2024)
+    <doi:10.1257/pandp.20241049>, with the sensitivity analysis of Rambachan
+    and Roth (2023) <doi:10.1093/restud/rdad018>. Optionally, the dynamic and
+    counterfactual estimators save each bootstrap draw to disk, so that an
+    interrupted run can resume where it stopped; with parallel workers, the
+    dynamic estimator saves its draws once all workers have finished. An
+    optional 'CUDA' backend speeds up the bootstrap of the group-time
+    estimator. Results are tested against 'DIDmultiplegtDYN', 'did', 'fect',
+    'contdid' and 'DIDmultiplegt'. Some code is adapted from
+    'DIDmultiplegtDYN', 'DRDID', 'fect', 'TestMechs', 'did', 'eventstudyr'
+    and 'contdid'; see the file COPYRIGHTS.
 License: GPL-3
 Copyright: See the file inst/COPYRIGHTS
-URL: https://github.com/JoshuaAmmons/didgpu
+URL: https://didgpu.joshuadammons.com, https://github.com/JoshuaAmmons/didgpu
 BugReports: https://github.com/JoshuaAmmons/didgpu/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

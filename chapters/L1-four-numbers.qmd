@@ -1,0 +1,197 @@
+---
+title: "Did the policy cost jobs? Difference-in-differences with four numbers"
+code-fold: true
+code-summary: "Show the R code"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+library(ggplot2)
+# Signed numbers with a true minus sign, and job counts written out in thousands.
+signed <- function(x) if (x > 0) paste0("+", x) else if (x < 0) paste0("\u2212", abs(x)) else "0"
+k  <- function(x) paste(x, "thousand")
+sk <- function(x) paste(signed(x), "thousand")
+```
+
+*A city raised its minimum wage. Did that cost the city jobs?* The obvious
+first move is to count jobs before and after the change. This page shows why
+that is not enough, and what difference-in-differences does instead, with
+four numbers you can check by hand.
+
+The numbers are invented to keep the arithmetic easy. They show nothing about
+what real minimum wage increases do. The *treated city* is the one that
+raised its minimum wage; the *comparison city* is a similar city that did not.
+
+```{r}
+cities <- data.frame(city   = c("Treated city", "Comparison city"),
+                     before = c(20, 24),
+                     after  = c(21, 22))
+cities$change <- cities$after - cities$before
+tb <- cities$before[1]; ta <- cities$after[1]
+cb <- cities$before[2]; ca <- cities$after[2]
+knitr::kable(transform(cities, change = sapply(change, signed)),
+             col.names = c("City", "Before", "After", "Change"),
+             align = "lrrr",
+             caption = "Jobs, in thousands (invented numbers)")
+```
+
+## Three ways to answer
+
+The same four numbers give three different answers, depending on which of
+them you compare.
+
+```{r}
+before_after <- ta - tb                 # treated city: after minus before
+after_only   <- ta - ca                 # after: treated minus comparison
+did          <- (ta - tb) - (ca - cb)   # change in one minus change in the other
+knitr::kable(data.frame(
+  approach = c("Before and after", "After only", "Difference-in-differences"),
+  calculation = c(sprintf("%s \u2212 %s", ta, tb), sprintf("%s \u2212 %s", ta, ca),
+                  sprintf("(%s \u2212 %s) \u2212 (%s \u2212 %s)", ta, tb, ca, cb)),
+  answer = c(sk(before_after), sk(after_only), sk(did))),
+  col.names = c("Approach", "Calculation", "Answer"), align = "llr")
+```
+
+```{r}
+#| include: false
+# The prose below depends on these values. Stop the build if they change.
+stopifnot(before_after == 1, after_only == -1, did == 3, cb - tb == 4, ca - cb == -2)
+```
+
+### Before and after: `r sk(before_after)`
+
+Jobs in the treated city went
+from `r k(tb)` to `r k(ta)`. This credits the policy with the whole change,
+which is right only if nothing else affected jobs in those years. But the
+comparison city lost `r k(abs(ca - cb))` jobs over the same years. Something
+other than the policy, such as a slowdown in the regional economy, may have
+affected jobs in both cities. Assuming that it did, and by the same amount in
+each, is the step everything below depends on.
+
+### After only: `r sk(after_only)`
+
+After the change, the treated city had
+`r k(abs(after_only))` fewer jobs than the comparison city. This treats the
+whole gap as the effect, which is right only if the two cities would
+otherwise have had the same number of jobs. They would not: before the
+change, the treated city already had `r k(cb - tb)` fewer.
+
+### Difference-in-differences: `r sk(did)`
+
+Take the change in the treated
+city, `r sk(ta - tb)`, and subtract the change in the comparison city,
+`r sk(ca - cb)`. The comparison city's change stands in for the treated city's
+*counterfactual*, the change it would have had without the policy. What is
+left, `r sk(did)` jobs, is the estimated effect.
+
+## What has to be true
+
+Difference-in-differences does not need the two cities to be alike. The
+treated city can start with `r k(cb - tb)` fewer jobs. It needs two things.
+
+First, the cities would have moved alike. Without the policy, jobs in the treated
+city would have changed by as much as jobs in the comparison city, here
+`r sk(ca - cb)`. This is the *parallel trends* assumption. Four numbers cannot
+test it, because the treated city without the policy is never observed.
+[The next page](L2-parallel-trends.qmd) shows what happens when it fails.
+
+Second, the policy did not affect the comparison city. Suppose some restaurants
+moved across the city line to avoid the higher wage. Jobs in the comparison
+city would then rise because of the policy, its change would no longer show
+what happens without the policy, and the estimate would be wrong.
+
+```{r}
+#| label: fig-four-numbers
+#| fig-cap: !expr 'sprintf("Difference-in-differences assumes the treated city would have followed the dashed line, losing %s jobs like the comparison city. It actually reached %s, so the estimated effect is the gap of %s.", k(abs(ca - cb)), k(ta), sk(did))'
+#| fig-alt: !expr 'sprintf("Line chart with two periods, before and after, in thousands of jobs. The comparison city goes from %s to %s. The treated city goes from %s to %s. A dashed line for the treated city without the policy goes from %s to %s. At the after period the gap between %s and %s is %s.", cb, ca, tb, ta, tb, tb + (ca - cb), ta, tb + (ca - cb), signed(did))'
+#| fig-width: 6
+#| fig-height: 4
+counterfactual <- tb + (ca - cb)
+plot_data <- data.frame(
+  city   = rep(c("Treated city", "Comparison city", "Treated city without the policy"), each = 2),
+  period = factor(rep(c("Before", "After"), 3), levels = c("Before", "After")),
+  jobs   = c(tb, ta, cb, ca, tb, counterfactual))
+ggplot(plot_data, aes(period, jobs, group = city, colour = city, linetype = city)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  annotate("segment", x = 2.06, xend = 2.06, y = counterfactual, yend = ta,
+           arrow = arrow(ends = "both", length = unit(0.08, "in"))) +
+  annotate("text", x = 2.1, y = (ta + counterfactual) / 2,
+           label = paste("effect", sk(did)), hjust = 0) +
+  annotate("text", x = 0.93, y = c(cb, tb), hjust = 1,
+           label = c("Comparison city", "Treated city"), colour = c("#59636e", "#0a6b72")) +
+  annotate("text", x = 1.05, y = counterfactual + 0.3, hjust = 0,
+           label = "without the policy", colour = "#0a6b72") +
+  scale_x_discrete(expand = expansion(add = c(0.75, 0.75))) +
+  scale_colour_manual(values = c("Comparison city" = "#59636e",
+                                 "Treated city" = "#0a6b72",
+                                 "Treated city without the policy" = "#0a6b72")) +
+  scale_linetype_manual(values = c("Comparison city" = "solid",
+                                   "Treated city" = "solid",
+                                   "Treated city without the policy" = "dashed")) +
+  labs(x = NULL, y = "Jobs (thousands)") +
+  theme(legend.position = "none")
+```
+
+## What four numbers cannot tell you
+
+Four numbers give one estimate and no sense of how much it could be off by
+chance. A city's job count moves from year to year for many small reasons, so
+part of the `r sk(did)` could be luck. With many cities observed over many
+years, the same comparison can be repeated many times, and how much the
+answers vary shows how precise the estimate is. The
+[Quick start](02-quickstart.qmd) does this with 60 units observed over 12
+periods, in data the package makes up so that the true effect is known.
+
+## Practice
+
+**1.** Suppose the comparison city had stayed at `r k(cb)` jobs instead of
+falling to `r k(ca)`. What would each of the three answers be?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+ca1 <- cb
+ans1 <- c(ta - tb, ta - ca1, (ta - tb) - (ca1 - cb))
+knitr::kable(data.frame(
+  approach = c("Before and after", "After only", "Difference-in-differences"),
+  answer = sapply(ans1, sk)), col.names = c("Approach", "Answer"), align = "lr")
+```
+
+Before and after does not use the comparison city, so it stays at
+`r sk(ans1[1])`. After only is now `r k(ta)` minus `r k(ca1)`, which is
+`r sk(ans1[2])`. Difference-in-differences is `r sk(ta - tb)` minus
+`r sk(ca1 - cb)`, which is `r sk(ans1[3])`: with no change in the comparison
+city, the treated city's own change is the whole estimate.
+:::
+
+**2.** What could you learn about the comparison city that would change this
+estimate?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+Anything showing that its change, `r sk(ca - cb)`, is not what the treated
+city would have gone through without the policy. Two examples:
+
+- A factory there closed during these years, and without it the comparison
+  city would have lost only 1 thousand jobs. The treated city's counterfactual
+  change is then `r sk(-1)`, not `r sk(ca - cb)`.
+- The policy itself moved jobs into the comparison city, as in the restaurant
+  example above. Then part of its change was caused by the policy.
+
+```{r}
+alt <- (ta - tb) - (-1)   # the factory example: subtract -1 instead of -2
+```
+
+In the factory example the estimate becomes `r sk(ta - tb)` minus
+`r sk(-1)`, which is `r sk(alt)` instead of `r sk(did)`. The four numbers did
+not change; only what we believed about the comparison city did.
+
+```{r}
+#| include: false
+stopifnot(alt == 2)
+```
+:::
