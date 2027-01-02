@@ -1,0 +1,160 @@
+<!-- Generated from README.Rmd by knitr::knit("README.Rmd"); edit that file. Numbers come from the package, paper/benchmarks/results.csv and the tests. -->
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+source("_common.R")
+options(width = 80)
+# The text below says the original packages were faster in these cases.
+stopifnot(bench_value("dcdh", 0, 1e5, "cpu") > bench_value("dcdh", 0, 1e5, "ref"),
+          bench_value("cs", 1000, 5000, "r") > bench_value("cs", 1000, 5000, "ref"))
+tf <- list.files("tests/testthat", "^test.*\\.R$", full.names = TRUE)
+n_tests <- sum(vapply(tf, function(f) sum(grepl("test_that\\(", readLines(f, warn = FALSE))), 0))
+words <- c("none", "one", "two", "three", "four", "all five")
+```
+
+# didgpu
+
+didgpu estimates difference-in-differences models in R: it compares how
+outcomes changed for units that received a treatment with how they changed
+for units that did not, when units start treatment at different times or
+effects change over time. It implements six published estimators behind one
+interface, and checks five of them against the R packages written by their
+authors. In benchmarks, R reserved a tenth as much memory or less for its
+dynamic estimator as for the original package, and long bootstraps can save
+their progress to disk and resume after a crash.
+
+## When to use it, and when not
+
+Use didgpu if `DIDmultiplegtDYN` runs out of memory, if a crash during a long
+bootstrap would cost you hours, or if you want several estimators with one
+interface.
+
+Use the original package for features didgpu lacks (such as covariates in
+`fect`), if a referee asks for it, or for speed on large panels without a
+bootstrap, where `DIDmultiplegtDYN` and `did` were faster; without a GPU, the
+bootstrap of `didgpu_cs()` is also much slower than `did`'s.
+
+## Install
+
+```{r install, echo = FALSE, results = "asis"}
+ap <- tryCatch(
+  withCallingHandlers(
+    utils::available.packages(repos = "https://cloud.r-project.org",
+                              max_repo_cache_age = 0),
+    warning = function(w) stop(conditionMessage(w))),
+  error = function(e) stop("could not read the CRAN index: ", conditionMessage(e)))
+stopifnot(nrow(ap) > 10000, "did" %in% rownames(ap))
+built <- trimws(format(Sys.Date(), "%e %B %Y"))
+if ("didgpu" %in% rownames(ap)) {
+  cat("From CRAN (version ", ap["didgpu", "Version"], " on ", built, "):\n\n",
+      "```r\ninstall.packages(\"didgpu\")\n```\n\nThe development version:\n\n", sep = "")
+} else {
+  cat("didgpu is not on CRAN yet (checked on ", built, "). Install it from ",
+      "r-universe, which builds the latest version on GitHub:\n\n", sep = "")
+}
+cat("```r\ninstall.packages(\"didgpu\", repos = c(\"https://joshuaammons.r-universe.dev\",\n",
+    "                                     \"https://cloud.r-project.org\"))\n```\n", sep = "")
+```
+
+This gives a binary on macOS and Windows; on Linux it compiles from source, so
+a C++ compiler is needed (r-universe's [Ubuntu binaries](https://docs.r-universe.dev/install/binaries.html)
+avoid that). No GPU is needed; see the [installation chapter](https://didgpu.joshuadammons.com/chapters/01-installation.html).
+
+## Example
+
+A simulated panel of 60 units over 12 periods; the true effects are 0.5, 1.0,
+1.2, 1.0 and 0.8 in the first five periods of treatment:
+
+```{r example}
+library(didgpu)
+panel <- didgpu_simulate_panel(n_units = 60, n_periods = 12, frac_treated = 0.6,
+                               min_treat_period = 4, max_treat_period = 9,
+                               tau_profile = c(0.5, 1.0, 1.2, 1.0, 0.8),
+                               sigma = 0.4, seed = 17)
+fit <- didgpu(panel, "Y", "unit", "period", "D", effects = 5, placebo = 3,
+              graph_off = TRUE)
+didgpu_tidy(fit)[, c("term", "estimate", "conf.low", "conf.high")]
+```
+
+`Effect_1` to `Effect_5` estimate the effect in the first to fifth period of
+treatment, and `r e <- didgpu_tidy(fit); e <- e[e$kind == "effect", ]; words[1 + sum(e$conf.low <= c(0.5, 1, 1.2, 1, 0.8) & c(0.5, 1, 1.2, 1, 0.8) <= e$conf.high)]`
+of their 95% intervals contain the true effect. The placebos repeat the
+comparison before treatment, where the true effect is zero, yet
+`r pl <- didgpu_tidy(fit); pl <- pl[pl$kind == "placebo", ]; c("none", "one", "two", "all three")[1 + sum(pl$conf.low > 0 | pl$conf.high < 0)]`
+of their three intervals exclude zero; the
+[documentation](https://didgpu.joshuadammons.com/chapters/11-bootstrap-and-clustering.html)
+shows why this happens often in small panels.
+
+## The estimators
+
+| Function | Method | Checked against |
+|---|---|---|
+| `didgpu()` | de Chaisemartin and D'Haultfœuille (2024), event-study effects for binary, multivalued or continuous treatments that may switch on and off | `DIDmultiplegtDYN` |
+| `didgpu_cs()` | Callaway and Sant'Anna (2021), group-time effects for staggered adoption | `did` |
+| `didgpu_fect()` | Liu, Wang and Xu (2024), fixed effects, interactive fixed effects and matrix completion (Athey, Bayati, Doudchenko, Imbens and Khosravi 2021) counterfactual estimators | `fect` |
+| `didgpu_did_static()` | de Chaisemartin and D'Haultfœuille (2020), instantaneous effects of a treatment that switches on and off | `DIDmultiplegt` |
+| `didgpu_cs_continuous()` | Callaway, Goodman-Bacon and Sant'Anna (2024), dose-response with an untreated group | `contdid` |
+| `didgpu_did_continuous()` | de Chaisemartin, D'Haultfœuille and Vazquez-Bare (2024), continuous treatment with no stayers | none; simulations only |
+
+Also: `didgpu_honest_did()` (Rambachan and Roth 2023), `didgpu_freyaldenhoven()`
+(Freyaldenhoven, Hansen and Shapiro 2019), `didgpu_bacon()` (Goodman-Bacon 2021).
+
+## Speed and memory
+
+| Task | Original package | didgpu on the CPU | didgpu on the GPU |
+|---|---|---|---|
+| `didgpu()`, 1,000 units | `r bench_cell("dcdh", 0, 1000, "ref")` | `r bench_cell("dcdh", 0, 1000, "cpu")` (`"cpu"`) | `r bench_cell("dcdh", 0, 1000, "cuda")` |
+| `didgpu()`, 100,000 units | `r bench_cell("dcdh", 0, 1e5, "ref")` | `r bench_cell("dcdh", 0, 1e5, "cpu")` (`"cpu"`) | `r bench_cell("dcdh", 0, 1e5, "cuda")` |
+| `didgpu()`, 1,000 units, 100 bootstrap draws | `r bench("dcdh", 100, 1000, "ref")` | `r bench("dcdh", 100, 1000, "r")` (`"r"`) | `r bench("dcdh", 100, 1000, "cuda")` |
+| `didgpu_cs()`, 100,000 units | `r bench("cs", 0, 1e5, "ref")` | `r bench("cs", 0, 1e5, "r")` (`"r"`) | `r bench("cs", 0, 1e5, "cuda")` |
+| `didgpu_cs()`, 5,000 units, 1,000 bootstrap draws | `r bench("cs", 1000, 5000, "ref")` | `r bench("cs", 1000, 5000, "r")` (`"r"`) | `r bench("cs", 1000, 5000, "cuda")` |
+
+Median times and peak memory reserved by R, on 20 December 2026 with a version
+before 0.2.2, on one laptop (Core Ultra 9 275HX, RTX PRO 5000 Blackwell,
+R 4.6.0), against `DIDmultiplegtDYN` 2.4.1 and `did` 2.5.1, on simulated panels
+with 12 periods; `didgpu_cs()` and `did` used the doubly robust estimator and
+a multiplier bootstrap. Script and results:
+[`paper/benchmarks`](https://github.com/JoshuaAmmons/didgpu/tree/main/paper/benchmarks).
+
+## What was checked, and what was not
+
+- On the comparisons in the
+  [agreement chapter](https://didgpu.joshuadammons.com/chapters/12a-verification.html),
+  the estimates of five estimators agree with their reference packages to
+  within 1e-14, which the docs build enforces. Standard errors are compared
+  only for `didgpu()` and `didgpu_cs()`. On other panels `didgpu_fect()` can
+  differ from `fect` by about 1e-7, more in some placebo tests. The package has `r n_tests` tests in
+  `r length(tf)` files; the slow ones and those that run the reference
+  packages are skipped on CRAN.
+- Some of didgpu's code is adapted from the packages it is compared with (see
+  below), so agreement shows a faithful implementation, not independent proof
+  of the methods; the documentation's simulations with known true effects are
+  separate evidence. `didgpu_did_continuous()` rests on simulations alone.
+- In small panels the analytic standard errors can be too small: in the
+  documentation's simulations, some 95% intervals cover the truth less than
+  95% of the time.
+- The benchmarks predate versions 0.2.2 and 0.2.3, and the GPU code was not
+  rerun for 0.2.3.
+
+## What the GPU does
+
+The optional CUDA backend speeds up one computation, the bootstrap of
+`didgpu_cs(backend = "cuda")`. For `didgpu()` the GPU was slower than the CPU,
+yet `backend = "auto"` picks it when CUDA is built, so pass `backend = "cpu"`.
+Without CUDA, `didgpu(backend = "cuda")` stops with an error and
+`didgpu_cs(backend = "cuda")` runs in R. `didgpu_fect()` always uses the CPU.
+
+## Code from other packages
+
+Some code is adapted, with modifications, from `DIDmultiplegtDYN` (MIT),
+`DRDID` (GPL-3), `fect` (MIT) and `TestMechs` (GPL-3 or later), and some message
+text from `did` (GPL-3), `eventstudyr` (MIT) and `contdid` (GPL-3). Their
+authors are in `DESCRIPTION`; [`inst/COPYRIGHTS`](https://github.com/JoshuaAmmons/didgpu/blob/main/inst/COPYRIGHTS)
+lists the files and includes the MIT notices.
+
+## Citation, licence and contact
+
+Run `citation("didgpu")` for the citation, and cite the method paper of each
+estimator you use. didgpu is licensed under GPL-3. Authors: Joshua Ammons
+(maintainer) and George Agbesi. Report bugs and questions at
+<https://github.com/JoshuaAmmons/didgpu/issues>. Documentation:
+<https://didgpu.joshuadammons.com>.
