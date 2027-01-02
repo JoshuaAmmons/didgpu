@@ -1,9 +1,14 @@
-#' didgpu: GPU-Accelerated, Checkpointed Difference-in-Differences
+#' didgpu: Heterogeneity-Robust Difference-in-Differences for Large Panels
 #'
-#' A reimplementation of the de Chaisemartin and D'Haultfoeuille
-#' dynamic difference-in-differences estimator, designed for long-running
-#' econometric work. Three architectural commitments distinguish it from
-#' the reference 'DIDmultiplegtDYN':
+#' Six difference-in-differences estimators behind one interface: the
+#' dynamic estimator of de Chaisemartin and D'Haultfoeuille ([didgpu()]),
+#' the group-time estimator of Callaway and Sant'Anna ([didgpu_cs()]), the
+#' counterfactual estimators of Liu, Wang and Xu ([didgpu_fect()]), the
+#' instantaneous estimator of de Chaisemartin and D'Haultfoeuille
+#' ([didgpu_did_static()]) and two continuous-treatment estimators
+#' ([didgpu_cs_continuous()], [didgpu_did_continuous()]). For the dynamic
+#' estimator, three design choices distinguish it from the reference
+#' 'DIDmultiplegtDYN':
 #'
 #' 1. **Per-cell checkpointing.** Each bootstrap iteration is saved to disk
 #'    as it completes. A crash at hour N preserves N-worth of work.
@@ -16,9 +21,15 @@
 #'    (GPU bootstraps of `didgpu_cs()` use draws of their own).
 #'
 #' @section Origin of the code: The estimators were written against the
-#'   source of the reference packages, and some code is adapted from
-#'   'DIDmultiplegtDYN' and 'DRDID'; see
-#'   `system.file("COPYRIGHTS", package = "didgpu")`.
+#'   source of the reference packages, and some code is adapted, with
+#'   modifications, from 'DIDmultiplegtDYN' (MIT), 'DRDID' (GPL-3), 'fect'
+#'   (MIT), 'TestMechs' (GPL-3 or later), 'did' (GPL-3), 'eventstudyr' (MIT)
+#'   and 'contdid' (GPL-3). `system.file("COPYRIGHTS", package = "didgpu")`
+#'   lists the files concerned and their authors, and includes the MIT
+#'   notices. Because of this, agreement with those packages shows that
+#'   didgpu reproduces them faithfully, not that the methods are right; the
+#'   simulations with known true effects in the documentation are separate
+#'   evidence.
 #'
 #' @docType package
 #' @name didgpu-package

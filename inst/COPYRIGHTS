@@ -33,6 +33,7 @@ DIDmultiplegtDYN  (https://cran.r-project.org/package=DIDmultiplegtDYN)
 Adapted, with modifications made in 2026:
   R/aggregate.R        print method and its number formatting
   R/by_option.R        by_path, combined plot and plot colours
+  R/controls.R         .invsym(), from invsym_r()
   R/design.R           design and date_first_switch tables
   R/didgpu.R           argument checks and their messages
   R/reset_avg_cumul.R  reset and avg_time_periods options
@@ -65,10 +66,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 fect  (https://cran.r-project.org/package=fect)
 -----------------------------------------------
-Authors: Licheng Liu, Ziyi Liu, Ye Wang, Yiqing Xu, Tianzhu Qin, Shiyun Hu,
+Authors: Yiqing Xu, Licheng Liu, Ziyi Liu, Ye Wang, Tianzhu Qin, Shiyun Hu,
 Rivka Lipkovitz.
 
-Adapted, with modifications made in 2026 (ported from C++ and R to R):
+Adapted, with modifications made in 2026, from fect 2.4.1 and 2.4.5 (each
+file's header gives the version; ported from C++ and R to R):
   R/fect_mc.R   .fect_mc_iter (src/mc.cpp inter_fe_mc and
                 src/ife_sub.cpp fe_ad_inter_iter), .fect_fe_iter and
                 .fect_ife_iter (src/ife.cpp inter_fe_ub, src/ife_sub.cpp
@@ -81,6 +83,65 @@ Adapted, with modifications made in 2026 (ported from C++ and R to R):
 Licensed under the MIT License:
 
 Copyright (c) 2022 Yiqing Xu
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+did  (https://cran.r-project.org/package=did)
+---------------------------------------------
+Authors: Brantly Callaway and Pedro H. C. Sant'Anna. Licensed under GPL-3.
+
+Adapted from did 2.5.1: the text of some messages, warnings and errors.
+  R/cs.R      the note on anticipation for never-treated units, and the
+              note on time-varying weights
+  R/cs_or.R   the errors when an aggregation has no valid estimates, and
+              the messages when the Wald pre-test has no pre-treatment
+              periods
+
+
+contdid  (https://cran.r-project.org/package=contdid)
+-----------------------------------------------------
+Authors: Brantly Callaway, Andrew Goodman-Bacon and Pedro H. C. Sant'Anna.
+Licensed under GPL-3.
+
+Adapted from contdid 0.1.3: the text of one error.
+  R/cs_continuous.R   the error when no unit is untreated
+
+
+eventstudyr  (https://cran.r-project.org/package=eventstudyr)
+-------------------------------------------------------------
+Authors: Simon Freyaldenhoven, Christian Hansen, Jorge Pérez Pérez, Jesse
+Shapiro, Veli Andirin, Richard Calvo, Santiago Hermo, Nathan Schor and Emily
+Wang. Copyright holder: JMSLab.
+
+Adapted from eventstudyr 1.2.1: the text of one warning and one error.
+  R/freyaldenhoven.R   the warning that a coefficient other than the default
+                       is normalized to zero when anticipation is allowed,
+                       and the error when the time variable is not integer
+
+didgpu does not use suptCriticalValue, the separately licensed component
+that eventstudyr includes.
+
+Licensed under the MIT License:
+
+Copyright (c) 2023 JMSLab
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the

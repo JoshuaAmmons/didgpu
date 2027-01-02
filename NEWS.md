@@ -1,3 +1,33 @@
+# didgpu 0.2.3
+
+## `didgpu_cs()` now uses the doubly robust estimator by default
+
+- **`est_method` now defaults to `"DR"`**, as `did::att_gt()` defaults to
+  `"dr"`; it was `"OR"`. This affects calls to `didgpu_cs()` that have
+  `covariates` and do not name `est_method`: they now give did's default
+  estimates. Without covariates, OR, IPW and DR give the same numbers, so
+  nothing changes. To get the earlier results, pass `est_method = "OR"`.
+- The change was first made in the development version on 31 December 2026
+  under the version number 0.2.2, so copies of 0.2.2 exist with either
+  default. Upgrade to 0.2.3, or name `est_method` in every call.
+- The help pages now also say that did's default standard errors are a
+  multiplier bootstrap (didgpu's default is the analytic standard errors,
+  did's `bstrap = FALSE`), that HonestDiD's `honest_did()` defaults to the
+  smoothness restriction (didgpu's to relative magnitudes), and that
+  `didgpu_cs()` takes text unit ids, which did refuses.
+
+## Credit for adapted code
+
+- `inst/COPYRIGHTS` now also credits the text of some messages adapted from
+  'did' (GPL-3), one warning and one error from 'eventstudyr' (MIT, with its
+  notice), one error from 'contdid' (GPL-3), and `.invsym()` in
+  `R/controls.R`, adapted from 'DIDmultiplegtDYN'.
+- `Authors@R` now lists the authors of that code, every author of 'fect', and
+  two authors of 'DIDmultiplegtDYN' who were missing, as contributors, with
+  the copyright holders that each package's licence names.
+- The title and description now describe the whole package, and
+  `?didgpu` lists every package code is adapted from.
+
 # didgpu 0.2.2
 
 ## `didgpu_fect()` gives the numbers of 'fect'
@@ -203,15 +233,6 @@
   count behind. The checkpoint is now left as it was.
 - `didgpu_by()` gave rows of NA in every subgroup for rows whose `by_var`
   is missing; those rows are now in no subgroup.
-- **`didgpu_cs()`'s default `est_method` is now `"DR"`**, `did::att_gt()`'s
-  default (`"dr"`); it was `"OR"`. Without covariates the three give the
-  same numbers; with covariates a call that did not name `est_method` now
-  gives did's default estimates (pass `est_method = "OR"` for the old ones).
-  The help pages now also say that did's default SEs are a multiplier
-  bootstrap (didgpu's default is the analytic SEs, did's `bstrap = FALSE`),
-  that HonestDiD's `honest_did()` defaults to the smoothness restriction
-  (didgpu's to relative magnitudes), and that `didgpu_cs()` takes text unit
-  ids, which did refuses.
 - With `by` or `by_path`, each `by_level_k` now holds its
   `N_switchers_effect_k` counts, as 'DIDmultiplegtDYN' returns them (they were
   only in a fit without `by`). Found by a random audit of these options.

@@ -14,28 +14,16 @@
 #   "mc"  — matrix completion (Athey et al. 2021): low-rank recovery
 #           via nuclear-norm soft-thresholding on the controls-only matrix
 #
-# All three benefit from GPU acceleration:
-#   - "fe":  iterated weighted sums (group/time fixed-effect updates)
-#   - "ife": dense SVD inside each iteration → cuSOLVER cusolverDnDgesvdj
-#   - "mc":  soft-thresholded SVD per iteration → same kernel as ife
+# All three run on the CPU. Since version 0.2.2 they fit the model with
+# fect's own algorithms and starting values, adapted from 'fect' (MIT
+# licence, (c) 2022 Yiqing Xu) and ported to R in R/fect_mc.R; the
+# bootstrap resampling of units (.fect_boot_ids below) is adapted from
+# fect's fect_boot. inst/COPYRIGHTS lists the functions and includes the
+# MIT notice. The GPU kernels in src/cuda_fect_*.cu are no longer used:
+# they did not reproduce fect's iterations exactly.
 #
-# Status: scaffolded. The R-side public API is stable; the actual
-# estimation logic is not yet implemented — each method raises a
-# NotImplementedError with a roadmap message. Once implemented, the
-# CUDA / Rcpp+Eigen backends compose with the same checkpoint /
-# resume / parallel-bootstrap infrastructure that didgpu() already uses.
-#
-# Design notes for the eventual implementation:
-#   - Panel preparation reuses .prep_panel() with adjustments (need the
-#     control-only matrix Y_c, the treatment mask M, and a balanced
-#     time index — same primitives).
-#   - The bootstrap loop reuses .cluster_resample() and the per-cell
-#     checkpoint format (one .rds per bootstrap rep, manifest.csv).
-#   - The orchestrator reuses didgpu()'s outer loop almost verbatim;
-#     only the per-cell fit function differs.
-#   - The S3 result class is `didgpu_fect_result`, parallel to
-#     `didgpu_result`. The print / coef / confint / vcov / plot methods
-#     inherit from a shared base.
+# The orchestrator reuses didgpu()'s checkpoint format (one .rds per cell,
+# manifest.csv) and outer loop; only the per-cell fit differs.
 # ============================================================================
 
 

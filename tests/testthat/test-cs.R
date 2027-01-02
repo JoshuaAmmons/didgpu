@@ -225,3 +225,16 @@ test_that("the default est_method is did's (\"dr\"); without covariates OR, IPW 
   expect_equal(ours$att_gt$att, ref$att, tolerance = 1e-8)
   expect_equal(ours$att_gt$se, ref$se, tolerance = 1e-8)
 })
+
+test_that("the default est_method is \"DR\" from 0.2.3 on, not the earlier \"OR\"", {
+  expect_identical(eval(formals(didgpu_cs)$est_method)[1], "DR")
+  p <- didgpu_simulate_panel(n_units = 60L, n_periods = 8L, seed = 5L)
+  set.seed(5)
+  p$x <- stats::rnorm(60)[p$unit] + 0.5 * (p$unit %% 2)
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  dflt <- q(didgpu_cs(p, "Y", "unit", "period", "D", covariates = "x", verbose = FALSE))$att_gt
+  or   <- q(didgpu_cs(p, "Y", "unit", "period", "D", covariates = "x", est_method = "OR",
+                      verbose = FALSE))$att_gt
+  # With covariates OR and DR differ, so the default is visibly not OR.
+  expect_false(isTRUE(all.equal(dflt$att, or$att)))
+})
