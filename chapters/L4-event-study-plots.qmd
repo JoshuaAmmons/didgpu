@@ -1,0 +1,255 @@
+---
+title: "How to read an event-study plot"
+code-fold: true
+code-summary: "Show the R code"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+library(ggplot2)
+words <- c("none", "one", "two", "all three")
+f2 <- function(x) sprintf("%.2f", x)
+```
+
+*Every difference-in-differences paper seems to have a plot of dots with bars
+through them, some left of zero and some right. What am I meant to look at?*
+That plot is an *event study*. It shows the estimated effect in each period
+after treatment starts, and the same comparison made in periods before it
+starts. This page draws two of them, one that looks as it should and one that
+should worry you, and reads both.
+
+## Two made-up data sets
+
+Real data never tell you the true effect, so to see what a good and a bad plot
+look like, we let the computer make up data with a known effect built in. This
+is called *simulated* data. It shows nothing about any real policy; the
+outcome is just a number, with no units.
+
+`didgpu_simulate_panel()` makes up 400 units, think of them as cities,
+observed for 12 periods. Some units start treatment in a period between 4 and
+9 and keep it; the rest never start. The true effect is 0.5 in a unit's first
+period of treatment, then 1.0, 1.2, 1.0 and 0.8. Before treatment it is zero.
+
+```{r}
+truth <- c(0.5, 1.0, 1.2, 1.0, 0.8)
+clean <- didgpu_simulate_panel(
+  n_units = 400, n_periods = 12, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 9,
+  tau_profile = truth, sigma = 0.4, seed = 17)
+```
+
+The second data set is the same as the first with one change: units that
+will be treated gain an extra 0.15 per period throughout, for reasons that
+have nothing to do with treatment. That breaks parallel trends, the
+assumption from [the second page](L2-parallel-trends.qmd) that treated and
+untreated units would have moved alike.
+
+```{r}
+first <- attr(clean, "truth")$F_g                  # first treated period, Inf if never
+ever  <- is.finite(first[as.character(clean$unit)])
+worrying <- clean
+worrying$Y <- worrying$Y + 0.15 * clean$period * ever
+```
+
+Both are fitted with `didgpu()`, asking for five effects and three
+*placebos*: the same comparison made in periods before treatment, when the
+true effect is zero.
+
+```{r}
+fit_c <- didgpu(clean, "Y", "unit", "period", "D",
+                effects = 5, placebo = 3, graph_off = TRUE)
+fit_w <- didgpu(worrying, "Y", "unit", "period", "D",
+                effects = 5, placebo = 3, graph_off = TRUE)
+```
+
+```{r}
+#| include: false
+tidy_es <- function(fit, label) {
+  td <- didgpu_tidy(fit)
+  l <- as.integer(sub(".*_", "", td$term))
+  td$x <- ifelse(td$kind == "effect", l, -l)
+  td$panel <- label
+  td
+}
+es <- rbind(tidy_es(fit_c, "Parallel trends holds"),
+            tidy_es(fit_w, "Treated units trend upward"))
+pc <- es[es$panel == "Parallel trends holds" & es$kind == "placebo", ]
+pw <- es[es$panel == "Treated units trend upward" & es$kind == "placebo", ]
+ec <- es[es$panel == "Parallel trends holds" & es$kind == "effect", ]
+ew <- es[es$panel == "Treated units trend upward" & es$kind == "effect", ]
+excl <- function(d) sum(d$conf.low > 0 | d$conf.high < 0)
+shift_eff <- ew$estimate - ec$estimate
+# The text below relies on these. Stop the build if they change.
+stopifnot(nrow(pc) == 3, nrow(ec) == 5,
+          all(shift_eff > 0), all(diff(shift_eff) > 0), all(shift_eff < 0.15 * (1:5)),
+          max(abs(pc$estimate)) < max(abs(pw$estimate)) / 2,
+          all(diff(abs(pw$estimate)) > 0),
+          max(abs(ec$estimate - truth)) < 0.2)
+```
+
+```{r}
+#| label: fig-event-studies
+#| fig-cap: !expr 'sprintf("Top: the placebos sit near zero, the largest %s in absolute value, and the effects are close to the true effects (orange crosses). Bottom: the placebos move further from zero the further back they go, %s of their intervals exclude zero, and every effect is overstated, by more the longer treatment has lasted.", f2(max(abs(pc$estimate))), words[excl(pw) + 1])'
+#| fig-alt: !expr 'sprintf("Two event-study plots, one above the other, with periods relative to the last period before treatment from -3 to 5 and 95%% confidence intervals. Top, parallel trends holds: placebos %s; effects %s. Bottom, treated units trend upward: placebos %s; effects %s. True effects, marked with crosses: %s.", paste(f2(pc$estimate), collapse = ", "), paste(f2(ec$estimate), collapse = ", "), paste(f2(pw$estimate), collapse = ", "), paste(f2(ew$estimate), collapse = ", "), paste(truth, collapse = ", "))'
+#| fig-width: 7
+#| fig-height: 7.5
+ref <- data.frame(x = 0, estimate = 0, conf.low = 0, conf.high = 0,
+                  kind = "reference", panel = unique(es$panel))
+plot_es <- rbind(es[, names(ref)], ref)
+ggplot(plot_es, aes(x, estimate)) +
+  geom_hline(yintercept = 0, colour = "#8c959f", linewidth = 0.4) +
+  geom_vline(xintercept = 0.5, colour = "#8c959f", linetype = "dashed", linewidth = 0.4) +
+  geom_point(data = data.frame(x = 1:5, estimate = truth),
+             shape = 4, size = 2.6, colour = "#b35c00") +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high, colour = kind),
+                  size = 0.35, linewidth = 0.7) +
+  facet_wrap(~panel, ncol = 1) +
+  scale_colour_manual(values = c(effect = "#0a6b72", placebo = "#59636e", reference = "#1f2328"),
+                      labels = c(effect = "effect", placebo = "placebo",
+                                 reference = "reference period, fixed at 0")) +
+  scale_x_continuous(breaks = -3:5) +
+  labs(x = "Periods relative to the last period before treatment",
+       y = "Estimate", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+## How to read one
+
+The horizontal axis counts periods from the last one before treatment.
+That period is the *reference period*. Every estimate is a change measured
+from it, so its own value is zero by construction and it has no bar.
+
+Right of the dashed line are the effects. The dot at 1 is the estimated
+effect in the first period of treatment, the dot at 2 the effect one period
+later, and so on. Each bar is a *95% confidence interval*: a range built so
+that, across many data sets like this one, it would contain the true value 95%
+of the time. When an interval does not include zero, the estimate is called
+*statistically significant* at the 5% level.
+
+Left of the line are the placebos. If treated and untreated units were
+moving in parallel before treatment, these should be near zero. On the top
+plot they are: the largest is `r f2(max(abs(pc$estimate)))` in absolute
+value, and `r words[excl(pc) + 1]` of the three intervals
+`r if (excl(pc) == 1) "excludes" else "exclude"` zero.
+
+Look at the pattern, not one dot. On the bottom plot the placebos move
+steadily further from zero the further back they go, and
+`r words[excl(pw) + 1]` of their intervals exclude zero. A steady drift like
+this suggests the treated units were already on a different path. Here we
+know they were, because we built it in, and the path continues after
+treatment, so it leaks into the effects:
+
+```{r}
+knitr::kable(data.frame(
+  period = 1:5, truth = truth,
+  parallel = f2(ec$estimate), trending = f2(ew$estimate), gap = f2(shift_eff)),
+  col.names = c("Period of treatment", "True effect", "Estimate, parallel trends",
+                "Estimate, treated units trend upward", "Difference"),
+  align = "rrrrr")
+```
+
+Every estimate in the trending data is too large, and the gap grows with each
+period, from `r f2(shift_eff[1])` to `r f2(shift_eff[5])`.
+
+## Two significant placebos in data with no pre-trend
+
+The [Quick start](02-quickstart.qmd) makes up the same kind of data with 60
+units instead of 400, again with no extra trend:
+
+```{r}
+small <- didgpu_simulate_panel(
+  n_units = 60, n_periods = 12, frac_treated = 0.6,
+  min_treat_period = 4, max_treat_period = 9,
+  tau_profile = truth, sigma = 0.4, seed = 17)
+fit_s <- didgpu(small, "Y", "unit", "period", "D",
+                effects = 5, placebo = 3, graph_off = TRUE)
+ps <- didgpu_tidy(fit_s)
+ps <- ps[ps$kind == "placebo", ]
+p_joint <- fit_s$results$p_jointplacebo
+f3 <- function(x) sprintf("%.3f", x)   # three decimals, so 0.004 does not print as 0.00
+knitr::kable(data.frame(term = ps$term, estimate = f3(ps$estimate),
+                        interval = sprintf("%s to %s", f3(ps$conf.low), f3(ps$conf.high))),
+             col.names = c("Placebo", "Estimate", "95% confidence interval"), align = "lrr")
+```
+
+```{r}
+#| include: false
+stopifnot(nrow(ps) == 3, excl(ps) == 2, all(diff(abs(ps$estimate)) > 0),
+          p_joint > 0.05)
+```
+
+These placebos move away from zero the further back they go,
+`r paste(f2(ps$estimate), collapse = ", ")`, and `r words[excl(ps) + 1]` of
+the three intervals exclude zero. That looks like the trending data. From
+this plot alone you could not tell chance from a real trend. We know it is
+chance only because we made the data and built no trend into it.
+
+With real data you cannot know that, so check more than the plot:
+
+- The joint test. Each 95% interval is built for one estimate, so with
+  several placebos, one or two can miss by chance. The joint test asks
+  whether all of them together are consistent with zero. Here its p-value is
+  `r sprintf("%.2f", p_joint)`, so at the 5% level it does not reject that
+  they are all zero. In panels this small the test rejects more often than
+  5% even without a pre-trend; the chapter on
+  [standard errors](11-bootstrap-and-clustering.qmd#how-often-do-the-tests-and-intervals-get-it-right)
+  measures how often.
+- More data, if you can get it. With 400 units, the top plot above, the
+  placebos from the same kind of data sit close to zero.
+- A sensitivity analysis, which asks how large a departure from parallel
+  trends would change the conclusion; see the
+  [sensitivity chapter](09-sensitivity-honestdid.qmd).
+
+## Practice
+
+**1.** Two papers report these placebos, with 95% intervals. The numbers are
+invented. Which should worry you more, and why?
+
+```{r}
+paper_1 <- data.frame(placebo = 1:3, estimate = c(0.02, -0.11, 0.01),
+                      low = c(-0.08, -0.21, -0.09), high = c(0.12, -0.01, 0.11))
+paper_2 <- data.frame(placebo = 1:3, estimate = c(-0.06, -0.12, -0.19),
+                      low = c(-0.16, -0.22, -0.29), high = c(0.04, -0.02, -0.09))
+show <- function(d) sprintf("%.2f (%.2f to %.2f)", d$estimate, d$low, d$high)
+knitr::kable(data.frame(placebo = 1:3, p1 = show(paper_1), p2 = show(paper_2)),
+             col.names = c("Placebo", "Paper 1", "Paper 2"), align = "lrr")
+```
+
+```{r}
+#| include: false
+n1 <- sum(paper_1$low > 0 | paper_1$high < 0); n2 <- sum(paper_2$low > 0 | paper_2$high < 0)
+stopifnot(which(paper_1$low > 0 | paper_1$high < 0) == 2, n2 == 2)
+```
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+Paper 2 deserves more concern. Its placebos move steadily away from zero, by
+about the same step each period, and `r words[n2 + 1]` of the three intervals
+exclude zero. A drift like that is what a pre-trend would produce, and a
+pre-trend would carry on into the effects.
+
+It does not prove a trend. The 60-unit example above drifted in the same way
+by chance. Paper 1 has `r words[n1 + 1]` interval that excludes zero, at
+placebo 2, with no pattern across the three; that is consistent with chance.
+For either paper, the next steps are the ones listed above: the joint test,
+more data if possible, and a sensitivity analysis.
+:::
+
+**2.** In the trending data, treated units gained an extra 0.15 per period.
+If every comparison unit were one that is never treated, by how much would
+the effect in the fourth period of treatment be overstated? The table above
+shows a smaller gap. Why?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+The fourth period of treatment is 4 periods after the reference period, and
+the extra trend adds 0.15 in each of them: 4 × 0.15 = `r f2(4 * 0.15)`.
+Against units that are never treated, all of that would pass into the
+estimate. The table shows `r f2(shift_eff[4])` instead, because `didgpu()`
+also compares treated units with units that start treatment later and have
+not started yet. Those units share the extra trend, so part of it cancels.
+The gap is smaller, but it does not go away.
+:::

@@ -1,0 +1,418 @@
+---
+title: "From real data to an answer: minimum wages and teen employment"
+code-fold: true
+code-summary: "Show the R code"
+---
+
+```{r}
+#| include: false
+source("_common.R")
+library(ggplot2)
+f3 <- function(x) sprintf("%.3f", x)
+ci <- function(est, se) sprintf("%s to %s", f3(est - qnorm(0.975) * se), f3(est + qnorm(0.975) * se))
+```
+
+*I have real data now: hundreds of counties, some where the minimum wage rose,
+in different years, and some where it did not. What do I actually run, and
+what can the answer tell me?* This page works through one data set from start
+to finish with `didgpu_cs()`, the estimator of @callaway2021difference. It
+compares every estimate and standard error with `did`, the package written by
+the method's authors. A match shows that the two packages give the same
+numbers. It does not show that both are right: some of didgpu's code is
+adapted from packages that `did` also uses, so the two could share a mistake.
+The [agreement page](12a-verification.qmd) explains what agreement does and
+does not show. Nor can any comparison show that the minimum wage caused what
+we find; that rests on assumptions, which the last section takes up. Unlike
+the earlier pages, these numbers are real.
+
+## The data
+
+The `did` package comes with a data set called `mpdta`, a subset of the data
+@callaway2021difference used: employment of teenagers in US counties, in some
+of which the minimum wage rose during the period.
+
+```{r}
+data(mpdta, package = "did")
+knitr::kable(head(mpdta[, c("countyreal", "year", "lemp", "first.treat")]),
+             row.names = FALSE, digits = 3)
+```
+
+```{r}
+#| include: false
+yrs <- range(mpdta$year)
+counties <- unique(mpdta[, c("countyreal", "first.treat")])
+groups <- table(counties$first.treat)
+stopifnot(nrow(counties) == length(unique(mpdta$countyreal)),
+          nrow(mpdta) == nrow(counties) * length(unique(mpdta$year)))
+```
+
+Each row is one county in one year, from `r yrs[1]` to `r yrs[2]`:
+
+- `countyreal` identifies the county.
+- `lemp` is the *natural log* of teen employment in the county. A difference
+  in logs is close to a proportional change: a difference of 0.05 is about 5%.
+- `first.treat` is the year the state containing the county raised its
+  minimum wage, or 0 if it did not in these years.
+
+```{r}
+knitr::kable(data.frame(first = ifelse(names(groups) == "0", "Never", names(groups)),
+                        n = as.vector(groups)),
+             col.names = c("Minimum wage first rose in", "Counties"), align = "lr")
+```
+
+There are `r nrow(counties)` counties. In `r groups[["0"]]` of them the
+minimum wage did not rise in these years; the rest start in one of
+`r length(groups) - 1` years. Counties that start in the same year form a
+*group*, and the method estimates a separate effect for each group in each
+year.
+
+## Fit the model
+
+`didgpu_cs()` needs a treatment column that is 1 in the years a county has
+the higher minimum wage and 0 otherwise, so we build it from `first.treat`:
+
+```{r}
+mpdta$D <- as.integer(mpdta$first.treat > 0 & mpdta$year >= mpdta$first.treat)
+fit <- didgpu_cs(mpdta, outcome = "lemp", group = "countyreal", time = "year",
+                 treatment = "D", verbose = FALSE)
+gt <- fit$att_gt
+knitr::kable(data.frame(g = gt$g, t = gt$t, att = f3(gt$att), se = f3(gt$se)),
+             col.names = c("Group (first year)", "Year", "Estimate", "Standard error"),
+             align = "rrrr")
+```
+
+Each row is one *group-time effect*, written $ATT(g, t)$: the average effect
+in year $t$ for the counties whose minimum wage first rose in year $g$. $ATT$
+stands for *average treatment effect on the treated*, the effect among the
+counties where it rose. Each county is compared with counties where the
+minimum wage never rose. The *standard error* measures how much an estimate
+would vary from one sample of counties to another; a 95% confidence interval
+runs about 1.96 standard errors either side of the estimate.
+
+```{r}
+#| include: false
+one <- gt[gt$g == 2004 & gt$t == 2007, ]
+stopifnot(nrow(one) == 1, one$att < 0)
+pct_one <- 100 * (exp(one$att) - 1)
+```
+
+### Reading one row
+
+For the counties whose minimum wage rose in 2004, the
+estimate for 2007 is `r f3(one$att)`. Three years after the increase, teen
+employment there was about `r sprintf("%.1f", abs(pct_one))`% lower than it
+would have been had it moved like employment in counties where the minimum
+wage did not rise. The standard error is `r f3(one$se)`, so the 95%
+confidence interval runs from `r ci(one$att, one$se)`.
+
+### Rows before the increase
+
+Rows with $t$ before $g$ are placebos, as on
+[the event-study page](L4-event-study-plots.qmd). By default, `didgpu_cs()`
+and `did` use a *varying base period*: before the increase, each row compares
+year $t$ with the year just before it, so it measures one year's change. That
+is not how the plots on the event-study page work, where every dot is measured
+from one reference period. The next section shows both.
+
+## One number per year since the increase
+
+Averaging the group-time effects by the number of years since a county's
+increase gives an event study. With the default varying base period:
+
+```{r}
+ev <- fit$aggregation
+knitr::kable(data.frame(e = ev$event_time, est = f3(ev$estimate), se = f3(ev$se),
+                        ci = ci(ev$estimate, ev$se)),
+             col.names = c("Years since the increase", "Estimate", "Standard error",
+                           "95% confidence interval"), align = "rrrr")
+```
+
+```{r}
+#| include: false
+pre  <- ev[ev$event_time < 0, ]
+post <- ev[ev$event_time >= 0, ]
+stopifnot(nrow(pre) == 3, all(post$estimate < 0), all(diff(pre$estimate) < 0))
+out <- pre[pre$estimate - qnorm(0.975) * pre$se > 0 | pre$estimate + qnorm(0.975) * pre$se < 0, ]
+stopifnot(nrow(out) == 1, out$event_time == -3)
+```
+
+Here the three rows before the increase are one-year changes:
+`r paste(f3(pre$estimate), collapse = ", then ")`. They fall steadily, and
+the first interval, three years before the increase, excludes zero.
+
+To read the event study the way the [event-study page](L4-event-study-plots.qmd)
+taught, set `base_period = "universal"`. Every estimate is then measured from
+one reference period, the year before the increase, which is fixed at zero:
+
+```{r}
+fit_u <- didgpu_cs(mpdta, "lemp", "countyreal", "year", "D",
+                   base_period = "universal", verbose = FALSE)
+evu <- fit_u$aggregation
+knitr::kable(data.frame(e = evu$event_time, est = f3(evu$estimate),
+                        se = ifelse(is.na(evu$se), "", f3(evu$se)),
+                        ci = ifelse(is.na(evu$se), "reference, fixed at 0", ci(evu$estimate, evu$se))),
+             col.names = c("Years since the increase", "Estimate", "Standard error",
+                           "95% confidence interval"), align = "rrrr")
+```
+
+```{r}
+#| include: false
+preu  <- evu[evu$event_time < -1, ]
+postu <- evu[evu$event_time >= 0, ]
+same_post <- max(abs(postu$estimate - post$estimate[match(postu$event_time, post$event_time)]))
+preu_out <- sum(preu$estimate - qnorm(0.975) * preu$se > 0 | preu$estimate + qnorm(0.975) * preu$se < 0)
+stopifnot(same_post < 1e-12, evu$estimate[evu$event_time == -1] == 0, preu_out == 0)
+```
+
+The estimates after the increase are the same in both tables, because both
+settings measure them from the year before the increase. Only the placebos
+change. With the universal base period they are levels relative to the year
+before the increase: `r paste(sprintf("%s %s years before", f3(preu$estimate), c("one", "two", "three", "four")[-as.integer(preu$event_time)]), collapse = ", ")`,
+and none of their intervals excludes zero. These are not new
+results but the same data added up differently: a level two years out is
+roughly the sum of the one-year changes in between, with the signs turned
+around.
+
+```{r}
+#| label: fig-mpdta
+#| fig-cap: !expr 'sprintf("Measured from the year before the increase (the universal base period), the estimates before it are between %s and %s and every interval contains zero. From the year of the increase on, all are negative, the largest %s in logs, about %.0f%% fewer teen jobs, %d years after. Orange crosses show did''s estimates, which coincide with didgpu_cs()''s.", f3(min(preu$estimate)), f3(max(preu$estimate)), f3(min(postu$estimate)), abs(100 * (exp(min(postu$estimate)) - 1)), as.integer(postu$event_time[which.min(postu$estimate)]))'
+#| fig-alt: !expr 'sprintf("Event-study plot of the effect of minimum wage increases on the log of teen employment, by years since the increase from %d to %d, measured from the year before the increase, with 95%% confidence intervals. Estimates: %s. did''s estimates are drawn as crosses on top of them.", as.integer(min(evu$event_time)), as.integer(max(evu$event_time)), paste(sprintf("%d: %s", as.integer(evu$event_time), f3(evu$estimate)), collapse = "; "))'
+#| fig-width: 7
+#| fig-height: 4
+ref_u <- did::att_gt(yname = "lemp", tname = "year", idname = "countyreal",
+                     gname = "first.treat", data = mpdta, est_method = "dr",
+                     base_period = "universal", bstrap = FALSE, cband = FALSE)
+ref_u_ev <- did::aggte(ref_u, type = "dynamic", bstrap = FALSE, cband = FALSE)
+pd <- evu
+pd$low  <- pd$estimate - qnorm(0.975) * pd$se
+pd$high <- pd$estimate + qnorm(0.975) * pd$se
+pd$when <- factor(ifelse(pd$event_time < -1, "before the increase",
+                  ifelse(pd$event_time == -1, "reference year, fixed at 0", "after the increase")),
+                  levels = c("before the increase", "reference year, fixed at 0", "after the increase"))
+ggplot(pd, aes(event_time, estimate)) +
+  geom_hline(yintercept = 0, colour = "#8c959f", linewidth = 0.4) +
+  geom_vline(xintercept = -0.5, colour = "#8c959f", linetype = "dashed", linewidth = 0.4) +
+  geom_pointrange(aes(ymin = low, ymax = high, colour = when), size = 0.35,
+                  linewidth = 0.7, na.rm = TRUE) +
+  geom_point(data = data.frame(event_time = ref_u_ev$egt, estimate = ref_u_ev$att.egt),
+             shape = 4, size = 3, colour = "#b35c00") +
+  scale_colour_manual(values = c("before the increase" = "#59636e",
+                                 "reference year, fixed at 0" = "#1f2328",
+                                 "after the increase" = "#0a6b72")) +
+  scale_x_continuous(breaks = evu$event_time) +
+  labs(x = "Years since the minimum wage rose",
+       y = "Effect on log teen employment", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+## Are the placebos, together, consistent with zero?
+
+Each 95% interval is built for one estimate. With several placebos, one of
+them can exclude zero by chance even when parallel trends holds, as the
+[event-study page](L4-event-study-plots.qmd) showed. A *joint pre-test* asks
+whether all the pre-increase group-time effects together are consistent with
+zero. `did` reports one:
+
+```{r}
+ref <- did::att_gt(yname = "lemp", tname = "year", idname = "countyreal",
+                   gname = "first.treat", data = mpdta, est_method = "dr",
+                   bstrap = FALSE, cband = FALSE)
+pretest <- ref$Wpval
+```
+
+Its p-value is `r f3(pretest)`, so at the 5% level the test does not reject
+that the pre-increase effects are all zero. As on the event-study page, not
+rejecting is reassurance, not proof: with only a few years before the
+increase, the test may miss a modest trend.
+
+```{r}
+#| include: false
+stopifnot(pretest > 0.05)
+```
+
+## One overall number, and how it is averaged
+
+`didgpu_cs_aggregate(fit, "overall")` averages all the group-time effects
+after an increase, weighting each one by the number of counties in its group.
+This is what `did` calls the `"simple"` aggregation.
+
+```{r}
+overall <- didgpu_cs_aggregate(fit, "overall")$aggregation
+ref_simple  <- did::aggte(ref, type = "simple", bstrap = FALSE, cband = FALSE)
+ref_dynamic <- did::aggte(ref, type = "dynamic", bstrap = FALSE, cband = FALSE)
+pct_all <- 100 * (exp(overall$estimate) - 1)
+knitr::kable(data.frame(
+  what = c("didgpu_cs(), overall", "did, simple", "did, average of the event-study estimates"),
+  est = f3(c(overall$estimate, ref_simple$overall.att, ref_dynamic$overall.att)),
+  se = f3(c(overall$se, ref_simple$overall.se, ref_dynamic$overall.se))),
+  col.names = c("Average", "Estimate", "Standard error"), align = "lrr")
+```
+
+```{r}
+#| include: false
+stopifnot(abs(overall$estimate - ref_simple$overall.att) < 1e-10,
+          ref_dynamic$overall.att < overall$estimate)
+```
+
+On average over the years after an increase, teen employment was about
+`r sprintf("%.1f", abs(pct_all))`% lower (`r f3(overall$estimate)` in logs,
+95% interval `r ci(overall$estimate, overall$se)`).
+
+`did` also reports a different overall number with its event study,
+`r f3(ref_dynamic$overall.att)`. That one gives each year since the increase
+the same weight, whether one group or three contribute to it. The years
+furthest from the increase rest only on the counties that raised their
+minimum wage in 2004, whose estimates are the largest in size, so this
+average is more negative. Both are correct; they answer different questions, so say
+which one you report.
+
+## Checking against `did`
+
+`did`'s default standard errors come from a bootstrap, which repeats the
+estimate on many random resamples of the counties, so they change slightly
+from run to run. It is switched off here so that both packages compute the
+standard errors the same way.
+
+```{r}
+ref_ev <- did::aggte(ref, type = "dynamic", bstrap = FALSE, cband = FALSE)
+gap <- function(a, b) max(abs(a - b), na.rm = TRUE)
+m   <- match(paste(ref$group, ref$t), paste(gt$g, gt$t))
+me  <- match(ref_ev$egt, ev$event_time)
+gtu <- fit_u$att_gt
+mu  <- match(paste(ref_u$group, ref_u$t), paste(gtu$g, gtu$t))
+meu <- match(ref_u_ev$egt, evu$event_time)
+diffs <- c(
+  gap(gt$att[m], ref$att), gap(gt$se[m], ref$se),
+  gap(ev$estimate[me], ref_ev$att.egt), gap(ev$se[me], ref_ev$se.egt),
+  gap(gtu$att[mu], ref_u$att), gap(gtu$se[mu], ref_u$se),
+  gap(evu$estimate[meu], ref_u_ev$att.egt), gap(evu$se[meu], ref_u_ev$se.egt),
+  gap(overall$estimate, ref_simple$overall.att), gap(overall$se, ref_simple$overall.se))
+knitr::kable(data.frame(
+  what = c("Group-time estimates", "Group-time standard errors",
+           "Event-study estimates", "Event-study standard errors",
+           "Group-time estimates, universal base period", "Group-time standard errors, universal",
+           "Event-study estimates, universal", "Event-study standard errors, universal",
+           "Overall estimate", "Overall standard error"),
+  d = format(signif(diffs, 2), scientific = TRUE)),
+  col.names = c("Compared", "Largest difference"), align = "lr")
+```
+
+```{r}
+#| include: false
+stopifnot(!anyNA(c(m, me, mu, meu)), max(diffs) < 1e-10)
+```
+
+The largest difference is `r format(signif(max(diffs), 2), scientific = TRUE)`,
+so the two packages give the same numbers, apart from the last digits a
+computer stores. That does not prove either is right: `didgpu_cs()` adapts
+its inner estimators from `DRDID`, which `did` also uses, so a mistake there
+would appear in both. The [agreement page](12a-verification.qmd) explains what
+agreement does and does not show, and runs the same comparison for other
+options. Nor does it say anything about whether the method's assumptions hold
+here.
+
+## What could make this wrong
+
+```{r}
+#| include: false
+fips <- maps::county.fips
+found <- counties$countyreal %in% fips$fips
+state <- counties$countyreal %/% 1000
+state_name <- sub(",.*", "", fips$polyname[match(counties$countyreal, fips$fips)])
+va_city <- !found & state == 51 & counties$countyreal %% 1000 >= 500
+n_states <- tapply(state, counties$first.treat, function(s) length(unique(s)))
+g2004 <- tools::toTitleCase(unique(na.omit(state_name[counties$first.treat == 2004])))
+stopifnot(all(found | va_city),
+          all(tapply(state_name, state, function(x) length(unique(na.omit(x))) <= 1)),
+          all(tapply(counties$first.treat, state, function(x) length(unique(x)) == 1)),
+          n_states[["2004"]] == 1, length(g2004) == 1)
+```
+
+- Counties may have been on different paths. Parallel trends cannot be
+  tested after the increase. Before it, the one-year changes fall steadily,
+  which is what a different path could look like, while the joint pre-test
+  does not reject parallel trends. That is as far as these data go.
+- Nothing else is adjusted for. Counties where the minimum wage rose may
+  differ in other ways, such as population, that affect how teen employment
+  moves. `mpdta` includes log population, `lpop`, and
+  `didgpu_cs(..., covariates = "lpop")` would allow the path a county is
+  expected to follow to depend on its population; the [Callaway-Sant'Anna chapter](04-callaway-santanna.qmd)
+  shows how covariates enter.
+- Counties are not independent. Minimum wages are set by states, and
+  counties in one state share the same policy and often the same economic
+  shocks. `countyreal` is a county FIPS code, whose first digits give the
+  state: `r sum(found)` of the `r nrow(counties)` values appear in the county
+  FIPS list of the `maps` package, and the other `r sum(va_city)` are
+  Virginia codes of 515 and above, which FIPS gives to Virginia's independent
+  cities and that list leaves out. By that code, the counties come from
+  `r length(unique(state))` states:
+  `r paste(sprintf("%s in the %s group", n_states, ifelse(names(n_states) == "0", "never-raised", names(n_states))), collapse = ", ")`.
+  The 2004 group is a single state, `r g2004`, and the estimates two and
+  three years after an increase rest on that group alone. The standard errors
+  on this page treat the `r nrow(counties)` counties as independent, so with
+  this few states they may be too small. The chapter on
+  [standard errors and clustering](11-bootstrap-and-clustering.qmd) explains
+  why.
+
+## Practice
+
+**1.** The estimates above compare each group with counties where the minimum
+wage never rose. `control_group = "notyet"` also uses counties where it rises
+later, in the years before it does. Does that change the overall estimate
+much?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+```{r}
+fit_ny <- didgpu_cs(mpdta, "lemp", "countyreal", "year", "D",
+                    control_group = "notyet", verbose = FALSE)
+overall_ny <- didgpu_cs_aggregate(fit_ny, "overall")$aggregation
+ref_ny <- did::aggte(did::att_gt(yname = "lemp", tname = "year", idname = "countyreal",
+                                 gname = "first.treat", data = mpdta, est_method = "dr",
+                                 control_group = "notyettreated", bstrap = FALSE, cband = FALSE),
+                     type = "simple", bstrap = FALSE, cband = FALSE)
+f4 <- function(x) sprintf("%.4f", x)
+knitr::kable(data.frame(
+  c("Never raised", "Not yet raised"),
+  f4(c(overall$estimate, overall_ny$estimate)), f4(c(overall$se, overall_ny$se)),
+  f4(c(ref_simple$overall.att, ref_ny$overall.att))),
+  col.names = c("Comparison counties", "Overall estimate", "Standard error", "did, same setting"),
+  align = "lrrr")
+```
+
+```{r}
+#| include: false
+stopifnot(abs(overall_ny$estimate - ref_ny$overall.att) < 1e-10)
+d_ny <- overall_ny$estimate - overall$estimate
+```
+
+The overall estimate moves from `r f4(overall$estimate)` to
+`r f4(overall_ny$estimate)`, a change of `r f4(abs(d_ny))`, against a
+standard error of `r f3(overall$se)`, and `did` gives the same numbers. So
+the answer `r if (abs(d_ny) < overall$se / 10) "barely changes" else "changes"`.
+Using more counties as comparisons adds information, but it also relies on
+counties where the minimum wage rises later having been on the same path
+before it did.
+:::
+
+**2.** A classmate reads the overall estimate of `r f3(overall$estimate)` as
+"employment fell by `r sprintf("%.1f", abs(100 * overall$estimate))` percent".
+How close is that, and what is the exact conversion?
+
+::: {.callout-note collapse="true"}
+## Worked answer
+
+A difference in logs of $d$ is a proportional change of $e^{d} - 1$, where
+$e \approx 2.718$ is the base of natural logarithms (`exp()` in R). Here that
+is $e^{`r f3(overall$estimate)`} - 1$, or `r sprintf("%.2f", pct_all)`%,
+against the classmate's `r sprintf("%.2f", 100 * overall$estimate)`%. For
+small estimates like this one, reading logs as percent is close enough; for
+an estimate of -0.5 it would say a 50% fall, where the exact figure is
+`r sprintf("%.0f", 100 * (1 - exp(-0.5)))`%.
+:::
+
+## References
+
+::: {#refs}
+:::
