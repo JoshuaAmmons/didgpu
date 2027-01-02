@@ -11,7 +11,7 @@ project:
 book:
   title: "didgpu"
   subtitle: "Difference-in-differences for large panels and long runs"
-  description: "Difference-in-differences in R for large panels and long runs: a fraction of the memory the original package reserves, faster bootstraps for the dynamic estimator, and runs that resume after a crash. A GPU optionally speeds up the bootstrap of didgpu_cs()."
+  description: "Run difference-in-differences on big panels, right on your laptop: a fraction of the memory DIDmultiplegtDYN needs, faster bootstraps for the dynamic estimator, and six published estimators in one package. No GPU needed."
   author:
     - "Joshua Ammons"
     - "George Agbesi"

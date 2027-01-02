@@ -13,11 +13,21 @@ source("_common.R")
 ::: {}
 # didgpu {.unnumbered .unlisted}
 
-<p class="lead">Difference-in-differences in R for large panels and long runs. In the benchmarks, R reserved no more than a tenth as much memory for <code>didgpu()</code> as for the original package, and the bootstrap finished in a fraction of the time. A long run can resume after a crash.</p>
+<p class="lead">Run difference-in-differences on big panels, right on your laptop.</p>
 
-Six published estimators behind one interface, each checked against the R
-package of its authors. An NVIDIA GPU is optional: it speeds up one job, the
-bootstrap of `didgpu_cs()`.
+Big panels can eat up your computer's memory, and bootstrapping them can be
+slow. `didgpu()` was built to fix both. With 100,000 units, it took about
+`r bench("dcdh", 0, 1e5, "r", what = "gb")` of memory, while
+`DIDmultiplegtDYN`, the package it's based on, took about
+`r bench("dcdh", 0, 1e5, "ref", what = "gb")`. With 1,000 units, 100
+bootstrap draws finished in
+[`r round(bench_value("dcdh", 100, 1000, "r"))` seconds instead of
+`r round(bench_value("dcdh", 100, 1000, "ref") / 60)` minutes](#speed-and-memory).
+
+You also get six published estimators in one package, so you can try another
+method without learning a new tool.
+[Five are checked](chapters/12a-verification.qmd) against their authors' own R
+packages. You don't need a GPU.
 
 ::: {.didgpu-actions}
 [Get started](chapters/02-quickstart.qmd){.btn .btn-primary}
@@ -39,8 +49,8 @@ comparing how outcomes changed for the units it affected with how they
 changed, over the same periods, for units it did not affect. When units are
 treated at different times, or the effect changes over time, the usual
 two-way fixed effects regression can give a misleading answer. didgpu
-implements six estimators designed for those cases, behind one interface, and
-checks each one against the R package written by the estimator's authors. If
+implements six estimators designed for those cases, behind one interface.
+Five of them are checked against the R packages written by their authors. If
 the terms are new to you, start with [Key terms](chapters/02a-key-terms.qmd).
 
 ## Install {.unnumbered}
@@ -134,8 +144,9 @@ On 1,000 units, the R process reserved
 
 ::: {.didgpu-card}
 ### Long runs that survive a crash {.unnumbered}
-Bootstraps can save each draw to disk. If a run stops, the same call
-continues from the last saved draw, with the same result.
+Set `checkpoint_dir`, and `didgpu()` and `didgpu_fect()` can save their
+bootstrap draws to disk. If a run stops, the same call continues from the last
+saved draw, with the same result.
 
 [See checkpointing](chapters/10-reproducibility-checkpointing.qmd)
 :::
