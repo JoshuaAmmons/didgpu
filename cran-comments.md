@@ -11,37 +11,63 @@ pre-tests on 2026-05-29 with one NOTE on each platform. Changes since:
   those that run 'DIDmultiplegtDYN', now call `skip_on_cran()`. Timing is below.
 * **"Clean-room reimplementation".** The DESCRIPTION, and my reply, called the
   package this. It was written against the source of the reference packages
-  and contains code adapted from three of them, so the wording is gone and the
-  credits are in place (next section).
-* **Possibly misspelled words.** `Chaisemartin`, `D'Haultfoeuille`, `Callaway`
-  and `Sant'Anna` are the authors of the methods. `multivalued`,
-  `checkpointing` and `backends` are spelled as intended.
+  and contains code adapted from several of them, so the wording is gone and
+  the credits are in place (next section).
+* **Possibly misspelled words.** The Description now names the authors of
+  each method: `Chaisemartin`, `D'Haultfoeuille`, `Callaway`, `Sant'Anna`,
+  `Liu`, `Wang`, `Xu`, `Goodman-Bacon`, `Vazquez-Bare`, `Rambachan` and
+  `Roth`. `backend` is spelled as intended. `multivalued`, `checkpointing`
+  and `backends` are no longer in the Description.
 * George Agbesi has joined as an author.
+
+Other changes in this version (0.2.3):
+
+* **Credits.** `inst/COPYRIGHTS` lists all code adapted from other packages,
+  including the text of some messages from 'did', 'eventstudyr' and
+  'contdid', with the MIT notices. The authors of that code are in
+  `Authors@R` as contributors, with the "cph" role for the copyright holders
+  that each package's licence names.
+* **Title and Description.** The title no longer leads with the GPU, which
+  speeds up one computation, and the Description names every estimator with
+  its reference.
+* **A changed default.** `didgpu_cs()` now uses the doubly robust estimator
+  by default, as `did::att_gt()` does. NEWS.md says who is affected and how
+  to get the earlier results.
+* **Corrections.** NEWS.md lists wrong results corrected since 0.1.2, found
+  by comparing every estimator with its reference package on random data.
 
 ## Licence and code from other packages
 
 The package is now GPL-3 (0.1.2 was submitted as MIT). It contains code adapted
-from 'DRDID' (GPL-3), 'TestMechs' (GPL-3, on GitHub), 'DIDmultiplegtDYN' (MIT)
-and 'fect' (MIT). Their authors are in
-`Authors@R`, and `inst/COPYRIGHTS` lists the files and the MIT notice.
+from 'DRDID' (GPL-3), 'TestMechs' (GPL-3 or later, on GitHub), 'did' (GPL-3),
+'contdid' (GPL-3), 'DIDmultiplegtDYN' (MIT), 'fect' (MIT) and 'eventstudyr'
+(MIT). Their authors are in `Authors@R`, and `inst/COPYRIGHTS` lists the files
+and includes the MIT notices.
 
-## Test environment
+## Test environments
 
-* Local Windows 11, R 4.6.0, Rtools45, without CUDA, with and without 'polars'.
-* R-universe: Windows, macOS and Linux, on x86_64 and arm64, with R-devel (not
-  macOS), R-release and R-oldrel (not Linux). All OK; `R CMD check` takes 4 to
-  5 minutes.
+* Local macOS 26.6.2 (Apple M1 Pro), R 4.6.1, without CUDA.
+* [RUN NEEDED: local Windows 11 with Rtools45, without CUDA, as for 0.1.2]
+* [RUN NEEDED: win-builder, R-devel and R-release]
+* [RUN NEEDED: R-universe results for 0.2.3]
 
 ## R CMD check results
 
-`R CMD check --as-cran`: 0 ERRORs, 1 WARNING, 2 NOTEs, in about 4.5 minutes (the
-tests take about 2).
+Local `R CMD check --as-cran` on macOS, built from a fresh clone: 0 ERRORs,
+1 WARNING, 2 NOTEs, in about 3 minutes, of which the tests took 98 seconds.
 
-* **NOTE, CRAN incoming feasibility:** new submission, and 'polars' is in
-  Suggests but not on CRAN (see below).
-* **WARNING, PDF version of manual, and NOTE, `didgpu-manual.tex`:** both come
-  from my machine, which has no `makeindex`. The check "PDF version of manual
-  without index" is OK.
+* NOTE, CRAN incoming feasibility: new submission, and 'polars' is in Suggests
+  but not on CRAN (see below). It also reported one URL in README.md as 404:
+  `https://didgpu.joshuadammons.com/chapters/12a-verification.html`, a page of
+  the documentation site that is published with this version.
+  [RUN NEEDED: confirm the URL resolves before submitting.]
+* WARNING, top-level files: the `checkbashisms` script is not installed on
+  this machine, so the configure scripts were not checked for bashisms.
+  [RUN NEEDED: a check on a machine with checkbashisms, or on win-builder.]
+* NOTE, HTML version of manual: HTML Tidy on this machine is too old and 'V8'
+  is not installed, so HTML validation and math rendering were skipped.
+
+[RUN NEEDED: the same check on Windows, where 0.1.2 had its checktime NOTE.]
 
 ## 'polars' in Suggests
 
@@ -52,8 +78,10 @@ tests take about 2).
 
 ## CUDA is an *optional* system requirement
 
-The package is fully functional **without** NVIDIA CUDA installed. The
-pure-R and Rcpp (C++) backends provide all features and pass all tests.
+The package works **without** NVIDIA CUDA installed. Every feature is
+available on the CPU: the pure-R backend implements all of them, and the Rcpp
+(C++) backend passes the options it does not support to the R backend. The
+tests that run on CRAN pass without CUDA.
 
 The CUDA backend is detected at install time by a `configure` /
 `configure.win` script and skipped cleanly when absent. The C++/R code
